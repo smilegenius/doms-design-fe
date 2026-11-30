@@ -9,6 +9,7 @@ import { orderFormModelFor } from '../newCase/FlowCaseDetail';
 import { OrderFormPdfJob, type OrderFormModel } from '../newCase/OrderForm';
 import { saveOrderFormSettings, useOrderFormSettings } from '../newCase/orderFormSettings';
 import Toggle from '../components/Toggle';
+import { BlankStatementButton } from '../newCase/OrderFormSettingsPanel';
 
 // ─── Order form in Case Details · Oct-2026 ───────────────────────────────────
 // The new Dental Order Form, shown on the New Case Flow's View Case (the
@@ -31,7 +32,7 @@ interface Nav {
 const STEPS: { label: string; blurb: string; navs: Nav[] }[] = [
   {
     label: 'Crown',
-    blurb: 'William Grant’s crown on 46 at Northfield. Open Order form beside the 3D viewer, or Full View for the whole sheet, which prints on one A4 page (or Download PDF): the patient at the top with the QR and the Smile Genius logo, then dentist, practice, lab, ship-to address, received via and treatments in two rows, the Tooth Chart in the user’s tooth system, the service details and the instruction. With the switches above, the full statement follows as page 2 and the case label after it, in the Order form tab, Full View and the PDF.',
+    blurb: 'William Grant’s crown on 46 at Northfield. Open Order form beside the 3D viewer, or Full View for the whole sheet, which prints on one A4 page (or Download PDF): the patient, order ID and delivery date at the top with the colour Smile Genius logo (the key fields highlighted), then dentist, practice, lab, ship-to address, created on (the scanner, or Smile Genius) and treatments in two rows, the Tooth Chart in the user’s tooth system, the service details and the instruction. With the switches above, the full statement follows as page 2 and the case label after it, in the Order form tab, Full View and the PDF.',
     navs: [
       {
         title: 'View Case — CAS-2026-098',
@@ -175,6 +176,15 @@ export default function OrderFormFlowPage() {
                   />
                 </div>
               ))}
+            </div>
+            {/* 30-Nov: the blank full statement, as Settings › Order Form has it. */}
+            <div className="flex items-center gap-3 px-4 sm:px-5 py-3 border-t border-[#F0EFF6]">
+              <FileText className="w-4 h-4 text-[#717182] flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#030213]">Blank full statement</p>
+                <p className="text-[11px] text-[#717182] leading-snug">The lab’s details filled in; printed and completed by pen when a dentist asks.</p>
+              </div>
+              <BlankStatementButton lab={orderFormModelFor('CAS-2026-098')?.lab} className="!px-2.5 !py-1 !text-[11px]" />
             </div>
           </section>
 

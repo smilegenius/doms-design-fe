@@ -16,22 +16,22 @@
 import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ChevronDown, Eye, FileSignature, FileText, Image as ImageIcon, LayoutList, Pencil, PenLine, Plus, Printer, RotateCcw,
+  AlertTriangle, ChevronDown, Download, Eye, FileSignature, Loader2, FileText, Image as ImageIcon, LayoutList, Pencil, PenLine, Plus, Printer, RotateCcw,
   SlidersHorizontal, Tag, Trash2, Upload, X,
 } from 'lucide-react';
 import Toggle from '../components/Toggle';
 import Button from '../components/Button';
 import ModalPortal from '../components/ModalPortal';
 import { useToast } from '../context/ToastContext';
-import OrderFormSheet, { OrderFormFullView } from './OrderForm';
+import OrderFormSheet, { BlankStatementPdfJob, OrderFormFullView, type OrderFormModel } from './OrderForm';
 import { CaseLabel } from './CaseLabel';
 import ScaledSheet from './ScaledSheet';
 import { FullStatementPage } from './FullStatement';
 import { orderFormModelFor } from './FlowCaseDetail';
 import { BRIDGE_CASE_ID, MULTI_CASE_ID, ensureBridgeDemo, ensureMultiCaseDemo } from './orderFormDemo';
 import {
-  DEFAULT_ORDER_FORM_SETTINGS, EU_DEFAULT, LABEL_STOCK, PAPER, SIGNATURE_FONT, TOKENS, UK_DEFAULT, euBlocker, saveErrors,
-  saveOrderFormSettings, useOrderFormSettings, type Jurisdiction, type LabelStock, type OrderFormSettings, type PaperSize,
+  DEFAULT_ORDER_FORM_SETTINGS, EU_DEFAULT, LABEL_CUSTOM_LIMITS, LABEL_GROUPS, LABEL_STOCK, PAPER, SIGNATURE_FONT, TOKENS, UK_DEFAULT, euBlocker, euMissing,
+  labelDims, saveErrors, saveOrderFormSettings, useOrderFormSettings, type Jurisdiction, type LabelStock, type OrderFormSettings, type PaperSize,
 } from './orderFormSettings';
 
 type Group = 'branding' | 'statement' | 'sections' | 'label';
@@ -64,7 +64,7 @@ function groupSummary(g: Group, s: OrderFormSettings): string {
       s.showLogo && s.logo ? 'Your logo' : 'Smile Genius logo',
       s.mhra.trim() && `MHRA ${s.mhra.trim()}`,
       s.damas.trim() && `DAMAS ${s.damas.trim()}`,
-      s.emphasis ? 'Field emphasis on' : 'Field emphasis off',
+      s.emphasis ? 'Key fields highlighted' : 'No highlights',
       PAPER[s.paper].label,
     ].filter(Boolean).join(' · ');
   }
@@ -73,7 +73,7 @@ function groupSummary(g: Group, s: OrderFormSettings): string {
     return [s.jurisdiction === 'Both' ? 'UK and EU' : `${s.jurisdiction} only`, s.fullStatementOn && 'full statement on page 2', s.signerName && `signed by ${s.signerName}`, { typed: 'typed signature', image: 'uploaded signature', blank: 'signed in ink' }[s.signatureMode]]
       .filter(Boolean).join(' · ');
   }
-  if (g === 'label') return s.labelOn ? `On · ${LABEL_STOCK[s.labelStock].label}` : 'Off · optional label for the outgoing box';
+  if (g === 'label') return s.labelOn ? `On · ${labelDims(s).label}` : 'Off · optional label for the outgoing box';
   const off = [!s.showHowTo && 'how-to video', !s.showHelp && 'help', !s.showDuplicateCheck && 'duplicate check'].filter(Boolean);
   return off.length ? `Hidden: ${off.join(', ')}` : 'All shown';
 }
@@ -104,6 +104,11 @@ function Section({ id, open, onToggle, sub, children }: { id: Group; open: boole
     </div>
   );
 }
+
+const RequiredTag = () => <span className="ml-1 normal-case tracking-normal font-semibold text-[#C62828]">· Required for EU</span>;
+const FieldError = ({ children }: { children: ReactNode }) => (
+  <p className="mt-1.5 text-[11px] text-[#C62828] flex items-start gap-1 leading-snug"><AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />{children}</p>
+);
 
 /** A labelled switch row, as the Notifications settings lay them out. */
 function SwitchRow({ label, sub, on, onChange, disabled, title }: { label: string; sub?: ReactNode; on: boolean; onChange: () => void; disabled?: boolean; title?: string }) {
@@ -151,12 +156,15 @@ function StatementCard({ tag, title, law, active, text, onText, standard, childr
   tag: 'UK' | 'EU'; title: string; law: string; active: boolean; text: string; onText: (v: string) => void; standard: string; children?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
+  // 30-Nov (review: typing here "feels like it's all muted"): the card is never dimmed, so its fields look ready to
+  // type in; clicking into it lights it up. Whether it prints is said in the header instead.
   return (
-    <div className={`rounded-xl border border-[#E0E0E6] overflow-hidden transition-opacity ${active ? '' : 'opacity-60'}`}>
+    <div className="rounded-xl border border-[#E0E0E6] overflow-hidden transition-shadow focus-within:border-[#4D8EF7] focus-within:ring-2 focus-within:ring-[#4D8EF7]/15">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#F8F9FC] border-b border-[#F0EFF6]">
         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EEF4FF] text-[#1565C0] border border-[#DBEAFE]">{tag}</span>
         <p className="text-sm font-semibold text-[#030213]">{title}</p>
         <span className="text-[11px] text-[#717182]">{law}</span>
+        {!active && <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-[#717182] border border-[#E0E0E6]">Not on the form</span>}
         <span className="flex-1" />
         <button type="button" onClick={() => setEditing(v => !v)} className="text-xs font-medium text-[#4D8EF7] hover:text-[#3578E5]">
           {editing ? 'Done' : 'Edit wording'}
@@ -183,6 +191,38 @@ function StatementCard({ tag, title, law, active, text, onText, standard, childr
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * 30-Nov (review): the blank full statement, to print and fill in by pen when a dentist asks (fewer than 5% will). Only
+ * the lab's details (and the settings' regulations and signer) are filled in.
+ */
+export function BlankStatementButton({ lab, settings, className = '', label = 'Download blank PDF', title }: {
+  lab?: OrderFormModel['lab']; settings?: OrderFormSettings; className?: string; label?: string; title?: string;
+}) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy || !lab}
+        title={title}
+        onClick={() => setBusy(true)}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4D8EF7] border border-[#C8D8FC] hover:bg-[#EEF4FF] disabled:opacity-60 disabled:cursor-wait transition-colors whitespace-nowrap ${className}`}
+      >
+        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+        {busy ? 'Preparing…' : label}
+      </button>
+      {busy && lab && (
+        <BlankStatementPdfJob
+          lab={lab}
+          settings={settings}
+          onDone={ok => { setBusy(false); if (!ok) toast.error('The PDF couldn’t be made. Try again.'); }}
+        />
+      )}
+    </>
   );
 }
 
@@ -251,7 +291,7 @@ function PreviewPages({ caseId, settings }: { caseId: string; settings: OrderFor
       )}
       {settings.labelOn && model && (
         <div data-of-part="label" className="mt-6">
-          {head(<Tag className="w-4 h-4 text-[#4D8EF7]" />, `Case label · ${LABEL_STOCK[settings.labelStock].label}, actual size`)}
+          {head(<Tag className="w-4 h-4 text-[#4D8EF7]" />, `Case label · ${labelDims(settings).label}, actual size`)}
           <div className="flex justify-center rounded-md bg-[#E9E9EE] p-6">
             <div className="shadow-[0_2px_12px_rgba(0,0,0,0.15)] h-fit"><CaseLabel model={model} s={settings} /></div>
           </div>
@@ -271,6 +311,18 @@ function SettingsForm({ draft, setDraft, open, onToggle }: {
   const euBlock = euBlocker(draft);
   const ukOn = draft.statementOn && draft.jurisdiction !== 'EU';
   const euOn = draft.statementOn && draft.jurisdiction !== 'UK';
+  const allMissing = euMissing(draft);
+  const missingCount = Number(allMissing.site) + Number(allMissing.rep);
+  // The red marks show once the lab is filling the EU fields (clicked into one, or typed in any), so a UK-only lab
+  // isn't shown errors for fields it doesn't need; the labels always say they're required for EU.
+  const [euTouched, setEuTouched] = useState(false);
+  const euStarted = euTouched || draft.sites.some(x => x.name.trim() || x.address.trim()) || !!(draft.authRep.name.trim() || draft.authRep.address.trim());
+  const missing = { site: allMissing.site && euStarted, rep: allMissing.rep && euStarted };
+  // Always one site row to type in; typing in it creates the site.
+  const siteRows = draft.sites.length ? draft.sites : [{ name: '', address: '' }];
+  const setSite = (i: number, patch: Partial<OrderFormSettings['sites'][number]>) => set('sites', siteRows.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  // An empty required field: a red border (the focus ring still shows it's active).
+  const field = (bad: boolean) => (bad ? `${input} !border-[#F1A7A7] bg-[#FFFBFB]` : input);
 
   async function uploadLogo(f?: File) {
     if (!f) return;
@@ -343,8 +395,8 @@ function SettingsForm({ draft, setDraft, open, onToggle }: {
         <p className={`${hint} -mt-2`}>Both optional. They print under your lab’s name in the Lab box.</p>
         <div className="border-t border-[#F0EFF6] pt-4">
           <SwitchRow
-            label="Field emphasis"
-            sub="Delivery dates print bold and the instructions get a darker border, so technicians see them first."
+            label="Highlight key fields"
+            sub="The patient, dentist, delivery date and instructions get a yellow highlight, so technicians see them first. It prints as light grey in black and white."
             on={draft.emphasis}
             onChange={() => set('emphasis', !draft.emphasis)}
           />
@@ -372,43 +424,51 @@ function SettingsForm({ draft, setDraft, open, onToggle }: {
             options={[['UK', 'UK only'], ['EU', 'EU only'], ['Both', 'UK and EU']]}
             disabledFor={v => (v !== 'UK' ? euBlock : null)}
           />
-          {euBlock && <p className="text-[11px] text-[#B45309] mt-1.5">For the EU, add a manufacturing site and your EU authorised representative below.</p>}
+          {euBlock && missingCount > 0 && <p className={hint}>EU needs the {missingCount === 2 ? 'two fields' : 'field'} marked required in the EU statement below.</p>}
         </div>
         <StatementCard tag="UK" title="UK statement" law="UK MDR 2002" active={ukOn} text={draft.ukText} onText={v => set('ukText', v)} standard={UK_DEFAULT} />
         <StatementCard tag="EU" title="EU statement" law="EU MDR 2017/745" active={euOn} text={draft.euText} onText={v => set('euText', v)} standard={EU_DEFAULT}>
+          {/* 30-Nov: the two fields EU conformity needs, each saying so when it's empty (not a note further up). There's
+              always one site row to type in. */}
+          <div onFocus={() => setEuTouched(true)} className="space-y-3">
           <div>
-            <p className={lbl}>Manufacturing sites</p>
+            <p className={lbl}>Manufacturing site{siteRows.length > 1 ? 's' : ''} <RequiredTag /></p>
             <div className="space-y-2">
-              {draft.sites.map((st, i) => (
+              {siteRows.map((st, i) => (
                 <div key={i} className="flex gap-2">
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    <input className={input} placeholder="Site name" aria-label={`Site ${i + 1} name`} value={st.name} onChange={e => set('sites', draft.sites.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
-                    <input className={input} placeholder="Address" aria-label={`Site ${i + 1} address`} value={st.address} onChange={e => set('sites', draft.sites.map((x, k) => (k === i ? { ...x, address: e.target.value } : x)))} />
+                    <input className={field(missing.site && !st.name.trim())} placeholder="Site name" aria-label={`Site ${i + 1} name`} aria-invalid={missing.site && !st.name.trim()} value={st.name} onChange={e => setSite(i, { name: e.target.value })} />
+                    <input className={field(missing.site && !st.address.trim())} placeholder="Address" aria-label={`Site ${i + 1} address`} aria-invalid={missing.site && !st.address.trim()} value={st.address} onChange={e => setSite(i, { address: e.target.value })} />
                   </div>
-                  <button type="button" aria-label={`Remove site ${i + 1}`} onClick={() => set('sites', draft.sites.filter((_, k) => k !== i))} className="w-9 h-9 rounded-lg flex items-center justify-center text-[#717182] hover:text-[#C62828] hover:bg-[#FFF5F5] flex-shrink-0 transition-colors">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {draft.sites.length > 0 && (
+                    <button type="button" aria-label={`Remove site ${i + 1}`} onClick={() => set('sites', draft.sites.filter((_, k) => k !== i))} className="w-9 h-9 rounded-lg flex items-center justify-center text-[#717182] hover:text-[#C62828] hover:bg-[#FFF5F5] flex-shrink-0 transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => set('sites', [...draft.sites, { name: '', address: '' }])} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4D8EF7] hover:text-[#3578E5]">
+            {missing.site && <FieldError>Required for EU conformity: a site name and its address.</FieldError>}
+            <button type="button" onClick={() => set('sites', [...siteRows, { name: '', address: '' }])} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4D8EF7] hover:text-[#3578E5]">
               <Plus className="w-3.5 h-3.5" /> Add a site
             </button>
           </div>
           <div>
-            <p className={lbl}>EU authorised representative</p>
+            <p className={lbl}>EU authorised representative <RequiredTag /></p>
             <div className="space-y-1.5">
-              <input className={input} placeholder="Name" aria-label="Representative name" value={draft.authRep.name} onChange={e => set('authRep', { ...draft.authRep, name: e.target.value })} />
-              <input className={input} placeholder="Address in the EU" aria-label="Representative address" value={draft.authRep.address} onChange={e => set('authRep', { ...draft.authRep, address: e.target.value })} />
+              <input className={field(missing.rep && !draft.authRep.name.trim())} placeholder="Name" aria-label="Representative name" aria-invalid={missing.rep && !draft.authRep.name.trim()} value={draft.authRep.name} onChange={e => set('authRep', { ...draft.authRep, name: e.target.value })} />
+              <input className={field(missing.rep && !draft.authRep.address.trim())} placeholder="Address in the EU" aria-label="Representative address" aria-invalid={missing.rep && !draft.authRep.address.trim()} value={draft.authRep.address} onChange={e => set('authRep', { ...draft.authRep, address: e.target.value })} />
             </div>
+            {missing.rep && <FieldError>Required for EU conformity: the representative’s name and address in the EU.</FieldError>}
+          </div>
           </div>
         </StatementCard>
 
-        {/* 13-Nov: the full statement, as page 2 of the order form (Growth's lab settings had it as a blank download). */}
+        {/* 13-Nov: the full statement, as page 2 of the order form. (30-Nov: a blank one downloads from the preview's bar.) */}
         <div className="rounded-xl border border-[#E0E0E6] px-3 py-3">
           <SwitchRow
             label="Add the full statement as page 2"
-            sub="The full statement for a custom-made device, filled in from each case and signed by the person below. It prints and downloads after the order form, for dentists who ask for it."
+            sub="Filled in from each case and signed by the person below. It then prints and downloads with every order form. A blank one to fill in by pen is beside Print preview."
             on={draft.fullStatementOn}
             onChange={() => set('fullStatementOn', !draft.fullStatementOn)}
           />
@@ -503,10 +563,50 @@ function SettingsForm({ draft, setDraft, open, onToggle }: {
         <p className="text-xs text-[#5A5568] leading-relaxed">
           Like a delivery label: the dentist, practice and full address first, then patient and product, your lab as sender, and “Custom-made device”, which UK rules ask for on the packaging.
         </p>
-        <div className={draft.labelOn ? '' : 'opacity-50 pointer-events-none'}>
-          <p className={lbl}>Label stock</p>
-          <Segmented<LabelStock> value={draft.labelStock} onChange={v => set('labelStock', v)} options={(Object.keys(LABEL_STOCK) as LabelStock[]).map(k => [k, LABEL_STOCK[k].label])} />
-          <p className={hint}>62 mm rolls fit most label printers; 4 × 6 in is the usual shipping label.</p>
+        {/* 30-Nov (review): every lab's trays and packaging differ, so any common size or its own. */}
+        <div className={`space-y-2 ${draft.labelOn ? '' : 'opacity-50 pointer-events-none'}`}>
+          <label className={lbl} htmlFor="of-label-size">Label size</label>
+          <select id="of-label-size" className={input} value={draft.labelStock} onChange={e => set('labelStock', e.target.value as LabelStock)}>
+            {LABEL_GROUPS.map(g => (
+              <optgroup key={g.shape} label={g.title}>
+                {(Object.keys(LABEL_STOCK) as Exclude<LabelStock, 'custom'>[]).filter(k => LABEL_STOCK[k].group === g.shape).map(k => (
+                  <option key={k} value={k}>{LABEL_STOCK[k].label}</option>
+                ))}
+              </optgroup>
+            ))}
+            <optgroup label="Your own">
+              <option value="custom">Custom size…</option>
+            </optgroup>
+          </select>
+          {draft.labelStock === 'custom' && (
+            <div className="flex items-end gap-2">
+              {(['w', 'h'] as const).map(k => (
+                <div key={k} className="flex-1 min-w-0">
+                  <label className={lbl} htmlFor={`of-label-${k}`}>{k === 'w' ? 'Width' : 'Height'} (mm)</label>
+                  <input
+                    id={`of-label-${k}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={LABEL_CUSTOM_LIMITS.min}
+                    max={LABEL_CUSTOM_LIMITS.max}
+                    className={input}
+                    value={draft.labelCustom[k] || ''}
+                    onChange={e => set('labelCustom', { ...draft.labelCustom, [k]: Number(e.target.value) })}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {(() => {
+            const d = labelDims(draft);
+            const what = d.shape === 'tall' ? 'the full label' : d.shape === 'wide' ? 'the address and the case side by side' : 'the case ID, dentist, practice, patient and due date';
+            return (
+              <p className={hint}>
+                {d.page.w} × {d.page.h} mm prints {what}; type scales to fit.
+                {draft.labelStock === 'custom' && ` Sizes from ${LABEL_CUSTOM_LIMITS.min} to ${LABEL_CUSTOM_LIMITS.max} mm.`}
+              </p>
+            );
+          })()}
         </div>
       </Section>
     </div>
@@ -634,7 +734,17 @@ function OrderFormEditor({ startAt, caseId, onCaseId, onClose }: { startAt: Grou
             <div className="flex flex-wrap items-center gap-2 px-4 sm:px-6 py-3 flex-shrink-0">
               <p className="text-xs font-semibold text-[#030213] mr-auto inline-flex items-center gap-1.5"><Eye className="w-4 h-4 text-[#4D8EF7]" /> Live preview · {PAPER[draft.paper].label}</p>
               <CasePicker value={caseId} onChange={onCaseId} className="!w-auto max-w-full !py-1.5 text-xs" />
-              <Button variant="outline" size="sm" className="!text-xs" icon={<Printer className="w-3.5 h-3.5" />} onClick={() => setPrintView(true)} disabled={!model}>Print preview</Button>
+              {/* 30-Nov: the blank full statement beside Print preview (the draft's lab details and signer); the two stay together. */}
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" className="!text-xs" icon={<Printer className="w-3.5 h-3.5" />} onClick={() => setPrintView(true)} disabled={!model}>Print preview</Button>
+                <BlankStatementButton
+                  lab={model?.lab}
+                  settings={draft}
+                  label="Blank Order form"
+                  title="Download the full statement with only your lab’s details, to complete by pen when a dentist asks"
+                  className="!py-2 !text-[#030213] !border-[#E0E0E6] bg-white hover:!bg-[#F8F9FC]"
+                />
+              </div>
             </div>
             <div ref={previewScroll} className="flex-1 overflow-y-auto px-4 sm:px-6 pb-8">
               <div className="mx-auto max-w-[860px]">
@@ -653,7 +763,7 @@ function OrderFormEditor({ startAt, caseId, onCaseId, onClose }: { startAt: Grou
 
 /** The tab's quick switches: what prints alongside the form. */
 const QUICK: { key: 'labelOn' | 'fullStatementOn'; group: Group; title: string; icon: typeof Tag; sub: (s: OrderFormSettings) => string }[] = [
-  { key: 'labelOn', group: 'label', title: 'Case label', icon: Tag, sub: s => (s.labelOn ? `A Label tab on every case · ${LABEL_STOCK[s.labelStock].label}` : 'A label for the outgoing box, from a Label tab on every case') },
+  { key: 'labelOn', group: 'label', title: 'Case label', icon: Tag, sub: s => (s.labelOn ? `A Label tab on every case · ${labelDims(s).label}` : 'A label for the outgoing box, from a Label tab on every case') },
   { key: 'fullStatementOn', group: 'statement', title: 'Full statement', icon: FileSignature, sub: s => (s.fullStatementOn ? `Page 2 of every order form${s.signerName ? ` · signed by ${s.signerName}` : ''}` : 'The full statement for a custom-made device, as page 2') },
 ];
 
@@ -661,6 +771,7 @@ export default function OrderFormSettingsPanel() {
   const [params, setParams] = useSearchParams();
   const saved = useOrderFormSettings();
   const [caseId, setCaseId] = useState(PREVIEW_CASES[0].id);
+  const summaryModel = usePreviewModel(caseId);
   // The editor is deep-linkable: ?tab=order-form&group=branding|statement|sections opens it at that group.
   const groupParam = params.get('group') as Group | null;
   const editing: Group | null = groupParam && GROUPS.includes(groupParam) ? groupParam : null;
@@ -699,6 +810,15 @@ export default function OrderFormSettingsPanel() {
             <Toggle on={saved[q.key]} onChange={() => quickToggle(q.key, q.group)} title={q.title} />
           </div>
         ))}
+      </div>
+      {/* 30-Nov: a blank full statement on its own, for the few dentists who ask. */}
+      <div className="flex flex-wrap items-center gap-3 px-6 py-3 border-b border-[#F0EFF6]">
+        <FileText className="w-4 h-4 text-[#717182] flex-shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-[#030213]">Blank full statement</p>
+          <p className="text-[11px] text-[#717182] leading-snug">Your lab’s details filled in; print it and complete the rest by pen when a dentist asks.</p>
+        </div>
+        <BlankStatementButton lab={summaryModel?.lab} />
       </div>
       <div className="p-4 sm:p-6 bg-[#F3F3F5]">
         <div className="mx-auto max-w-[760px]">

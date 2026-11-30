@@ -34,7 +34,7 @@ import { FakeQr } from '../components/DispatchLabel';
 import TeethChart from './TeethChart';
 import { NOTATIONS, Notation } from './rules';
 import {
-  LABEL_STOCK, PAPER, SIGNATURE_FONT, fillTokens, jurisdictions, useOrderFormSettings, type LabelStock, type OrderFormSettings, type PaperSize,
+  PAPER, SIGNATURE_FONT, fillTokens, jurisdictions, labelDims, useOrderFormSettings, type OrderFormSettings, type PaperSize,
 } from './orderFormSettings';
 
 export type StageStatus = 'Done' | 'Done elsewhere' | 'In Progress' | 'Ready for Dispatch';
@@ -57,8 +57,10 @@ export interface OrderFormCase {
 
 export interface OrderFormModel {
   id: string;
-  /** "Scanner · 3Shape", "Impressions (By Post) · Royal Mail" */
-  receivedVia: string;
+  /** 30-Nov: where the case was made: its scanner ("Medit"), else "Smile Genius" (created by hand). */
+  createdOn: string;
+  /** How the records reached the lab when it isn't the scanner: "Impressions by post · Royal Mail". */
+  receivedNote?: string;
   url: string;
   patient: { name: string; dob: string; sex?: string };
   dentist: { name: string; detail?: string };
@@ -91,6 +93,37 @@ const FORM_FONT = '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
 const INK = 'text-[#1A1A1F]';
 const MUTED = 'text-[#6B6B75]';
 const RULE = 'border-[#D9D9DE]';
+
+/**
+ * 30-Nov (review: "highlight it in the same way instead of just creating a box"): a highlighter stroke behind the
+ * values a technician looks for first (patient, dentist, delivery date, the instructions), with Highlight key fields
+ * on. A pale yellow that still reads as a light grey when printed in black and white.
+ */
+const HIGHLIGHT = '#FFE97A';
+function Mark({ on, children }: { on?: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <mark style={{ background: HIGHLIGHT, color: 'inherit', padding: '0 3px', borderRadius: 2, WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' }}>
+      {children}
+    </mark>
+  );
+}
+
+/** The order's delivery dates, earliest first: each service's, each case's, and a staged denture's open stages'. */
+function deliveryDates(model: OrderFormModel): string[] {
+  const stagesDue = (stages?: StageRow[]) => {
+    const all = stages ?? [];
+    const open = all.filter(s => s.due && s.status !== 'Done' && s.status !== 'Done elsewhere');
+    return (open.length ? open : all).map(s => s.due);
+  };
+  const raw = [
+    ...model.services.map(s => s.delivery),
+    ...(model.cases ?? []).flatMap(c => [c.service.delivery, ...stagesDue(c.stages)]),
+    ...stagesDue(model.stages),
+  ].filter((d): d is string => !!d && d !== '—');
+  const time = (d: string) => { const t = Date.parse(d); return Number.isNaN(t) ? Infinity : t; };
+  return [...new Set(raw)].sort((a, b) => time(a) - time(b));
+}
 
 /** A stage's or case's status, as plain text. */
 function StatusPill({ status }: { status?: StageStatus }) {
@@ -134,28 +167,39 @@ export default function OrderFormSheet({ model, roomy: forceRoomy, settings }: {
   // Each copy of the sheet (panel, Full View, print) needs its own gradient id, or the logo's smile
   // takes the hidden print copy's and doesn't show.
   const gid = `of_grad_${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  // A one-denture case's delivery days are its stages' (in the history), so the column goes.
-  const showDelivery = model.services.some(s => s.delivery);
+  // 30-Nov: the delivery date heads the sheet ("the first thing people would want to see"). Several dates: the
+  // earliest, "+N more", each still in its own row below.
+  const dates = deliveryDates(model);
+  // The Service Details' Delivery column stays only when its services' dates differ (else the header has it).
+  const serviceDates = new Set(model.services.map(s => s.delivery).filter(Boolean));
+  const showDelivery = serviceDates.size > 1;
 
   return (
     <div ref={ref} className={`space-y-2 ${INK}`} style={{ fontFamily: FORM_FONT }}>
-      {/* Header: Patient and Order ID on one row, the logo on the right; a dark rule under it. The QR codes are at
-          the foot of the sheet (6-Nov). */}
+      {/* Header: Patient, Order ID and Delivery date on one row, the logo on the right; a dark rule under it. The QR
+          codes are at the foot of the sheet (6-Nov). */}
       <div className="flex items-center gap-3 pb-2 border-b border-[#2B2B33]">
         {/* As the Dentist / Practice boxes below, without the boxes: each label on top, its value under it
             (5-Nov: no DOB or gender on the form). */}
         <dl className="min-w-0 flex-1 flex flex-wrap gap-x-8 gap-y-1.5">
-          {([['Patient', model.patient.name], ['Order ID', model.id]] as const)
-            .map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <FieldText label={k} value={v} as="dl" nowrap={k !== 'Patient'} strong={em && k === 'Patient'} />
-              </div>
-            ))}
+          <div className="min-w-0"><FieldText as="dl" label="Patient" value={<Mark on={em}>{model.patient.name}</Mark>} /></div>
+          <div className="min-w-0"><FieldText as="dl" label="Order ID" value={model.id} nowrap /></div>
+          {dates.length > 0 && (
+            <div className="min-w-0">
+              <FieldText
+                as="dl"
+                nowrap
+                label={dates.length > 1 ? 'Delivery date (first)' : 'Delivery date'}
+                value={<><Mark on={em}>{dates[0]}</Mark>{dates.length > 1 && <span className={`ml-1.5 text-[10px] font-normal ${MUTED}`}>+{dates.length - 1} more below</span>}</>}
+              />
+            </div>
+          )}
         </dl>
-        {/* Black and white (6-Nov): the smile in the wordmark's own dark grey, so the form has no colour at all. */}
+        {/* 30-Nov: without the lab's logo, the colour Smile Genius logo (its gradient smile), so our branding stands out.
+            The rest of the sheet stays black and white. */}
         {labLogo
           ? <img src={labLogo} alt={`${model.lab.name} logo`} className={`${roomy ? 'max-w-[170px] max-h-12' : 'max-w-[110px] max-h-9'} object-contain flex-shrink-0 self-start`} />
-          : <SmileGeniusWordmark gradientId={gid} smileFill="#3C3C3C" className={`${roomy ? 'w-36' : 'w-24'} h-auto flex-shrink-0 self-start`} />}
+          : <SmileGeniusWordmark gradientId={gid} smileFill={`url(#${gid})`} className={`${roomy ? 'w-36' : 'w-24'} h-auto flex-shrink-0 self-start`} />}
       </div>
 
       {/* Who and where, in two rows. */}
@@ -172,10 +216,10 @@ export default function OrderFormSheet({ model, roomy: forceRoomy, settings }: {
           </>}
           className={roomy ? 'row-span-2' : ''}
         />
-        <Field label="Dentist" strong={em} value={<>{model.dentist.name}{model.dentist.detail && <span className="ml-1.5 text-[10.5px] font-normal text-[#4A4A5A]">{model.dentist.detail}</span>}</>} />
+        <Field label="Dentist" value={<><Mark on={em}>{model.dentist.name}</Mark>{model.dentist.detail && <span className="ml-1.5 text-[10.5px] font-normal text-[#4A4A5A]">{model.dentist.detail}</span>}</>} />
         {/* The lab's registration numbers (Settings › Order Form) under its name. */}
         <Field label="Lab" value={model.lab.name} sub={regs || undefined} />
-        <Field label="Received via" value={model.receivedVia} />
+        <Field label="Created on" value={model.createdOn} sub={model.receivedNote} />
         <Field
           label={cases ? `Treatments · ${cases.length}` : 'Treatments'}
           value={cases
@@ -225,7 +269,7 @@ export default function OrderFormSheet({ model, roomy: forceRoomy, settings }: {
             </Block>
           ))}
           {/* Every case's cards, each with its case's number, then the order's own. */}
-          <Block title="Instructions" strong={em}>
+          <Block title="Instructions">
             <div className={`p-2 ${cardsLayout(roomy)}`}>
               {cases.flatMap((c, i) => c.instructions.map((card, k) => <InstructionCard key={`${i}-${k}`} c={card} caseNo={i + 1} strong={em} />))}
               {model.instructions.map((c, k) => <InstructionCard key={`o${k}`} c={c} strong={em} />)}
@@ -247,7 +291,7 @@ export default function OrderFormSheet({ model, roomy: forceRoomy, settings }: {
             />
           </Block>
 
-          <Block title="Instructions" strong={em}>
+          <Block title="Instructions">
             <div className={`p-2 ${cardsLayout(roomy && model.instructions.length > 1)}`}>
               {model.instructions.length === 0 && <p className={`px-1 text-[11px] ${MUTED}`}>No instructions on this order.</p>}
               {model.instructions.map((c, i) => <InstructionCard key={i} c={c} strong={em} />)}
@@ -373,7 +417,7 @@ function usePageFit(ref: RefObject<HTMLDivElement>, paper: PaperSize, on = true)
  * off-screen, hidden holder) drawn to an image, the holder shown for the capture, and placed on an A4 page inside
  * the same 10 mm margins.
  */
-async function savePdf(els: HTMLElement[], id: string, paper: PaperSize, label?: { el: HTMLElement; stock: LabelStock } | null) {
+async function savePdf(els: HTMLElement[], fileName: string, paper: PaperSize, label?: { el: HTMLElement; s: OrderFormSettings } | null) {
   const page = PAPER[paper];
   const holders = [...els, ...(label ? [label.el] : [])].map(el => el.parentElement);
   const was = holders.map(h => h?.style.visibility ?? '');
@@ -394,12 +438,12 @@ async function savePdf(els: HTMLElement[], id: string, paper: PaperSize, label?:
     }
     // 13-Nov: the case label last, on a page of its own stock (as a label printer takes it).
     if (label) {
-      const st = LABEL_STOCK[label.stock];
+      const st = labelDims(label.s);
       const img = await toJpeg(label.el, { pixelRatio: 3, quality: 0.95, backgroundColor: '#ffffff', skipFonts: true });
-      pdf.addPage([st.page.w, st.page.h], 'p');
+      pdf.addPage([st.page.w, st.page.h], st.page.w > st.page.h ? 'l' : 'p');
       pdf.addImage(img, 'JPEG', (st.page.w - st.w) / 2, (st.page.h - st.h) / 2, st.w, st.h);
     }
-    pdf.save(`Order-Form-${id}.pdf`);
+    pdf.save(fileName);
   } finally {
     holders.forEach((h, i) => { if (h) h.style.visibility = was[i]; });
   }
@@ -421,7 +465,7 @@ export function OrderFormPdfJob({ model, onDone }: { model: OrderFormModel; onDo
     // The fit and the chart's own measuring settle within a frame or two of mounting.
     const t = setTimeout(() => {
       if (!ref.current) return;
-      savePdf([ref.current, ...(ref2.current ? [ref2.current] : [])], model.id, s.paper, labelRef.current ? { el: labelRef.current, stock: s.labelStock } : null).then(() => onDone(true), () => onDone(false));
+      savePdf([ref.current, ...(ref2.current ? [ref2.current] : [])], `Order-Form-${model.id}.pdf`, s.paper, labelRef.current ? { el: labelRef.current, s } : null).then(() => onDone(true), () => onDone(false));
     }, 400);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -439,6 +483,43 @@ export function OrderFormPdfJob({ model, onDone }: { model: OrderFormModel; onDo
     </div>,
     document.body,
   );
+}
+
+/**
+ * 30-Nov (review: "download a full statement, an empty full statement… fill it up with a pen"): the full statement
+ * with only the lab's own details in, for the few dentists who ask; saved as `Full-Statement-blank.pdf`.
+ * `lab` is the lab the statement is from (its name and address); `settings` the lab's (or the editor's draft).
+ */
+export function BlankStatementPdfJob({ lab, settings, onDone }: { lab: OrderFormModel['lab']; settings?: OrderFormSettings; onDone: (ok: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const saved = useOrderFormSettings();
+  const s = settings ?? saved;
+  const fit = usePageFit(ref, s.paper);
+  const PAGE_W = pageBox(s.paper).w;
+  const model = blankModel(lab);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!ref.current) return;
+      savePdf([ref.current], 'Full-Statement-blank.pdf', s.paper).then(() => onDone(true), () => onDone(false));
+    }, 300);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(
+    <div aria-hidden style={{ position: 'fixed', left: -100000, top: 0, visibility: 'hidden', pointerEvents: 'none' }}>
+      <div ref={ref} style={{ width: PAGE_W / fit, transform: `scale(${fit})`, transformOrigin: 'top left' }}>
+        <FullStatementPage model={model} s={s} blank />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** A statement with no case: only the lab is known. */
+export function blankModel(lab: OrderFormModel['lab']): OrderFormModel {
+  return {
+    id: '', createdOn: '', url: '', patient: { name: '', dob: '' }, dentist: { name: '' }, practice: { name: '', address: '' },
+    lab, caseType: [], notation: 'fdi', chart: { teeth: [], pontics: [] }, services: [], instructions: [],
+  };
 }
 
 /**
@@ -502,7 +583,7 @@ export function OrderFormFullView({ model, onClose, autoPrint, settings }: { mod
   const printOptions = [
     { label: 'Order form only', sub: two ? 'Page 1' : 'The form, without the case label', onClick: () => printPart('form') },
     ...(two ? [{ label: 'Full statement only', sub: 'Page 2', onClick: () => printPart('full') }] : []),
-    ...(s.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${LABEL_STOCK[s.labelStock].label}`, onClick: () => printPart('label') }] : []),
+    ...(s.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${labelDims(s).label}`, onClick: () => printPart('label') }] : []),
   ];
   // After the print copy has laid out.
   useEffect(() => {
@@ -518,7 +599,7 @@ export function OrderFormFullView({ model, onClose, autoPrint, settings }: { mod
     if (!printRef.current) return;
     setSaving(true);
     try {
-      await savePdf([printRef.current, ...(printRef2.current ? [printRef2.current] : [])], model.id, s.paper, labelRef.current ? { el: labelRef.current, stock: s.labelStock } : null);
+      await savePdf([printRef.current, ...(printRef2.current ? [printRef2.current] : [])], `Order-Form-${model.id}.pdf`, s.paper, labelRef.current ? { el: labelRef.current, s } : null);
     } catch {
       toast.error('The PDF couldn’t be made. Use Print and choose “Save as PDF” instead.');
     } finally {
@@ -578,7 +659,7 @@ export function OrderFormFullView({ model, onClose, autoPrint, settings }: { mod
             {/* 13-Nov: the case label after the pages, at its real size (it prints on its own stock, from Print label). */}
             {s.labelOn && (
               <div className="mt-6 flex flex-col items-center gap-2">
-                <p className="text-[11px] font-semibold text-[#717182]">Case label · {LABEL_STOCK[s.labelStock].label}</p>
+                <p className="text-[11px] font-semibold text-[#717182]">Case label · {labelDims(s).label}</p>
                 <div className="shadow-[0_2px_12px_rgba(0,0,0,0.15)]"><CaseLabel model={model} s={s} /></div>
               </div>
             )}
@@ -667,7 +748,7 @@ function Field({ label, value, sub, aside, strong, className = '' }: { label: st
 }
 
 /** A field's label over its value: the details boxes' type, and the header's (`as="dl"`: a term and its description). */
-function FieldText({ label, value, as, nowrap, aside, strong }: { label: string; value: ReactNode; as?: 'dl'; nowrap?: boolean; aside?: ReactNode; strong?: boolean }) {
+function FieldText({ label, value, as, nowrap, aside }: { label: string; value: ReactNode; as?: 'dl'; nowrap?: boolean; aside?: ReactNode; strong?: boolean }) {
   const Label = as ? 'dt' : 'p';
   const Value = as ? 'dd' : 'div';
   return (
@@ -721,8 +802,8 @@ function Table({ cols, rows, widths = [] }: { cols: string[]; rows: ReactNode[][
 
 const Dash = () => <span className="text-[#A0A0B0]">—</span>;
 
-/** A requested delivery date, bold with field emphasis on. */
-const Due = ({ d, em }: { d?: string; em?: boolean }) => (d ? <span className={em ? 'font-bold' : ''}>{d}</span> : <Dash />);
+/** A requested delivery date in a table row (30-Nov: plain; the header carries the highlighted one). */
+const Due = ({ d }: { d?: string; em?: boolean }) => (d ? <span>{d}</span> : <Dash />);
 
 function StageTable({ stages, em }: { stages: StageRow[]; em?: boolean }) {
   return (
@@ -759,7 +840,8 @@ function InstructionCard({ c, caseNo, strong }: { c: Card; caseNo?: number; stro
         {n !== undefined && <span className="mt-px"><CaseNo n={n} /></span>}
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-semibold leading-snug">{c.title}</p>
-          <p className={`text-[11px] ${strong ? INK : 'text-[#3A3A44]'} leading-snug whitespace-pre-line`}>{c.text}</p>
+          {/* 30-Nov: the instruction itself highlighted (Highlight key fields), not a heavier box. */}
+          <p className={`text-[11px] ${strong ? INK : 'text-[#3A3A44]'} leading-snug whitespace-pre-line`}><Mark on={strong}>{c.text}</Mark></p>
         </div>
       </div>
     </div>

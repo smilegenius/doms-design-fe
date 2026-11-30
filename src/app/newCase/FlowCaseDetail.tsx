@@ -21,7 +21,7 @@ import OrderFormSheet, { OrderFormFullView, type OrderFormModel, type StageStatu
 import { CaseLabel, CaseLabelView } from './CaseLabel';
 import { FullStatementPage } from './FullStatement';
 import ScaledSheet from './ScaledSheet';
-import { LABEL_STOCK, useOrderFormSettings } from './orderFormSettings';
+import { labelDims, useOrderFormSettings } from './orderFormSettings';
 import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, userById } from './data';
 import { DEMO_NOW, demoNow, demoTimeOf, fmtFull, fmtShort, fromISO, lastWorkingDayBefore, toISO } from './dates';
 import {
@@ -330,10 +330,14 @@ export function orderFormModel(row: CaseRow, user: User, caseData: CaseForDetail
   const rs = draft && ctx ? recordsState(draft, ctx) : undefined;
   const courier = draft?.records.courier ?? getDispatchRecord(row.id)?.courier;
   const posted = rs ? isPosted(rs) : caseData.source === 'post';
-  let receivedVia = caseData.source === 'scanner' ? `Scanner · ${caseData.scanner ?? '—'}` : caseData.source === 'email' ? 'Email' : 'Manual upload';
-  if (posted) receivedVia = `Impressions (By Post)${courier ? ` · ${courier}` : ''}`;
-  else if (rs === 'upload') receivedVia = `Via Scanner${draft?.records.scannerBrand ? ` · ${draft.records.scannerBrand}` : ''}`;
-  else if (caseData.receivedVia) receivedVia = caseData.receivedVia;
+  // 30-Nov: "Created on" (was Received via): the scanner the case came from, else Smile Genius (made by hand). How
+  // the records reached the lab, when it isn't the scanner, is a note under it.
+  const scannerName = caseData.source === 'scanner' ? caseData.scanner : rs === 'upload' ? draft?.records.scannerBrand : undefined;
+  const createdOn = scannerName || 'Smile Genius';
+  const receivedNote = posted ? `Impressions by post${courier ? ` · ${courier}` : ''}`
+    : caseData.source === 'email' ? 'Records by email'
+    : !scannerName && caseData.receivedVia ? caseData.receivedVia
+    : undefined;
 
   // A staged full denture: every stage in order.
   const staged = (it: ServiceItem) => it.product === 'denture' && dentureTreatment(it) === 'staged';
@@ -425,7 +429,8 @@ export function orderFormModel(row: CaseRow, user: User, caseData: CaseForDetail
 
   return {
     id: row.id,
-    receivedVia,
+    createdOn,
+    receivedNote,
     url: `https://app.smilegenius.co.uk/cases/${row.id}`,
     patient: { name: caseData.patientName, dob: p ? dobText(p.dob) : '—', sex: p ? SEX[p.sex] : undefined },
     dentist: { name: caseData.dentist, detail: dentist?.gdc ? `GDC ${dentist.gdc}` : undefined },
@@ -549,7 +554,7 @@ function DetailBody() {
     printOptions: [
       { label: 'Order form only', sub: formSettings.fullStatementOn ? 'Page 1' : 'The form, without the case label', onClick: () => setFormView('print-form') },
       ...(formSettings.fullStatementOn ? [{ label: 'Full statement only', sub: 'Page 2', onClick: () => setFormView('print-full') }] : []),
-      ...(formSettings.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${LABEL_STOCK[formSettings.labelStock].label}`, onClick: () => setLabelView('print') }] : []),
+      ...(formSettings.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${labelDims(formSettings).label}`, onClick: () => setLabelView('print') }] : []),
     ],
     // 13-Nov: page 2 (the full statement) and the case label, under the form in the Order form tab, when the lab uses them.
     ...(formSettings.fullStatementOn ? {
