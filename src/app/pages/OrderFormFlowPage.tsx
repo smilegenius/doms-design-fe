@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Boxes, Crown, Download, FileSignature, FileText, Link2, Loader2, Settings2, Smile, Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Boxes, Crown, Download, FileSignature, FileText, Link2, Loader2, Settings2, Smile } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
@@ -156,9 +156,9 @@ export default function OrderFormFlowPage() {
               </p>
             </div>
             <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#F0EFF6] border-t border-[#F0EFF6]">
+              {/* 1-Dec: the case label is always on (no switch), under the form and as the PDF's last page. */}
               {([
                 ['fullStatementOn', 'Full statement', 'Page 2: the full statement for a custom-made device, filled in from the case.', FileSignature],
-                ['labelOn', 'Case label', 'A label for the outgoing box, under the form and as the PDF’s last page.', Tag],
               ] as const).map(([key, title, sub, Icon]) => (
                 <div key={key} className="flex items-start gap-3 px-4 sm:px-5 py-3">
                   <Icon className="w-4 h-4 text-[#717182] mt-0.5 flex-shrink-0" />
@@ -176,15 +176,15 @@ export default function OrderFormFlowPage() {
                   />
                 </div>
               ))}
-            </div>
-            {/* 30-Nov: the blank full statement, as Settings › Order Form has it. */}
-            <div className="flex items-center gap-3 px-4 sm:px-5 py-3 border-t border-[#F0EFF6]">
-              <FileText className="w-4 h-4 text-[#717182] flex-shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#030213]">Blank full statement</p>
-                <p className="text-[11px] text-[#717182] leading-snug">The lab’s details filled in; printed and completed by pen when a dentist asks.</p>
+              {/* 30-Nov: the blank full statement, as Settings › Order Form has it. */}
+              <div className="flex items-start gap-3 px-4 sm:px-5 py-3">
+                <FileText className="w-4 h-4 text-[#717182] mt-0.5 flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-[#030213]">Blank full statement</p>
+                  <p className="text-[11px] text-[#717182] leading-snug">The lab’s details filled in; completed by pen when a dentist asks.</p>
+                </div>
+                <BlankStatementButton lab={orderFormModelFor('CAS-2026-098')?.lab} label="Download" className="!px-2.5 !py-1 !text-[11px] flex-shrink-0" />
               </div>
-              <BlankStatementButton lab={orderFormModelFor('CAS-2026-098')?.lab} className="!px-2.5 !py-1 !text-[11px]" />
             </div>
           </section>
 

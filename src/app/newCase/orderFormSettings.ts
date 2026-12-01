@@ -200,7 +200,8 @@ const LS_KEY = 'orderFormSettings.v1';
 function load(): OrderFormSettings {
   try {
     const p = JSON.parse(localStorage.getItem(LS_KEY) ?? 'null');
-    if (p) return { ...DEFAULT_ORDER_FORM_SETTINGS, ...p };
+    // 1-Dec: the case label has no off switch any more, so an earlier "off" no longer applies.
+    if (p) return { ...DEFAULT_ORDER_FORM_SETTINGS, ...p, labelOn: true };
   } catch { /* corrupt or blocked */ }
   return DEFAULT_ORDER_FORM_SETTINGS;
 }
@@ -215,6 +216,7 @@ export function useOrderFormSettings(): OrderFormSettings {
 
 /** Saved; returns false when the browser couldn't keep it (a big logo can exceed the quota), though this tab still uses it. */
 export function saveOrderFormSettings(next: OrderFormSettings): boolean {
+  next = { ...next, labelOn: true };
   current = next;
   let kept = true;
   try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch { kept = false; }
