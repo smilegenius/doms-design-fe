@@ -805,7 +805,7 @@ function TeethEditor({ item, extraction }: { item: ServiceItem; extraction?: boo
               ...(otherTeeth.length ? ['other' as const] : []),
             ]} />
           </div>
-          <NotationSelect />
+          {/* 2-Dec: no Numbering dropdown here; the tooth system is set in the lab or clinic Settings. */}
         </div>
       </div>
       <div className="space-y-4">
@@ -987,7 +987,7 @@ function ArchEditor({ item }: { item: ServiceItem }) {
               ...(both ? [{ id: 'both', label: 'Both', pic: <ArchPic jaw="both" /> }] : []),
             ]}
           />
-          {chartMax && <NotationSelect />}
+          {/* 2-Dec: the tooth system comes from Settings (no Numbering dropdown). */}
           </div>
         ) : (
           <ChoiceChips

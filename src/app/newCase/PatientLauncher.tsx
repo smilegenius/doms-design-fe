@@ -29,13 +29,14 @@
 // a chooser right there.
 
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, CornerDownLeft, History, Radar, RefreshCw, ScanLine, Search, SearchX, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CornerDownLeft, History, Plus, Radar, RefreshCw, ScanLine, Search, SearchX, UserPlus, UserRound, Users, X } from 'lucide-react';
 import { CLINIC, Funding, Patient, User } from './data';
 import { demoNow, dobFromString, fmtFull, fmtTime, maskDOB, parseDOB } from './dates';
 import { fullName, patientAge, plural } from './rules';
 import { CaseRow, addPatient, allPatients, checkForScans, loginMap, openDraftsFor, recentPatients, useFlowStore } from './store';
 import { draftGaps, scanArchesText } from './derive';
-import { ChoiceChips, FOCUS, GRADIENT_BTN, Notice, PrimaryButton, SecondaryButton, Segmented, StateIcon } from './ui';
+import { FOCUS, GRADIENT_BTN, Notice, PrimaryButton, SecondaryButton, Segmented, StateIcon } from './ui';
+import ModalPortal from '../components/ModalPortal';
 
 export interface LauncherProps {
   mode: 'new' | 'change';
@@ -1020,7 +1021,7 @@ function NewPatientTile({ uid, mode, query, exact, searching, matchedCount, open
                     <ul className="mt-1.5 space-y-1 text-xs text-[#4A4A5A]">
                       <NeedItem n="1">First and last name</NeedItem>
                       <NeedItem n="2">Date of birth</NeedItem>
-                      <NeedItem n="+" optional>Sex, ID{CLINIC.nhsContract ? ', funding' : ''} · optional</NeedItem>
+                      <NeedItem n="+" optional>Email, phone, gender{CLINIC.nhsContract ? ', order type' : ''} · optional</NeedItem>
                     </ul>
                   </div>
                 )}
@@ -1092,8 +1093,11 @@ const ManualForm = forwardRef<ManualHandle, {
   function ManualForm({ uid, mode, first, last, mirrored, onName, cols3, onCreated, onUse }, ref) {
     const [dob, setDob] = useState('');
     const [sex, setSex] = useState<'F' | 'M' | 'X' | undefined>();
-    const [pid, setPid] = useState('');
+    const [email, setEmail] = useState('');
+    const [phoneCountry, setPhoneCountry] = useState('+44');
+    const [phone, setPhone] = useState('');
     const [funding, setFunding] = useState<Funding>(CLINIC.defaultFunding);
+    // 2-Dec: the optional details open in a drawer, as Create Lab Work's "Add additional details" does.
     const [more, setMore] = useState(false);
     const [err, setErr] = useState<string | null>(null);
     const [warn, setWarn] = useState<string | null>(null);
@@ -1106,8 +1110,6 @@ const ManualForm = forwardRef<ManualHandle, {
     useEffect(() => { if (dup) useRefBtn.current?.focus(); }, [dup]);
     // A duplicate found for one name is stale once the names change, typed or mirrored from the search.
     useEffect(() => { setDup(null); }, [first, last]);
-    // More Details makes the tile taller: keep the button that adds the patient on screen.
-    useEffect(() => { if (more) submitRef.current?.scrollIntoView({ block: 'nearest' }); }, [more]);
     useImperativeHandle(ref, () => ({
       focus: to => (to === 'first' || !first.trim() ? firstRef : !last.trim() ? lastRef : dobRef).current?.focus({ preventScroll: true }),
       reveal: () => submitRef.current?.scrollIntoView({ block: 'nearest' }),
@@ -1122,10 +1124,15 @@ const ManualForm = forwardRef<ManualHandle, {
         const match = allPatients().find(p => norm(fullName(p)) === norm(`${first} ${last}`) && dobFromString(p.dob).getTime() === r.date!.getTime());
         if (match) { setDup(match); return; }
       }
-      const p = addPatient({ first: first.trim(), last: last.trim(), dob: maskDOB(dob), sex: sex ?? 'X', funding, practiceId: pid.trim() || undefined, lastLabel: 'New patient' });
+      const p = addPatient({
+        first: first.trim(), last: last.trim(), dob: maskDOB(dob), sex: sex ?? 'X', funding,
+        email: email.trim() || undefined, phone: phone.trim() ? `${phoneCountry} ${phone.trim()}` : undefined, lastLabel: 'New patient',
+      });
       onCreated(p);
     };
-    const extras = [sex && SEX_LABEL[sex], pid.trim(), funding !== CLINIC.defaultFunding && (funding === 'nhs' ? 'NHS' : 'Private')].filter(Boolean).join(' · ');
+    // How many of the drawer's optional details are filled ("Patient details added (2)", as the product says).
+    const extrasCount = [email.trim(), phone.trim(), sex, funding !== CLINIC.defaultFunding].filter(Boolean).length;
+    const extras = [sex && SEX_LABEL[sex], email.trim(), funding !== CLINIC.defaultFunding && (funding === 'nhs' ? 'NHS' : 'Private')].filter(Boolean).join(' · ');
     const ready = !!first.trim() && !!last.trim();
     // The disabled Add button blocks Enter's implicit submit; send the person to the missing name instead.
     const onFormKey = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -1176,33 +1183,26 @@ const ManualForm = forwardRef<ManualHandle, {
         <div className="min-w-0">
           <button
             type="button"
-            aria-expanded={more}
-            aria-controls={more ? `${uid}-more` : undefined}
-            onClick={() => setMore(m => !m)}
+            aria-haspopup="dialog"
+            onClick={() => setMore(true)}
             className={`max-w-full flex items-center gap-1 rounded text-xs font-semibold text-[#2F62D6] hover:text-[#1E40AF] ${FOCUS}`}
           >
-            <ChevronDown className={`w-3.5 h-3.5 flex-shrink-0 motion-safe:transition-transform ${more ? 'rotate-180' : ''}`} aria-hidden />
-            <span className="flex-shrink-0">More Details</span>
-            {!more && <span className="min-w-0 truncate font-normal text-[#4A4A5A]">· {extras || 'Sex, ID, funding'}</span>}
+            <Plus className="w-3.5 h-3.5 flex-shrink-0" aria-hidden />
+            <span className="flex-shrink-0">{extrasCount ? `Patient details added (${extrasCount})` : 'Add additional details'}</span>
+            {extras && <span className="min-w-0 truncate font-normal text-[#4A4A5A]">· {extras}</span>}
           </button>
-          {more && (
-            <div id={`${uid}-more`} className="mt-2.5 space-y-3">
-              <div>
-                <p className="text-xs font-semibold text-[#3A3A4A] mb-1.5">Sex <span className="font-normal text-[#5A5A6A]">(optional)</span></p>
-                <ChoiceChips label="Sex" size="sm" value={sex} onChange={v => setSex(v as 'F' | 'M' | 'X')} options={[{ id: 'F', label: 'Female' }, { id: 'M', label: 'Male' }, { id: 'X', label: 'Not Stated' }]} />
-              </div>
-              <Field id={`${uid}-pid`} label="Practice patient ID">
-                <input id={`${uid}-pid`} value={pid} onChange={e => setPid(e.target.value)} autoComplete="off" className={inputCls} />
-              </Field>
-              {CLINIC.nhsContract && (
-                <div>
-                  <p className="text-xs font-semibold text-[#3A3A4A] mb-1.5">Funding</p>
-                  <Segmented label="Funding" value={funding} onChange={setFunding} options={[{ id: 'private', label: 'Private' }, { id: 'nhs', label: 'NHS' }]} />
-                </div>
-              )}
-            </div>
-          )}
         </div>
+        {more && (
+          <PatientDetailsDrawer
+            onClose={() => setMore(false)}
+            dob={dob} onDob={v => { setDob(maskDOB(v)); setErr(null); setDup(null); }}
+            email={email} onEmail={setEmail}
+            phoneCountry={phoneCountry} onPhoneCountry={setPhoneCountry}
+            phone={phone} onPhone={setPhone}
+            sex={sex} onSex={setSex}
+            funding={funding} onFunding={setFunding}
+          />
+        )}
         {dup && (
           <div role="alert">
             <Notice tone="decision" actions={<>
@@ -1227,6 +1227,101 @@ const ManualForm = forwardRef<ManualHandle, {
   },
 );
 const inputCls = 'w-full min-w-0 h-9 rounded-lg border border-[#D4D4DD] bg-white px-2.5 text-sm text-[#030213] outline-none focus:border-[#3F6FE8] focus:ring-2 focus:ring-[#3F6FE8]/20';
+
+/** The product's phone codes and gender list (Create Lab Work's patient details drawer). */
+const PHONE_CODES = ['+44', '+1', '+91', '+92', '+61', '+353', '+49', '+33', '+34', '+39'];
+const GENDERS: { id: '' | 'F' | 'M' | 'X'; label: string }[] = [
+  { id: '', label: 'Select gender' },
+  { id: 'M', label: 'Male' },
+  { id: 'F', label: 'Female' },
+  { id: 'X', label: 'Other / prefer not to say' },
+];
+
+/**
+ * 2-Dec (review: "this form should open on a drawer… match it with current product"): the new patient's optional
+ * details in a drawer from the right, with the product’s fields (Create Lab Work · Patient details), less
+ * Patient ID (given on adding): Email, Phone, Date of birth, Gender, plus the Order type. Done closes it.
+ */
+function PatientDetailsDrawer(p: {
+  onClose: () => void;
+  dob: string; onDob: (v: string) => void;
+  email: string; onEmail: (v: string) => void;
+  phoneCountry: string; onPhoneCountry: (v: string) => void;
+  phone: string; onPhone: (v: string) => void;
+  sex?: 'F' | 'M' | 'X'; onSex: (v: 'F' | 'M' | 'X' | undefined) => void;
+  funding: Funding; onFunding: (v: Funding) => void;
+}) {
+  const uid = useId();
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { first.current?.focus(); }, []);
+  const label = 'block text-xs font-semibold text-[#3A3A4A] mb-1.5';
+  const field = 'w-full h-10 px-3 text-sm border border-[#D4D4DD] rounded-lg bg-white outline-none focus:border-[#3F6FE8] focus:ring-2 focus:ring-[#3F6FE8]/20';
+  return (
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[120] flex"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${uid}-title`}
+        // Esc closes the drawer only (not the picker or the case behind it).
+        onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); p.onClose(); } }}
+      >
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={p.onClose} />
+        <div className="relative ml-auto bg-white shadow-2xl w-full max-w-md h-full flex flex-col motion-safe:animate-[pl-drawer_0.22s_ease-out]">
+          <style>{'@keyframes pl-drawer{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}'}</style>
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#F0EFF6] flex-shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-9 h-9 rounded-lg bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><UserRound className="w-4 h-4" /></span>
+              <div className="min-w-0">
+                <h3 id={`${uid}-title`} className="text-sm font-semibold text-[#030213]">Patient details</h3>
+                <p className="text-[11px] text-[#5A5A6A]">Optional fields. Fill in what’s available.</p>
+              </div>
+            </div>
+            <button type="button" onClick={p.onClose} aria-label="Close" className={`w-8 h-8 rounded-lg hover:bg-[#F8F9FC] flex items-center justify-center text-[#5A5A6A] ${FOCUS}`}>
+              <X className="w-4 h-4" aria-hidden />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            {/* 2-Dec: no Patient ID here. Smile Genius gives one when the patient is added (it shows only for existing patients). */}
+            <div>
+              <label htmlFor={`${uid}-email`} className={label}>Email</label>
+              <input id={`${uid}-email`} ref={first} type="email" value={p.email} onChange={e => p.onEmail(e.target.value)} placeholder="patient@example.com" autoComplete="off" className={field} />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-phone`} className={label}>Phone</label>
+              <div className="flex gap-2">
+                <select aria-label="Country code" value={p.phoneCountry} onChange={e => p.onPhoneCountry(e.target.value)} className={`${field} !w-24 flex-shrink-0`}>
+                  {PHONE_CODES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <input id={`${uid}-phone`} type="tel" value={p.phone} onChange={e => p.onPhone(e.target.value)} placeholder="Phone number" autoComplete="off" className={field} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor={`${uid}-dob`} className={label}>Date of birth</label>
+              <input id={`${uid}-dob`} inputMode="numeric" value={p.dob} onChange={e => p.onDob(e.target.value)} placeholder="DD/MM/YYYY" autoComplete="off" className={field} />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-gender`} className={label}>Gender</label>
+              <select id={`${uid}-gender`} value={p.sex ?? ''} onChange={e => p.onSex((e.target.value || undefined) as 'F' | 'M' | 'X' | undefined)} className={field}>
+                {GENDERS.map(g => <option key={g.id || 'none'} value={g.id}>{g.label}</option>)}
+              </select>
+            </div>
+            {CLINIC.nhsContract && (
+              <div>
+                <p className={label}>Order type</p>
+                <Segmented label="Order type" value={p.funding} onChange={p.onFunding} options={[{ id: 'private', label: 'Private' }, { id: 'nhs', label: 'NHS' }]} />
+              </div>
+            )}
+            <p className="text-[11px] text-[#5A5A6A]">Labs see initials, age, sex and the patient ID only.</p>
+          </div>
+          <div className="px-5 py-3 border-t border-[#F0EFF6] bg-[#F8F9FC] flex justify-end flex-shrink-0">
+            <PrimaryButton onClick={p.onClose}>Done</PrimaryButton>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
+  );
+}
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">

@@ -166,11 +166,11 @@ export function CaseCorner() {
       <button type="button" onClick={() => c.saveAndClose(false)} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden />Back to Lab Work
       </button>
+      {/* 2-Dec: no ⋯ menu here. Start a Separate Case lives on the finish button's dropdown, only for a scan's draft. */}
       <div className="mt-1.5 lg:mt-3 flex items-center gap-2">
         <div className="flex-1 min-w-0">
           {draft.id ? <CaseIdBadge /> : <span className="text-sm font-semibold text-[#030213]">New case</span>}
         </div>
-        <CaseMenu />
       </div>
       <p className="mt-0.5 text-[11px] text-[#4A4A5A] truncate" title={c.sub}>
         <SaveIndicator />{c.view === 'edit' && <span className="mx-1 text-[#B8B8C6]" aria-hidden>·</span>}{c.sub.replace(/^New case · /, '')}

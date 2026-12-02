@@ -342,10 +342,11 @@ function WideService({ item, startOpen }: { item: ServiceItem; startOpen?: boole
         <div>
           <div className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-2">
             {!(item.teeth.length > 0 || arch) && <span aria-hidden className="w-9 h-9 rounded-lg bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0"><Icon className="w-5 h-5" strokeWidth={1.75} /></span>}
-            <div className="flex-1 min-w-[60%] sm:min-w-0">
+            {/* 2-Dec: the title column keeps room for its "N things left" pill, which stays on one line. */}
+            <div className="flex-1 min-w-[60%] sm:min-w-[8.5rem]">
               <h4 className="text-base font-semibold text-[#030213] leading-snug">{title}</h4>
               {gaps > 0 && !readOnly && (
-                <p className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF8E1] border border-[#F5D98B] text-[11px] font-semibold text-[#8A4B08]">
+                <p className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF8E1] border border-[#F5D98B] text-[11px] font-semibold text-[#8A4B08] whitespace-nowrap">
                   <StateIcon state="gap" size="sm" ripple={false} />{gaps} {gaps === 1 ? 'thing' : 'things'} left
                 </p>
               )}

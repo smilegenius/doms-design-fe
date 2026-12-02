@@ -22,7 +22,8 @@ import {
 // ─── Draft shape ─────────────────────────────────────────────────────────────
 
 export interface Photo { label: string }
-export type FileRole = 'upper' | 'lower' | 'bite' | 'other';
+/** 2-Dec: four scan slots (upper, lower, bite, a second bite) and 'other' for additional files. */
+export type FileRole = 'upper' | 'lower' | 'bite' | 'bite2' | 'other';
 
 export interface ServiceItem {
   id: string;
@@ -1212,9 +1213,11 @@ export function parseStep(id: string): { kind: StepKind; itemId?: string; slot?:
 
 /** Every step in order. Sub-steps after a service's first gap are not navigable. */
 export function buildSteps(d: CaseDraft, ctx: Ctx, current: string): StepNode[] {
+  // 2-Dec: Lab, then Doctor (the prescriber), then Patient, then the services.
   const out: StepNode[] = [
-    { id: 'patient', kind: 'patient', gap: false, navigable: true },
     { id: 'lab', kind: 'lab', gap: d.labPicked === false, navigable: true },
+    { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
+    { id: 'patient', kind: 'patient', gap: false, navigable: true },
   ];
   if (d.items.length === 0 || current === 'services') {
     out.push({ id: 'services', kind: 'services', gap: d.items.length === 0, navigable: true });
@@ -1228,7 +1231,6 @@ export function buildSteps(d: CaseDraft, ctx: Ctx, current: string): StepNode[] 
     }
   }
   out.push({ id: 'records', kind: 'records', gap: recordsGap(d, ctx), navigable: true });
-  out.push({ id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true });
   // No Delivery step: each service carries its own Delivery date (its last
   // sub-step; a full denture dates its stages), all of them shown at Review.
   out.push({ id: 'review', kind: 'review', gap: false, navigable: true });

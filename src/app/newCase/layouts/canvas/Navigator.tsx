@@ -71,7 +71,7 @@ export function navEntries(api: CaseApi, view: string, showPicker: boolean): Nav
   out.push({ id: 'records', name: 'Scans Source', value: records, state: gapOf('records') ? 'gap' : 'done' });
   out.push({
     id: 'prescriber',
-    name: 'Prescriber',
+    name: 'Doctor',
     value: !prescriber ? 'Not chosen yet' : !prescriber.gdc ? `${prescriber.name} · no GDC number` : `${prescriber.name}${prescriber.id === user.id ? ' (you)' : ''}`,
     state: gapOf('prescriber') ? 'gap' : 'done',
   });

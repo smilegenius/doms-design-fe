@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, RotateCcw, FilePlus2, Play, Crown, Moon, Smile, Stethoscope, Boxes, List,
+  ArrowLeft, ArrowRight, RotateCcw, FilePlus2, Play, Crown, Moon, Smile, Stethoscope, Boxes, List, Link2,
 } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -13,7 +13,7 @@ import { UX_OPTIONS } from '../newCase/controller';
 // ─── New Case Flow · Oct-2026 — walkthrough ──────────────────────────────────
 // The simplest way for a clinic to create lab work, in Guided steps: lab first,
 // then each service on one card (the Teeth Chart or arch picker beside its
-// questions, its own Delivery date), Scan Source and Review. Five flows, one per
+// questions, its own Delivery date), Scan Source and Review. Six flows (2-Dec: case matching added), one per
 // kind of order, each opening a new case for a patient picked for it on the
 // service's card, with the lab already picked (NewCaseFlowPage presetDraft). It lives
 // in the Flows section only, with its own Lab Work list and demo data, so the
@@ -21,7 +21,8 @@ import { UX_OPTIONS } from '../newCase/controller';
 
 /** Where a flow's Open lands: the lab already picked and, with a service (or a Services chip), that service's card. */
 interface Start {
-  lab: LabId;
+  /** Left out: the case opens with only the patient picked (the case-matching flow). */
+  lab?: LabId;
   service?: ProductId;
   /** The Services step's chip instead of a tile: her Repeat, or his Next stage. */
   chip?: 'repeat' | 'next';
@@ -49,7 +50,8 @@ interface Flow {
 
 /** A new case for the patient, opened on the service's card with the lab (and service) already chosen. */
 const newCaseFor = (patientId: string, start: Start) => {
-  const q = new URLSearchParams({ patient: patientId, lab: start.lab });
+  const q = new URLSearchParams({ patient: patientId });
+  if (start.lab) q.set('lab', start.lab);
   if (start.chip) q.set('start', start.chip);
   else if (start.service) q.set('service', start.service);
   return `/flows/new-case/case/new?${q}`;
@@ -95,6 +97,19 @@ const FLOWS: Flow[] = [
       { label: 'New denture', start: { lab: 'pennine', service: 'denture' }, taps: ['Lower', 'Stages: tick Special Tray, then Done elsewhere', 'tick Bite Registration and its date', 'Ready for Dispatch'] },
     ],
     shows: ['Made the previous stage', 'Next stage', 'Portal stage picker', 'Done elsewhere', 'A date per stage'],
+  },
+  {
+    // 2-Dec (review): case matching. Edward again, but opened with only the patient picked, as from the patient
+    // picker: his staged upper denture (CAS-2026-117) is matched and shown above the step.
+    title: 'Case matching · earlier stages',
+    icon: <Link2 className="w-4 h-4" />, as: 'khan', patient: 'P-2025-009',
+    start: {},
+    description: 'Opens a new case for Edward with nothing else chosen, as picking him in the patient picker does. Smile Genius matches his upper full denture under way on CAS-2026-117 and shows it above the step: Pennine Denture Lab, Special Tray and Bite Registration made (with their dates), Try In next, Retry and Finish still to come, and the last instruction. Continue with Try In picks Pennine and adds the denture as the next stage, the earlier stages done on CAS-2026-117. Start a new case hides the match and carries on fresh. A matched case keeps Start a Separate Case on the finish button’s dropdown.',
+    scripts: [
+      { label: 'Continue the case', taps: ['the Matched case card: Continue with Try In', 'Tooth shade', 'Stages: Try In is filled in', 'Ready for Dispatch'] },
+      { label: 'Start fresh', taps: ['the Matched case card: Start a new case', 'Lab', 'Services', 'Ready for Dispatch'] },
+    ],
+    shows: ['Matched case', 'Earlier stages and dates', 'Next stage', 'Continue or start fresh', 'Start a Separate Case'],
   },
   {
     // Aligners are private work (Northfield and Harbour make them): an adult private patient with nothing in the way.

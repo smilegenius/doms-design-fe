@@ -50,7 +50,7 @@ export function useHandArrow(active: boolean, a: ArrowAction) {
 }
 
 const STEP_NAME: Record<string, string> = {
-  patient: 'Patient', lab: 'Lab', services: 'Services', records: 'Scans Source', prescriber: 'Prescriber', delivery: 'Delivery', review: 'Review and Send',
+  patient: 'Patient', lab: 'Lab', services: 'Services', records: 'Scans Source', prescriber: 'Doctor', delivery: 'Delivery', review: 'Review and Send',
 };
 /** A step's name as the timeline says it: "Lab", "Material", or "Crown · 26 · Shade" for another service. */
 export function stepName(steps: StepNode[], id: string, draft: CaseDraft, n: Notation, ownItem?: string): string {

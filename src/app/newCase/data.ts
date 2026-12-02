@@ -148,6 +148,37 @@ export function userById(id?: string): User | undefined {
 }
 export const DENTISTS = USERS.filter(u => u.role === 'dentist');
 
+// 2-Dec: dentists added from the Doctor step ("no option to add dentist"). Kept in this browser and registered
+// with the built-in ones at load, so a draft that names one still finds them.
+const ADDED_KEY = 'newCaseFlow.addedDentists';
+function registerDentist(u: User) {
+  if (USERS.some(x => x.id === u.id)) return;
+  USERS.push(u);
+  DENTISTS.push(u);
+}
+try {
+  (JSON.parse(localStorage.getItem(ADDED_KEY) ?? '[]') as User[]).forEach(registerDentist);
+} catch { /* blocked or corrupt: none added */ }
+
+/** A dentist invited from the Doctor step (name, and the code the prescription carries). Returns their id. */
+export function addDentist(name: string, gdc: string): UserId {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  const bare = clean.replace(/^dr\.?\s+/i, '');
+  const first = bare.split(' ')[0] ?? bare;
+  const last = bare.split(' ').slice(1).pop() ?? '';
+  const id = `added-${gdc.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}` as UserId;
+  const u: User = {
+    id, name: /^dr\.?\s/i.test(clean) ? clean.replace(/^dr\.?/i, 'Dr') : `Dr ${clean}`, short: `Dr ${last || first}`, first,
+    role: 'dentist', gdc: gdc.trim(), delegation: false, notation: 'fdi',
+  };
+  registerDentist(u);
+  try {
+    const kept = (JSON.parse(localStorage.getItem(ADDED_KEY) ?? '[]') as User[]).filter(x => x.id !== id);
+    localStorage.setItem(ADDED_KEY, JSON.stringify([...kept, u]));
+  } catch { /* this visit only */ }
+  return id;
+}
+
 /** Scanner logins Smile Genius already knows. Learned links are added in the store. */
 export const SCANNER_LOGINS: Record<string, UserId | undefined> = {
   'Medit:skhan': 'khan',
@@ -180,6 +211,9 @@ export interface Patient {
   sex: 'F' | 'M' | 'X';
   funding: Funding;
   practiceId?: string;
+  /** 2-Dec: the product's patient details (Create Lab Work's drawer): email and phone. */
+  email?: string;
+  phone?: string;
   missing?: string[];
   implants?: ImplantRecord[];
   lastShade?: string;

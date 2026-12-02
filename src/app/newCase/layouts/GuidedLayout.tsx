@@ -20,6 +20,7 @@ import { FooterArrowProvider } from '../footerArrow';
 import { HeadingSlotContext } from '../ui';
 import { RoomProvider } from '../room';
 import { CaseBanners, CaseCorner } from './CaseHeader';
+import { MatchedCase } from './MatchedCase';
 import '../../../styles/new-case-guided.css';
 
 /** The current step's screen (heading receives focus on every step change). */
@@ -85,6 +86,8 @@ export default function GuidedLayout() {
               {/* While the case is being made, the Start page's tabs stay: this is Enter Manually. */}
               {c.view === 'edit' && !api.readOnly && <CreateTabs />}
               <CaseBanners className="mb-4 space-y-2" />
+              {/* 2-Dec: the patient's earlier staged case, matched once the patient is picked. */}
+              {c.view === 'edit' && <MatchedCase />}
               <main className="nc-glass rounded-2xl px-3.5 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6">
                 {/* Read-only (sent, or waiting for approval): a step shows its answers, its controls can't be used. */}
                 {/* ← back and → next sit in the card's top corners; the footer only finishes the case. */}

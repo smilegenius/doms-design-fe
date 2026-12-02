@@ -9,12 +9,12 @@
 import { forwardRef, useCallback, useEffect, useRef, useState, DragEvent, ForwardedRef, KeyboardEvent, ReactNode } from 'react';
 import {
   BadgeCheck, Box, Building2, CalendarDays, Check, CircleDashed, Clock3, FileUp, HeartPulse, History, Layers, Lock,
-  Package, Palette, PenLine, ScanLine, Search, Send, Smile, Star, Stethoscope, Truck, Upload, UserRound, Wallet, Zap,
+  Package, Palette, PenLine, ScanLine, Search, Send, Smile, Star, Stethoscope, Truck, Upload, UserPlus, UserRound, Wallet, Zap,
   Anchor, Mail, MessageCircle, MessageSquare, MoreHorizontal, type LucideIcon,
 } from 'lucide-react';
 import { IMPRESSION_COURIERS, SCANNER_BRANDS } from '../pages/CreateCasePage';
 import { useCase } from './CaseContext';
-import { CLINIC, DENTISTS, LABS, LabId, Patient, PriorWork, User, labById } from './data';
+import { CLINIC, DENTISTS, LABS, LabId, Patient, PriorWork, User, addDentist, labById, userById } from './data';
 import { demoNow, fmtCutoff, fmtDay, fmtFull, fmtMonth, fmtShort, fmtTime, fromISO, sameDay } from './dates';
 import {
   PRODUCTS, archWord, attestation, fastTrackEligible, fullName, guessFileRole, isPosted,
@@ -26,6 +26,8 @@ import { Card, ChoiceChips, LinkButton, Notice, SecondaryButton, Segmented, Sour
 import { NoteView, PRODUCT_ICON } from './ServiceSteps';
 import { useRoom } from './room';
 import PatientPicker from './PatientLauncher';
+import AddStaffModal, { type StaffFormData } from '../components/AddStaffModal';
+import type { Practice } from '../data/clinicsData';
 
 /** A settled answer: ✓ value · source tag · action. */
 export function Settled({ children, src, action, sub }: { children: React.ReactNode; src?: string; action?: React.ReactNode; sub?: React.ReactNode }) {
@@ -72,7 +74,11 @@ export const PatientStep = forwardRef<HTMLHeadingElement>(function PatientStep(_
       <div>
         <StepHeading ref={setHeading} kicker="Patient" title="Who is this case for?" icon={UserRound} />
         <div className="grid gap-4 lg:grid-cols-2 items-start">
-          <PatientHero />
+          {/* 2-Dec: Funding is its own card under the patient's. */}
+          <div className="space-y-4 min-w-0">
+            <PatientHero />
+            {CLINIC.nhsContract && <FundingCard />}
+          </div>
           <PatientWork />
         </div>
       </div>
@@ -90,8 +96,8 @@ export const PatientStep = forwardRef<HTMLHeadingElement>(function PatientStep(_
       </Settled>
       {CLINIC.nhsContract && (
         <div>
-          <p className="text-xs font-semibold text-[#3A3A4A] mb-2">Funding</p>
-          <Segmented label="Funding" value={draft.funding} disabled={readOnly} onChange={f => setFunding(f)} options={[{ id: 'private', label: 'Private' }, { id: 'nhs', label: 'NHS' }]} />
+          <p className="text-xs font-semibold text-[#3A3A4A] mb-2">Order type</p>
+          <Segmented label="Order type" value={draft.funding} disabled={readOnly} onChange={f => setFunding(f)} options={[{ id: 'private', label: 'Private' }, { id: 'nhs', label: 'NHS' }]} />
         </div>
       )}
       <p className="text-xs text-[#5A5A6A]">Labs see initials, age, sex and the patient ID. Your group controls this.</p>
@@ -105,9 +111,9 @@ const FUNDING: { id: 'private' | 'nhs'; label: string; icon: LucideIcon }[] = [
   { id: 'nhs', label: 'NHS', icon: HeartPulse },
 ];
 
-/** Who the case is for, what the lab sees of them, and how it's funded. */
+/** Who the case is for and what the lab sees of them. (2-Dec: funding moved to its own card.) */
 function PatientHero() {
-  const { patient, ctx, draft, openLauncher, setFunding, readOnly } = useCase();
+  const { patient, ctx, draft, openLauncher, readOnly } = useCase();
   return (
     <div className="rounded-2xl border border-[#E0E0E6] bg-white p-5">
       <div className="flex items-start gap-4">
@@ -129,13 +135,29 @@ function PatientHero() {
           <span className="block text-[11px] text-[#5A5A6A] mt-0.5">Initials, age, sex and the patient ID only. Your group controls this.</span>
         </p>
       </div>
-      {CLINIC.nhsContract && (
-        <div className="mt-4 pt-4 border-t border-[#F0EFF6] flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs font-semibold text-[#3A3A4A]">Funding</p>
-          <IconSegmented label="Funding" value={draft.funding} disabled={readOnly} onChange={f => setFunding(f)} options={FUNDING} />
-        </div>
-      )}
     </div>
+  );
+}
+
+/** 2-Dec: how the case is funded, on its own card: the choice and what it changes. */
+function FundingCard() {
+  const { draft, setFunding, readOnly } = useCase();
+  const nhs = draft.funding === 'nhs';
+  return (
+    <section aria-labelledby="nc-funding" className="rounded-2xl border border-[#E0E0E6] bg-white p-5">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden>
+            {nhs ? <HeartPulse className="w-4 h-4" strokeWidth={1.75} /> : <Wallet className="w-4 h-4" strokeWidth={1.75} />}
+          </span>
+          <div className="min-w-0">
+            <h3 id="nc-funding" className="text-sm font-semibold text-[#030213]">Order type</h3>
+            <p className="text-xs text-[#4A4A5A] mt-0.5">{nhs ? 'NHS: only the options the lab makes on the NHS.' : 'Private: all of the lab’s options.'}</p>
+          </div>
+        </div>
+        <IconSegmented label="Order type" value={draft.funding} disabled={readOnly} onChange={f => setFunding(f)} options={FUNDING} />
+      </div>
+    </section>
   );
 }
 
@@ -358,7 +380,9 @@ export const RecordsStep = forwardRef<HTMLHeadingElement>(function RecordsStep(_
       {isPosted(s) && (
         <PostBox />
       )}
-      {s === 'upload' && <UploadBox />}
+      {/* 2-Dec (review): the scan slots and Additional files show whatever the source (not only Via Scanner); the
+          scanner brand only for Via Scanner. A scan that came in digitally, or a next stage, needs no upload. */}
+      {s !== 'scan' && s !== 'nextStage' && <UploadBox scanner={s === 'upload'} />}
       {(s === 'sms' || s === 'whatsapp' || s === 'email' || s === 'other') && (
         <p className="text-sm text-[#3A3A4A]">{s === 'other' ? 'Came in another way.' : `Came in by ${ROUTE_NAME[s]}.`}</p>
       )}
@@ -500,68 +524,180 @@ function PostBox() {
   );
 }
 
-function UploadBox() {
+type ScanSlot = Exclude<FileRole, 'other'>;
+const SCAN_SLOTS: { role: ScanSlot; label: string; glyph: 'upper' | 'lower' | 'bite' }[] = [
+  { role: 'upper', label: 'Upper Arch', glyph: 'upper' },
+  { role: 'lower', label: 'Lower Arch', glyph: 'lower' },
+  { role: 'bite', label: 'Bite Scan', glyph: 'bite' },
+  { role: 'bite2', label: 'Bite Scan 2', glyph: 'bite' },
+];
+const SCAN_ACCEPT = '.stl,.ply,.obj,.dcm';
+
+/**
+ * Via Scanner (2-Dec, from the portal's Scan Source): bulk upload that sorts files into the four scan slots by
+ * file name (what it can't read waits under Needs review), each slot on its own (click or drop one file), and
+ * additional files (photos, PDFs) below. Built in the flow's own look; the portal's modal was the reference.
+ */
+function UploadBox({ scanner }: { scanner?: boolean }) {
   const { draft, update, readOnly } = useCase();
   const wide = useRoom() === 'wide';
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const add = (names: string[]) => update(d => ({ ...d, records: { ...d.records, files: [...d.records.files, ...names.map(name => ({ name, role: guessFileRole(name) }))] } }));
-  const setRole = (i: number, role: FileRole) => update(d => ({ ...d, records: { ...d.records, files: d.records.files.map((f, j) => (j === i ? { ...f, role } : f)) } }));
-  const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); add(Array.from(e.dataTransfer.files).map(f => f.name)); };
+  const files = draft.records.files;
+  const setFiles = (fn: (f: typeof files) => typeof files) => update(d => ({ ...d, records: { ...d.records, files: fn(d.records.files) } }));
+  /** Bulk: each file to the slot its name says, a second bite to Bite Scan 2; a taken slot or an unreadable name waits for review. */
+  const bulk = (names: string[]) => setFiles(cur => {
+    const next = [...cur];
+    const taken = new Set(next.map(f => f.role).filter(Boolean));
+    for (const name of names) {
+      let role: FileRole | undefined = guessFileRole(name);
+      if (role === 'bite' && taken.has('bite')) role = 'bite2';
+      if (role && taken.has(role)) role = undefined;
+      if (role) taken.add(role);
+      next.push({ name, role });
+    }
+    return next;
+  });
+  /** One file into a slot (replacing what was there). */
+  const intoSlot = (role: ScanSlot, name: string) => setFiles(cur => [...cur.filter(f => f.role !== role), { name, role }]);
+  const extra = (names: string[]) => setFiles(cur => [...cur, ...names.map(name => ({ name, role: 'other' as const }))]);
+  const remove = (i: number) => setFiles(cur => cur.filter((_, j) => j !== i));
+  const place = (i: number, role: FileRole) => setFiles(cur => cur
+    // A slot holds one file: whatever was in it goes back to review.
+    .map((f, j) => (j === i ? { ...f, role } : role !== 'other' && f.role === role ? { ...f, role: undefined } : f)));
+  const review = files.map((f, i) => ({ f, i })).filter(x => !x.f.role);
+  const others = files.map((f, i) => ({ f, i })).filter(x => x.f.role === 'other');
   const brand = draft.records.scannerBrand ?? '';
+  const free = SCAN_SLOTS.filter(s => !files.some(f => f.role === s.role));
   return (
     <div className="space-y-4">
-      <label className="block max-w-[270px]">
-        <span className="block text-xs font-semibold text-[#030213] mb-1.5">Scanner brand</span>
-        <select value={brand} disabled={readOnly} onChange={e => update(d => ({ ...d, records: { ...d.records, scannerBrand: e.target.value || undefined } }))} className={`w-full h-9 px-3 text-sm border border-[#E0E0E6] rounded-lg bg-white ${FOCUS}`}>
-          <option value="">Select scanner…</option>
-          {SCANNER_BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
-        </select>
-        <span className="block mt-1 text-[11px] text-[#5A5A6A]">So the lab knows the device.</span>
-      </label>
+      {scanner && (
+        <label className="block max-w-[270px]">
+          <span className="block text-xs font-semibold text-[#030213] mb-1.5">Scanner brand</span>
+          <select value={brand} disabled={readOnly} onChange={e => update(d => ({ ...d, records: { ...d.records, scannerBrand: e.target.value || undefined } }))} className={`w-full h-9 px-3 text-sm border border-[#E0E0E6] rounded-lg bg-white ${FOCUS}`}>
+            <option value="">Select scanner…</option>
+            {SCANNER_BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <span className="block mt-1 text-[11px] text-[#5A5A6A]">So the lab knows the device.</span>
+        </label>
+      )}
+
       {!readOnly && (
-        <div
-          tabIndex={0}
-          role="button"
-          aria-label="Drop STL, PLY, OBJ or DCM files, or browse"
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.current?.click(); } }}
-          onClick={() => input.current?.click()}
-          onDragOver={e => { e.preventDefault(); setOver(true); }}
-          onDragLeave={() => setOver(false)}
-          onDrop={onDrop}
-          className={`flex flex-col items-center justify-center gap-2 ${wide ? 'py-9' : 'py-8'} rounded-xl border-2 border-dashed cursor-pointer ${over ? 'border-[#3F6FE8] bg-[#F5F8FF]' : 'border-[#C9C9D6] bg-white'} ${FOCUS}`}
-        >
-          {wide ? (
-            <span className="w-11 h-11 mb-1 rounded-2xl bg-gradient-to-br from-[#EEF4FF] to-[#F3EEFF] border border-[#DCE6FD] text-[#2F62D6] flex items-center justify-center" aria-hidden><Upload className="w-5 h-5" strokeWidth={1.75} /></span>
-          ) : (
-            <Upload className="w-6 h-6 text-[#4A4A5A]" aria-hidden />
-          )}
-          <p className="text-sm text-[#1F1F2E]">Drop STL, PLY, OBJ or DCM files, or <span className="font-semibold text-[#2F62D6]">Browse</span></p>
-          {wide && <p className="text-[11px] text-[#5A5A6A]">Upper, lower and bite are named from the file names; you name the rest.</p>}
-          <input ref={input} type="file" multiple accept=".stl,.ply,.obj,.dcm" className="hidden" onChange={e => { add(Array.from(e.target.files ?? []).map(f => f.name)); e.target.value = ''; }} />
-        </div>
+        <FileDrop multiple accept={SCAN_ACCEPT} onFiles={bulk} label="Bulk upload: choose or drop all scan files" className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#DCE6FD] bg-gradient-to-r from-[#F5F8FF] to-[#F7F4FF]">
+          <span className="w-9 h-9 rounded-xl bg-white border border-[#DCE6FD] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><Upload className="w-4 h-4" strokeWidth={1.75} /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[#030213]">Bulk upload (auto-sort)</span>
+            <span className="block text-[11px] text-[#4A4A5A]">Drop all the scan files at once; they go into the slots below by file name. Anything unclear waits under Needs review.</span>
+          </span>
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold flex-shrink-0 ${GRADIENT_BTN}`}><Upload className="w-3.5 h-3.5" aria-hidden />Choose files</span>
+        </FileDrop>
       )}
-      {!readOnly && draft.records.files.length === 0 && (
-        <LinkButton onClick={() => add(['Upper_jaw.stl', 'Lower_jaw.stl', 'Bite_scan.stl', 'scan_0423.ply'])}>Use demo files</LinkButton>
-      )}
-      {draft.records.files.map((f, i) => (
-        <div key={i} className={`flex items-center gap-3 px-3 py-2.5 ${wide ? 'rounded-xl' : 'rounded-lg'} border border-[#E0E0E6] bg-white`}>
-          {wide && f.role && f.role !== 'other'
-            ? <ArchGlyph part={f.role} className="w-6 h-[18px] flex-shrink-0 text-[#2F62D6]" />
-            : <FileUp className="w-4 h-4 text-[#4A4A5A]" aria-hidden />}
-          <span className="text-sm text-[#030213] flex-1 truncate">{f.name}</span>
-          {f.role && <span className="text-xs font-semibold text-[#1E3A8A] capitalize">{f.role}</span>}
-          {!f.role && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#8A4B08] font-semibold">Which is {f.name}?</span>
-              <ChoiceChips label={`Which is ${f.name}?`} size="sm" value={undefined} onChange={r => setRole(i, r as FileRole)} options={['upper', 'lower', 'bite', 'other'].map(r => ({ id: r, label: r.charAt(0).toUpperCase() + r.slice(1) }))} />
+
+      <div className={`grid gap-3 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
+        {SCAN_SLOTS.map(s => {
+          const i = files.findIndex(f => f.role === s.role);
+          const f = files[i];
+          return (
+            <div key={s.role} className="min-w-0">
+              <p className="text-xs font-semibold text-[#3A3A4A] mb-1.5">{s.label}</p>
+              {f ? (
+                <div className="h-[104px] flex flex-col items-center justify-center gap-1.5 px-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] relative">
+                  <ArchGlyph part={s.glyph} className="w-8 h-6 text-[#2E7D32]" />
+                  <span className="max-w-full truncate text-xs font-medium text-[#030213]" title={f.name}>{f.name}</span>
+                  {!readOnly && (
+                    <button type="button" onClick={() => remove(i)} aria-label={`Remove ${f.name} from ${s.label}`} className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md text-[#5A5A6A] hover:bg-white hover:text-[#B91C1C] flex items-center justify-center ${FOCUS}`}>
+                      <span aria-hidden className="text-base leading-none">×</span>
+                    </button>
+                  )}
+                </div>
+              ) : readOnly ? (
+                <div className="h-[104px] flex items-center justify-center rounded-xl border border-dashed border-[#E0E0E6] bg-[#FAFAFB] text-[11px] text-[#6B6B7B]">Not uploaded</div>
+              ) : (
+                <FileDrop accept={SCAN_ACCEPT} onFiles={n => n[0] && intoSlot(s.role, n[0])} label={`Upload ${s.label}`} className="h-[104px] flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#C9C9D6] bg-white hover:border-[#3F6FE8] hover:bg-[#F8FAFF]">
+                  <Upload className="w-4 h-4 text-[#2F62D6]" aria-hidden />
+                  <span className="text-[11px] font-semibold text-[#2F62D6]">Click or drop</span>
+                </FileDrop>
+              )}
             </div>
-          )}
+          );
+        })}
+      </div>
+
+      {review.length > 0 && (
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 space-y-2">
+          <p className="text-xs font-semibold text-[#8A4B08]">Needs review · {plural(review.length, 'file')} the name didn’t say where it goes</p>
+          {review.map(({ f, i }) => (
+            <div key={i} className="flex items-center gap-3 flex-wrap px-3 py-2 rounded-lg bg-white border border-[#F5E3A8]">
+              <FileUp className="w-4 h-4 text-[#4A4A5A] flex-shrink-0" aria-hidden />
+              <span className="text-sm text-[#030213] flex-1 min-w-0 truncate">{f.name}</span>
+              {!readOnly && (
+                <>
+                  <ChoiceChips
+                    label={`Where does ${f.name} go?`}
+                    size="sm"
+                    value={undefined}
+                    onChange={r => place(i, r as FileRole)}
+                    options={[...free.map(s => ({ id: s.role, label: s.label.replace(' Arch', '').replace(' Scan', '') })), { id: 'other', label: 'Additional' }]}
+                  />
+                  <button type="button" onClick={() => remove(i)} className={`text-[11px] font-medium text-[#B91C1C] hover:underline rounded ${FOCUS}`}>Remove</button>
+                </>
+              )}
+            </div>
+          ))}
         </div>
-      ))}
+      )}
+
+      <div>
+        <p className="text-xs font-semibold text-[#3A3A4A] mb-1.5">Additional files</p>
+        {!readOnly && (
+          <FileDrop multiple onFiles={extra} label="Upload additional files" className="flex items-center justify-center gap-2 py-4 rounded-xl border-2 border-dashed border-[#C9C9D6] bg-white hover:border-[#3F6FE8] hover:bg-[#F8FAFF]">
+            <Upload className="w-4 h-4 text-[#2F62D6]" aria-hidden />
+            <span className="text-sm text-[#1F1F2E]">Photos, PDFs or other files · <span className="font-semibold text-[#2F62D6]">Browse</span></span>
+          </FileDrop>
+        )}
+        {others.length > 0 && (
+          <ul className="mt-2 space-y-1.5">
+            {others.map(({ f, i }) => (
+              <li key={i} className="flex items-center gap-3 px-3 py-2 rounded-lg border border-[#E0E0E6] bg-white">
+                <FileUp className="w-4 h-4 text-[#4A4A5A] flex-shrink-0" aria-hidden />
+                <span className="text-sm text-[#030213] flex-1 min-w-0 truncate">{f.name}</span>
+                {!readOnly && <button type="button" onClick={() => remove(i)} className={`text-[11px] font-medium text-[#B91C1C] hover:underline rounded ${FOCUS}`}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {readOnly && others.length === 0 && <p className="text-[11px] text-[#6B6B7B]">None</p>}
+      </div>
+
+      {!readOnly && files.length === 0 && (
+        <LinkButton onClick={() => bulk(['Upper_jaw.stl', 'Lower_jaw.stl', 'Bite_scan.stl', 'scan_0423.ply'])}>Use demo files</LinkButton>
+      )}
     </div>
   );
 }
+
+/** A click-or-drop target for files (names only, as the demo keeps them). */
+function FileDrop({ children, onFiles, multiple, accept, label, className = '' }: {
+  children: ReactNode; onFiles: (names: string[]) => void; multiple?: boolean; accept?: string; label: string; className?: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      tabIndex={0}
+      role="button"
+      aria-label={label}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.current?.click(); } }}
+      onClick={() => input.current?.click()}
+      onDragOver={e => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); const n = Array.from(e.dataTransfer.files).map(f => f.name); onFiles(multiple ? n : n.slice(0, 1)); }}
+      className={`cursor-pointer transition-colors ${over ? '!border-[#3F6FE8] !bg-[#F5F8FF]' : ''} ${FOCUS} ${className}`}
+    >
+      {children}
+      <input ref={input} type="file" multiple={multiple} accept={accept} className="hidden" onClick={e => e.stopPropagation()} onChange={e => { onFiles(Array.from(e.target.files ?? []).map(f => f.name)); e.target.value = ''; }} />
+    </div>
+  );
+}
+
 
 // ─── Prescriber ──────────────────────────────────────────────────────────────
 
@@ -575,8 +711,9 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
   const ask = !prescriber || changing;
   return (
     <div className="space-y-5">
-      <StepHeading ref={ref} kicker="Prescriber" title={ask ? 'Who is prescribing?' : 'Prescriber'} icon={Stethoscope}>
-        {ask ? 'The prescription has to be in a dentist’s name.' : null}
+      {/* 2-Dec: "Prescriber" is called Doctor. */}
+      <StepHeading ref={ref} kicker="Doctor" title={ask ? 'Who is the doctor?' : 'Doctor'} icon={Stethoscope}>
+        {ask ? 'The prescription has to be in a dentist’s name. Search for them, or add them.' : null}
       </StepHeading>
       {!ask && prescriber && (wide ? <PrescriberCard onChange={() => setChanging(true)} /> : (
         <Settled src={prescriberSrc} action={!readOnly && <SecondaryButton onClick={() => setChanging(true)}>Change</SecondaryButton>} sub={<>{CLINIC.name}, {CLINIC.city} <SourceTag src={draft.scan ? 'From scanner' : 'Your clinic'} /></>}>
@@ -586,8 +723,8 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
       {ask && (
         <>
           {wide
-            ? <DentistCards value={draft.prescriber} onPick={choose} />
-            : <ChoiceChips label="Who is prescribing?" value={draft.prescriber} onChange={choose} options={DENTISTS.map(d => ({ id: d.id, label: userTitle(d) }))} />}
+            ? <DoctorPicker value={draft.prescriber} onPick={choose} onCancel={prescriber ? () => setChanging(false) : undefined} />
+            : <ChoiceChips label="Who is the doctor?" value={draft.prescriber} onChange={choose} options={DENTISTS.map(d => ({ id: d.id, label: userTitle(d) }))} />}
           {draft.login && (
             <label className="flex items-center gap-2.5 text-sm text-[#1F1F2E] cursor-pointer">
               <input type="checkbox" checked={draft.rememberLogin} onChange={e => update(d => ({ ...d, rememberLogin: e.target.checked }))} className="w-4 h-4 accent-[#3F6FE8]" />
@@ -645,13 +782,73 @@ function PrescriberCard({ onChange }: { onChange: () => void }) {
   );
 }
 
-/** The practice's dentists as small cards (a radiogroup), each saying how Send works with them. */
-function DentistCards({ value, onPick }: { value?: string; onPick: (id: string) => void }) {
-  const { user } = useCase();
-  const stop = DENTISTS.some(d => d.id === value) ? value : DENTISTS[0]?.id;
+/**
+ * 2-Dec (review: "no search and also no option to add dentist"): search the practice's dentists by name or code,
+ * pick one, or invite one with the product's own dentist modal (AddStaffModal, as Create Lab Work uses it:
+ * practice and Dentist locked, no draft). The invited dentist is then picked. Laid out as the Patient step's picker.
+ */
+function DoctorPicker({ value, onPick, onCancel }: { value?: string; onPick: (id: string) => void; onCancel?: () => void }) {
+  const { toast } = useCase();
+  const [q, setQ] = useState('');
+  const [inviting, setInviting] = useState(false);
+  const term = q.trim().toLowerCase();
+  const list = term ? DENTISTS.filter(d => d.name.toLowerCase().includes(term) || (d.gdc ?? '').toLowerCase().includes(term)) : DENTISTS;
+  const onInvite = (data: StaffFormData) => {
+    const code = (data.performerCode ?? '').trim();
+    const taken = DENTISTS.find(d => (d.gdc ?? '').toLowerCase() === code.toLowerCase());
+    if (taken) { toast.error(`${code} is ${taken.name}, already listed.`); return; }
+    const id = addDentist(data.performerName || data.name, code);
+    toast.success(`${userById(id)?.name ?? data.name} invited to ${CLINIC.name}.`);
+    setQ('');
+    onPick(id);
+  };
   return (
-    <div role="radiogroup" aria-label="Who is prescribing?" onKeyDown={roveRadios} className="grid grid-cols-2 gap-3">
-      {DENTISTS.map(d => {
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <label className="flex-1 min-w-0 flex items-center gap-2.5 h-11 px-3.5 rounded-xl border border-[#D4D4DD] bg-white focus-within:border-[#3F6FE8] focus-within:ring-2 focus-within:ring-[#3F6FE8]/20">
+          <Search className="w-4 h-4 text-[#5A5A6A] flex-shrink-0" aria-hidden />
+          <span className="sr-only">Search dentists</span>
+          <input
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Name or GDC number"
+            className="flex-1 min-w-0 bg-transparent text-sm text-[#030213] placeholder:text-[#8A8A9A] focus:outline-none"
+          />
+        </label>
+        {onCancel && <SecondaryButton onClick={onCancel}>Cancel</SecondaryButton>}
+      </div>
+      {list.length > 0
+        ? <DentistCards value={value} onPick={onPick} dentists={list} />
+        : <p className="px-3 py-3 rounded-xl bg-white border border-dashed border-[#E0E0E6] text-xs text-[#5A5A6A]">No dentist matches “{q.trim()}”. Invite them below.</p>}
+      <button type="button" onClick={() => setInviting(true)} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-dashed border-[#C8D8FC] bg-white text-left hover:bg-[#F8FAFF] ${FOCUS}`}>
+        <span className="w-8 h-8 rounded-full bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><UserPlus className="w-4 h-4" strokeWidth={1.75} /></span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-[#2F62D6]">Invite a dentist</span>
+          <span className="block text-[11px] text-[#5A5A6A]">Not listed? Invite them to {CLINIC.name}.</span>
+        </span>
+      </button>
+      <AddStaffModal
+        isOpen={inviting}
+        onClose={() => setInviting(false)}
+        practices={[{ id: 'clinic', name: CLINIC.name, practiceCode: CLINIC.city, status: 'active', managers: [], dentists: [] }] as unknown as Practice[]}
+        defaultPracticeId="clinic"
+        lockPractice
+        lockStaffType
+        hideDraft
+        initialData={{ staffType: 'Dentist', practiceId: 'clinic', name: /^\d+$/.test(q.trim()) ? '' : q.trim() }}
+        onSubmit={onInvite}
+      />
+    </div>
+  );
+}
+
+/** The practice's dentists as small cards (a radiogroup), each saying how Send works with them. */
+function DentistCards({ value, onPick, dentists = DENTISTS }: { value?: string; onPick: (id: string) => void; dentists?: User[] }) {
+  const { user } = useCase();
+  const stop = dentists.some(d => d.id === value) ? value : dentists[0]?.id;
+  return (
+    <div role="radiogroup" aria-label="Who is the doctor?" onKeyDown={roveRadios} className="grid grid-cols-2 gap-3">
+      {dentists.map(d => {
         const selected = value === d.id;
         return (
           <button
@@ -671,7 +868,7 @@ function DentistCards({ value, onPick }: { value?: string; onPick: (id: string) 
                 <span className="text-sm font-semibold text-[#030213] truncate">{d.name}</span>
                 {d.id === user.id && <SourceTag src="You" />}
               </span>
-              <span id={`nc-rx-${d.id}`} className="block text-[11px] text-[#5A5A6A] truncate">{d.gdc ? `GDC ${d.gdc} · ` : ''}{sendsHow(user, d)}</span>
+              <span id={`nc-rx-${d.id}`} className="block text-[11px] text-[#5A5A6A] truncate">{d.gdc ? `GDC ${d.gdc}` : 'No GDC number on file'}</span>
             </span>
             {selected && <Check className="w-4 h-4 text-[#2F62D6] flex-shrink-0" strokeWidth={3} aria-hidden />}
           </button>
@@ -905,10 +1102,3 @@ const shortPhrase = (i: ServiceItem, n: User['notation']) =>
   i.teeth.length > 4 && !PRODUCTS[i.product].archItem ? `${PRODUCTS[i.product].noun} (${i.teeth.length} teeth)` : itemPhrase(i, n);
 /** "Dr Sarah Khan" → "SK" */
 const userInitials = (u: User) => u.name.replace(/^Dr\.?\s+/, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-/** How Send works with this prescriber, for the user who's sending. */
-function sendsHow(user: User, d: User): string {
-  const mode = sendMode(user, d);
-  if (mode === 'self') return 'You sign it';
-  if (mode === 'delegated') return `You send it in ${d.short}’s name`;
-  return `${d.short} approves it first`;
-}

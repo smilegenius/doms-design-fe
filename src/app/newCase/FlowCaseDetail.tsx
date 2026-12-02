@@ -25,7 +25,7 @@ import { labelDims, useOrderFormSettings } from './orderFormSettings';
 import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, userById } from './data';
 import { DEMO_NOW, demoNow, demoTimeOf, fmtFull, fmtShort, fromISO, lastWorkingDayBefore, toISO } from './dates';
 import {
-  Ctx, DENTURE_STAGES, Effective, PARTIAL_DESIGNS, PARTIAL_STAGES, ServiceItem, archTeethIds, archWord, bridgeParts, caseDates,
+  CaseDraft, Ctx, DENTURE_STAGES, type Notation, Effective, PARTIAL_DESIGNS, PARTIAL_STAGES, ServiceItem, archTeethIds, archWord, bridgeParts, caseDates,
   caseInstructions, dentureTreatment, effective, isPosted, isStageId, itemFunding, itemTitle, optionName, patientAge,
   recordsState, shadeText, spanText, stageName, stagePlan, teethText, treatmentName,
 } from './rules';
@@ -140,6 +140,27 @@ function portalItem(item: ServiceItem, k: number, o: {
     return { ...base, phasing: ph === 'Yes' ? true : ph === 'No' ? false : undefined };
   }
   return base;
+}
+
+/**
+ * 2-Dec: a draft as the portal's case scoring reads it (Quick Create's live score): each service as a portal
+ * service item, with the scan slots filled (Upper, Lower, Bite, Bite 2) as its scan file count and the
+ * additional files and photos as its attachments.
+ */
+export function flowScoreInput(draft: CaseDraft, ctx: Ctx, notation: Notation) {
+  const instructions = caseInstructions(draft, notation);
+  const scanFileCount = recordsState(draft, ctx) === 'scan' && draft.scan
+    ? Object.values(draft.scan.arches).filter(Boolean).length
+    : draft.records.files.filter(f => f.role && f.role !== 'other').length;
+  const extra = draft.records.files.filter(f => f.role === 'other').length;
+  return {
+    id: 'draft',
+    serviceItems: draft.items.map((it, k) => {
+      const si = portalItem(it, k, { caseId: 'draft', status: 'draft', funding: draft.funding, ctx, backBy: it.requestedDelivery, instructions, scanFileCount });
+      return { ...si, attachmentCount: (si.attachmentCount ?? 0) + extra };
+    }),
+    requestedDelivery: null,
+  };
 }
 
 /**

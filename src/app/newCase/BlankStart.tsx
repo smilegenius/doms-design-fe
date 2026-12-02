@@ -33,12 +33,18 @@ import { FOCUS } from './ui';
 import { NodeState, StepTimeline, TimelineRow, lineBelow } from './StepTimeline';
 
 type Later = { id: string; label: string; value?: string };
+/**
+ * 2-Dec: the case's order is Lab, Doctor, Patient, then the rest. A case starts from its patient, so Patient is
+ * where this page begins; Lab and Doctor above it are settled on the case page right after.
+ */
+const BEFORE: Later[] = [
+  { id: 'lab', label: 'Lab', value: 'Next, once the patient is picked' },
+  { id: 'prescriber', label: 'Doctor' },
+];
 /** Everything after Patient, not reached yet. */
 const LATER: Later[] = [
-  { id: 'lab', label: 'Lab', value: 'After the patient' },
   { id: 'services', label: 'Services', value: 'What are we making?' },
   { id: 'records', label: 'Scans Source' },
-  { id: 'prescriber', label: 'Prescriber' },
   { id: 'review', label: 'Review and Send' },
 ];
 /** One page's navigator has Case Instructions just before Review. */
@@ -56,10 +62,11 @@ type StepTarget = 'patient' | 'lab' | 'service';
  * on (it puts you in the search). Describing (`understood`): Patient, Lab and
  * Services fill in as they're understood and take you to their template line.
  */
-function BlankSteps({ label, canvas, onStep, understood }: {
-  label: string; canvas?: boolean; onStep: (to: StepTarget) => void; understood?: AiUnderstood | null;
+function BlankSteps({ label, canvas, onStep, understood, doctor }: {
+  label: string; canvas?: boolean; onStep: (to: StepTarget) => void; understood?: AiUnderstood | null; doctor?: string;
 }) {
   const later = canvas ? LATER_CANVAS : LATER;
+  const before = BEFORE.map(s => (s.id === 'prescriber' ? { ...s, value: doctor ? `${doctor}, unless changed` : 'Who is the doctor?' } : s));
   const u = understood;
   const stateOf = (id: string): NodeState => {
     if (!u) return 'todo';
@@ -68,7 +75,8 @@ function BlankSteps({ label, canvas, onStep, understood }: {
     if (id === 'services') return u.servicesReady ? 'done' : 'todo';
     return 'todo';
   };
-  const lines = lineBelow(['patient', ...later.map(s => s.id)].map(stateOf));
+  const lines = lineBelow([...before.map(s => s.id), 'patient', ...later.map(s => s.id)].map(stateOf));
+  const nb = before.length;
   const live = (id: string) => !!u && (id === 'lab' || id === 'services');
   // Until the description names it, a row says so (not "From your description", which reads as already taken).
   const WAITING = 'Not read yet';
@@ -80,13 +88,24 @@ function BlankSteps({ label, canvas, onStep, understood }: {
   };
   return (
     <StepTimeline label={label}>
+      {before.map((s, i) => (
+        <TimelineRow
+          key={s.id}
+          state={stateOf(s.id)}
+          label={s.label}
+          value={valueOf(s)}
+          disabled={!live(s.id)}
+          onClick={live(s.id) ? () => onStep('lab') : undefined}
+          below={lines[i]}
+        />
+      ))}
       <TimelineRow
         state={stateOf('patient')}
         label="Patient"
         value={u ? u.patient ?? WAITING : 'Choose a patient'}
         current
         onClick={() => onStep('patient')}
-        below={lines[0]}
+        below={lines[nb]}
       />
       {later.map((s, i) => (
         <TimelineRow
@@ -95,8 +114,8 @@ function BlankSteps({ label, canvas, onStep, understood }: {
           label={s.label}
           value={valueOf(s)}
           disabled={!live(s.id)}
-          onClick={live(s.id) ? () => onStep(s.id === 'lab' ? 'lab' : 'service') : undefined}
-          below={lines[i + 1]}
+          onClick={live(s.id) ? () => onStep('service') : undefined}
+          below={lines[nb + 1 + i]}
         />
       ))}
     </StepTimeline>
@@ -107,6 +126,8 @@ export default function BlankStart() {
   const navigate = useNavigate();
   const store = useFlowStore();
   const user = userById(store.userId)!;
+  // The doctor a new case starts with: the signed-in dentist (a nurse picks one on the case).
+  const doctor = user.role === 'dentist' ? user.name : undefined;
   const ux = UX_OPTIONS.find(o => o.id === store.ux) ?? UX_OPTIONS[0];
   const chat = store.ux === 'chat';
   const uid = useId();
@@ -235,10 +256,10 @@ export default function BlankStart() {
               // One page's navigator chrome: a card titled "Case sections".
               <div className="bg-white border border-[#E0E0E6] rounded-2xl">
                 <p className="px-4 pt-4 pb-2 text-[11px] font-bold uppercase tracking-widest text-[#4A4A5A]" aria-hidden>Case sections</p>
-                <div className="px-2 pt-1 pb-2"><BlankSteps label="Case sections" canvas onStep={onStep} understood={ai ? understood : null} /></div>
+                <div className="px-2 pt-1 pb-2"><BlankSteps label="Case sections" canvas onStep={onStep} understood={ai ? understood : null} doctor={doctor} /></div>
               </div>
             ) : (
-              <BlankSteps label="Case steps" onStep={onStep} understood={ai ? understood : null} />
+              <BlankSteps label="Case steps" onStep={onStep} understood={ai ? understood : null} doctor={doctor} />
             )}</div>
           </div>
           <div className="min-w-0 min-h-0 flex flex-col">

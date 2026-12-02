@@ -253,7 +253,10 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     if (manualAdvance.current || inPlace.current) return;
     // An open case for the same item is worth a look first: "Carry On" moves on.
     const holds = notes.some(n => n.kind === 'openCase' && n.step === step);
-    if (was && was.step === step && was.gap && !isGap && cur && !holds) {
+    // 2-Dec (review): Scans Source never moves on by itself. Switching between sources (or adding files) stays
+    // on the step; the → arrow moves on.
+    const stays = cur?.kind === 'records';
+    if (was && was.step === step && was.gap && !isGap && cur && !holds && !stays) {
       const t = setTimeout(() => setStep(nextGap(stepsRef.current, stepRef.current)), 220);
       return () => clearTimeout(t);
     }
@@ -589,7 +592,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
   const curItem = parsed.itemId ? draft.items.find(i => i.id === parsed.itemId) : undefined;
   const stepTitle = (() => {
     if (parsed.kind === 'slot' && curItem && cur?.slot) return `${cur.slot.label} · ${PRODUCTS[curItem.product].label}`;
-    return { patient: 'Patient', lab: 'Lab Selection', services: 'Services', records: 'Scans Source', prescriber: 'Prescriber', delivery: 'Delivery', review: 'Review and Send', slot: '' }[parsed.kind];
+    return { patient: 'Patient', lab: 'Lab Selection', services: 'Services', records: 'Scans Source', prescriber: 'Doctor', delivery: 'Delivery', review: 'Review and Send', slot: '' }[parsed.kind];
   })();
   const sub = [
     initialRow?.source === 'scanner' && draft.scan ? `New case · from ${draft.scan.scanner} scan, today ${draft.scan.time}` : readOnly ? 'Case' : 'New case',
