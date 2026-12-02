@@ -5152,7 +5152,8 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 </button>
               </p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Created By</p>
-              <p className="text-[11px] text-[#717182]">{caseData.creatorName ?? 'Smile Genius Lab'} <span className="text-[#A0A0B0]">(Clinic)</span></p>
+              {/* 2-Dec: the side that created it (a case the lab made for a practice says Lab). */}
+              <p className="text-[11px] text-[#717182]">{caseData.creatorName ?? 'Smile Genius Lab'} <span className="text-[#A0A0B0]">({caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})</span></p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Received via</p>
               <p className="text-[11px] text-[#717182]">{receivedVia}</p>
             </div>
@@ -5164,7 +5165,8 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               <p className="text-[10px] text-[#A0A0B0] mt-2">Created On</p>
               <p className="text-xs text-[#030213]">{caseData.createdAt}</p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Submitted By</p>
-              <p className="text-[11px] text-[#717182]">{caseData.practice}</p>
+              {/* A case the lab made was submitted by the lab, not the practice. */}
+              <p className="text-[11px] text-[#717182]">{caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab) : caseData.practice}</p>
             </div>
 
             {/* Delivery date / Created by / Received via */}

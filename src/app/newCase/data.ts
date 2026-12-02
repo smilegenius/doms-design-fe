@@ -8,7 +8,7 @@ export type ProductId =
   | 'partial' | 'reline' | 'retainer' | 'aligner' | 'whitening' | 'other';
 export type Funding = 'private' | 'nhs';
 export type Arch = 'upper' | 'lower' | 'both';
-export type UserId = 'khan' | 'ellery' | 'jess';
+export type UserId = 'khan' | 'ellery' | 'jess' | 'patel' | 'bennett' | 'labtech';
 export type LabId = 'northfield' | 'harbour' | 'pennine';
 export type Scanner = 'Medit' | 'iTero' | '3Shape' | 'DS Core';
 
@@ -121,18 +121,55 @@ export interface User {
   /** "Dr Khan" */
   short: string;
   first: string;
-  role: 'dentist' | 'nurse';
+  /** 'lab': lab staff creating a case for a practice (2-Dec, the lab side of the flow). */
+  role: 'dentist' | 'nurse' | 'lab';
   gdc?: string;
   /** The dentist lets staff send in their name. */
   delegation?: boolean;
   /** How teeth read for this user (FDI, Universal or Palmer); stored teeth are always FDI. */
   notation: 'fdi' | 'universal' | 'palmer';
+  /** The practice a dentist or nurse works at (left out: Elmfield, the clinic side's own practice). */
+  practice?: string;
 }
 export const USERS: User[] = [
   { id: 'khan', name: 'Dr Sarah Khan', short: 'Dr Khan', first: 'Sarah', role: 'dentist', gdc: '999101', delegation: true, notation: 'fdi' },
   { id: 'ellery', name: 'Dr Tom Ellery', short: 'Dr Ellery', first: 'Tom', role: 'dentist', gdc: '999102', delegation: false, notation: 'palmer' },
   { id: 'jess', name: 'Jess Ward', short: 'Jess Ward', first: 'Jess', role: 'nurse', notation: 'fdi' },
+  // 2-Dec · the lab side: dentists at the lab's other practices, and the lab's own user (Northfield).
+  { id: 'patel', name: 'Dr Amir Patel', short: 'Dr Patel', first: 'Amir', role: 'dentist', gdc: '999201', notation: 'fdi', practice: 'riverside' },
+  { id: 'bennett', name: 'Dr Laura Bennett', short: 'Dr Bennett', first: 'Laura', role: 'dentist', gdc: '999301', notation: 'fdi', practice: 'oakwood' },
+  { id: 'labtech', name: 'Mia Clarke', short: 'Mia Clarke', first: 'Mia', role: 'lab', notation: 'fdi' },
 ];
+
+// ─── The lab side (2-Dec) ────────────────────────────────────────────────────
+// The lab creates a case for one of the practices it works with (the product's lab Create Case: Practice first,
+// then that practice's patient and dentist). The lab is Northfield, so a lab case is never sent to another lab.
+export const LAB_HOME: LabId = 'northfield';
+export interface Practice { id: string; name: string; city: string; address: string; email: string; code?: string }
+export const PRACTICES: Practice[] = [
+  { id: 'elmfield', name: CLINIC.name, city: CLINIC.city, address: CLINIC.address, email: 'hello@elmfielddental.example', code: 'ELM-01' },
+  { id: 'riverside', name: 'Riverside Dental Care', city: 'Manchester', address: '8 Quay Street, Manchester M3 3JE', email: 'team@riversidedental.example', code: 'RIV-02' },
+  { id: 'oakwood', name: 'Oakwood Smiles', city: 'Sheffield', address: '41 Oakwood Road, Sheffield S10 2QD', email: 'reception@oakwoodsmiles.example', code: 'OAK-03' },
+];
+const PRACTICE_KEY = 'newCaseFlow.addedPractices';
+try {
+  (JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? '[]') as Practice[]).forEach(p => { if (!PRACTICES.some(x => x.id === p.id)) PRACTICES.push(p); });
+} catch { /* blocked or corrupt: none added */ }
+export const practiceById = (id?: string) => PRACTICES.find(p => p.id === (id ?? 'elmfield')) ?? PRACTICES[0];
+export const getPractice = practiceById;
+/** A practice added from the lab's Practice step (the product's Add New Practice). Returns its id. */
+export function addPractice(p: Omit<Practice, 'id'>): string {
+  const id = `added-${Date.now().toString(36)}`;
+  const practice = { ...p, id };
+  PRACTICES.push(practice);
+  try {
+    const kept = JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? '[]') as Practice[];
+    localStorage.setItem(PRACTICE_KEY, JSON.stringify([...kept, practice]));
+  } catch { /* this visit only */ }
+  return id;
+}
+/** A practice's dentists (the clinic side's are Elmfield's). */
+export const dentistsAt = (practice?: string) => USERS.filter(u => u.role === 'dentist' && (u.practice ?? 'elmfield') === (practice ?? 'elmfield'));
 // The tooth numbering each user picked in the demo (kept in the store), applied wherever a user is looked up.
 // One object per user and numbering, so a lookup only gives a new object when the numbering changes.
 let notationFor: (id: UserId) => User['notation'] | undefined = () => undefined;
@@ -161,7 +198,7 @@ try {
 } catch { /* blocked or corrupt: none added */ }
 
 /** A dentist invited from the Doctor step (name, and the code the prescription carries). Returns their id. */
-export function addDentist(name: string, gdc: string): UserId {
+export function addDentist(name: string, gdc: string, practice?: string): UserId {
   const clean = name.trim().replace(/\s+/g, ' ');
   const bare = clean.replace(/^dr\.?\s+/i, '');
   const first = bare.split(' ')[0] ?? bare;
@@ -169,7 +206,7 @@ export function addDentist(name: string, gdc: string): UserId {
   const id = `added-${gdc.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}` as UserId;
   const u: User = {
     id, name: /^dr\.?\s/i.test(clean) ? clean.replace(/^dr\.?/i, 'Dr') : `Dr ${clean}`, short: `Dr ${last || first}`, first,
-    role: 'dentist', gdc: gdc.trim(), delegation: false, notation: 'fdi',
+    role: 'dentist', gdc: gdc.trim(), delegation: false, notation: 'fdi', practice: practice && practice !== 'elmfield' ? practice : undefined,
   };
   registerDentist(u);
   try {
@@ -211,6 +248,8 @@ export interface Patient {
   sex: 'F' | 'M' | 'X';
   funding: Funding;
   practiceId?: string;
+  /** 2-Dec · the practice the patient belongs to (left out: Elmfield). A lab case picks from the practice's own. */
+  practice?: string;
   /** 2-Dec: the product's patient details (Create Lab Work's drawer): email and phone. */
   email?: string;
   phone?: string;
@@ -289,6 +328,11 @@ export const PATIENTS: Patient[] = [
     id: 'P-2025-083', first: 'Margaret', last: 'Hill', dob: '04/11/1951', sex: 'F', funding: 'nhs',
     lastLabel: 'Crown 45 + Full denture · UPPER, Oct 2026',
   },
+  // 2-Dec · the lab side: patients at the lab's other practices (picked after their practice).
+  { id: 'P-2025-101', first: 'Noah', last: 'Fletcher', dob: '15/04/1979', sex: 'M', funding: 'private', practice: 'riverside', lastLabel: 'No lab work yet' },
+  { id: 'P-2025-102', first: 'Sofia', last: 'Marsh', dob: '22/09/1992', sex: 'F', funding: 'nhs', practice: 'riverside', lastLabel: 'No lab work yet' },
+  { id: 'P-2025-111', first: 'Oliver', last: 'Reed', dob: '03/12/1968', sex: 'M', funding: 'private', practice: 'oakwood', lastLabel: 'No lab work yet' },
+  { id: 'P-2025-112', first: 'Chloe', last: 'Dawson', dob: '28/02/1988', sex: 'F', funding: 'private', practice: 'oakwood', lastLabel: 'No lab work yet' },
 ];
 
 export const IMPLANT_SYSTEMS: { name: string; platforms: string[]; scanBodies: string[] }[] = [

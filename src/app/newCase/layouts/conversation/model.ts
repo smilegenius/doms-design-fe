@@ -19,7 +19,7 @@ export const PANEL_SLOTS: SlotId[] = ['material', 'type', 'splint', 'retention',
 export const CHART_SLOTS: SlotId[] = ['teeth', 'arch', 'extract'];
 
 /** Where each kind of step sits in the conversation. */
-const RANK: Record<StepKind, number> = { patient: 0, lab: 1, services: 2, slot: 2, records: 3, prescriber: 4, delivery: 5, review: 6 };
+const RANK: Record<StepKind, number> = { practice: 0, patient: 0, lab: 1, services: 2, slot: 2, records: 3, prescriber: 4, delivery: 5, review: 6 };
 
 export interface Pair {
   stepId: string;

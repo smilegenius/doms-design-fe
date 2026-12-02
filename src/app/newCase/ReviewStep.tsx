@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useCase } from './CaseContext';
-import { CLINIC } from './data';
+import { CLINIC, practiceById } from './data';
 import { ShippingDetails, useShipped } from './dispatch';
 import { CaseRow, useFlowStore } from './store';
 import { fmtCutoff, fmtDay, fmtShort, sameDay } from './dates';
@@ -190,26 +190,38 @@ function WideReview({ hRef }: { hRef: HeadingRef }) {
 
   return (
     <div className="space-y-4">
-      <StepHeading ref={hRef} icon={ClipboardCheck} kicker="Review and Send" title={reviewTitle(api)} />
+      <StepHeading ref={hRef} icon={ClipboardCheck} kicker={draft.side === 'lab' ? 'Review and Create' : 'Review and Send'} title={reviewTitle(api)} />
 
       {/* The case at a glance. */}
       <dl className="grid grid-cols-1 sm:grid-cols-3 rounded-2xl border border-[#ECECF2] bg-[#F8F9FC] max-sm:divide-y sm:divide-x divide-[#ECECF2]">
         <Fact icon={UserRound} label="Patient" value={fullName(patient)} sub={labSees(patient, ctx.now)} />
-        <Fact
-          icon={Building2}
-          label="Lab"
-          value={draft.labPicked === false ? 'Not chosen yet' : lab.name}
-          sub={draft.labPicked === false ? undefined : <>{lab.city} · MHRA {lab.mhra} <SourceTag src={draft.labSrc} /></>}
-          onEdit={edit('lab')}
-          gap={gapAt('lab')}
-        />
+        {/* 2-Dec · the lab side: the practice it's for, in place of the lab (the lab is the one making it). */}
+        {draft.side === 'lab' ? (
+          <Fact
+            icon={Building2}
+            label="Practice"
+            value={draft.practice ? practiceById(draft.practice).name : 'Not chosen yet'}
+            sub={draft.practice ? [practiceById(draft.practice).city, practiceById(draft.practice).email].filter(Boolean).join(' · ') : undefined}
+            onEdit={edit('practice')}
+            gap={gapAt('practice')}
+          />
+        ) : (
+          <Fact
+            icon={Building2}
+            label="Lab"
+            value={draft.labPicked === false ? 'Not chosen yet' : lab.name}
+            sub={draft.labPicked === false ? undefined : <>{lab.city} · MHRA {lab.mhra} <SourceTag src={draft.labSrc} /></>}
+            onEdit={edit('lab')}
+            gap={gapAt('lab')}
+          />
+        )}
         <Fact icon={CalendarClock} label="Back by" value={back.value} sub={back.sub} big />
       </dl>
 
       {gaps > 0 && !readOnly && (
         <section aria-labelledby="nc-review-gaps" className="rounded-2xl border border-[#F5D98B] bg-[#FFF8E1] p-4">
           {/* The one pulsing cue on the page; the rows below keep a still icon. */}
-          <h3 id="nc-review-gaps" className="flex items-center gap-2 text-xs font-semibold text-[#8A4B08]"><StateIcon state="gap" size="sm" />Before it can go to {lab.name}</h3>
+          <h3 id="nc-review-gaps" className="flex items-center gap-2 text-xs font-semibold text-[#8A4B08]"><StateIcon state="gap" size="sm" />{draft.side === 'lab' ? 'Before the case can be created' : `Before it can go to ${lab.name}`}</h3>
           <ul className="mt-2.5 space-y-2">
             {(gapNodes.length ? gapNodes : allGaps).map(n => (
               <li key={n.id}>
@@ -253,7 +265,7 @@ function WideReview({ hRef }: { hRef: HeadingRef }) {
           <Detail icon={ScanLine} label="Scans Source" onEdit={edit('records')} gap={gapAt('records')}>{recordsSummary(api)}</Detail>
           <Detail
             icon={Stethoscope}
-            label="Prescriber"
+            label={draft.side === 'lab' ? 'Dentist' : 'Doctor'}
             onEdit={edit('prescriber')}
             gap={gapAt('prescriber')}
             sub={prescriber ? (prescriber.gdc ? `GDC ${prescriber.gdc}` : 'No GDC number on file') : undefined}
@@ -340,34 +352,35 @@ function WideService({ item, startOpen }: { item: ServiceItem; startOpen?: boole
       {/* The chart under the service's name, across the card, and the details under it: no empty column beside a short chart. */}
       <div id={bodyId}>
         <div>
-          <div className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-2">
+          {/* 2-Dec ("stuff going out"): the heading line is the title (wraps as needed), Edit and Remove, and the fold
+              arrow; Back by sits on its own line under it, so nothing is pushed past the card's edge. */}
+          <div className="flex items-start gap-3">
             {!(item.teeth.length > 0 || arch) && <span aria-hidden className="w-9 h-9 rounded-lg bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0"><Icon className="w-5 h-5" strokeWidth={1.75} /></span>}
-            {/* 2-Dec: the title column keeps room for its "N things left" pill, which stays on one line. */}
-            <div className="flex-1 min-w-[60%] sm:min-w-[8.5rem]">
-              <h4 className="text-base font-semibold text-[#030213] leading-snug">{title}</h4>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-base font-semibold text-[#030213] leading-snug break-words">{title}</h4>
               {gaps > 0 && !readOnly && (
                 <p className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF8E1] border border-[#F5D98B] text-[11px] font-semibold text-[#8A4B08] whitespace-nowrap">
                   <StateIcon state="gap" size="sm" ripple={false} />{gaps} {gaps === 1 ? 'thing' : 'things'} left
                 </p>
               )}
             </div>
-            <button type="button" aria-expanded aria-controls={bodyId} aria-label={`Fold ${title}`} onClick={() => setOpen(false)} className={`order-last p-1 rounded-md text-[#5A5A6A] hover:bg-[#F8F9FC] ${FOCUS}`}>
-              <ChevronDown className="w-4 h-4 rotate-180" aria-hidden />
-            </button>
-            {own && (
-              <div className="flex-shrink-0 max-w-[180px] max-sm:order-last max-sm:max-w-none max-sm:w-full max-sm:text-left sm:text-right">
-                <p className="text-sm font-semibold text-[#030213]">{own.backBy ? `Back by ${fmtDay(own.backBy)}` : own.days}</p>
-                {own.backBy && <p className="text-[11px] leading-snug text-[#5A5A6A]">{own.days}</p>}
-              </div>
-            )}
             {/* Edit and Remove sit on the heading line, before the fold arrow (the user's call). */}
             {!readOnly && (
               <div className="flex-shrink-0 flex items-center gap-1">
                 <button type="button" onClick={() => go(`svc:${item.id}:${firstSlot.id}`)} aria-label={`Edit ${title}`} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#2F62D6] border border-[#DCE6FD] bg-white hover:bg-[#EEF4FF] motion-safe:transition-colors ${FOCUS}`}><Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden />Edit</button>
-                <button type="button" onClick={() => removeItem(item.id)} aria-label={`Remove ${title}`} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] motion-safe:transition-colors ${FOCUS}`}><Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden />Remove</button>
+                <button type="button" onClick={() => removeItem(item.id)} aria-label={`Remove ${title}`} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] motion-safe:transition-colors ${FOCUS}`}><Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden /><span className="max-sm:sr-only">Remove</span></button>
               </div>
             )}
+            <button type="button" aria-expanded aria-controls={bodyId} aria-label={`Fold ${title}`} onClick={() => setOpen(false)} className={`flex-shrink-0 p-1 rounded-md text-[#5A5A6A] hover:bg-[#F8F9FC] ${FOCUS}`}>
+              <ChevronDown className="w-4 h-4 rotate-180" aria-hidden />
+            </button>
           </div>
+          {own && (
+            <p className="mt-1.5 text-sm text-[#030213]">
+              <span className="font-semibold">{own.backBy ? `Back by ${fmtDay(own.backBy)}` : own.days}</span>
+              {own.backBy && <span className="text-[11px] text-[#5A5A6A]"> · {own.days}</span>}
+            </p>
+          )}
           {(item.teeth.length > 0 || arch) && (
             <div className="mt-3 rounded-xl bg-[#F8F9FC] border border-[#ECECF2] px-4 py-3 flex flex-col items-center gap-1.5">
               <MiniChart teeth={item.teeth} arch={arch} pontics={item.bridge ? bridgeParts(item).pontics : undefined} width={380} label={title} />

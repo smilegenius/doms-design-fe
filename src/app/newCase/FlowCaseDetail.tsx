@@ -22,7 +22,7 @@ import { CaseLabel, CaseLabelView } from './CaseLabel';
 import { FullStatementPage } from './FullStatement';
 import ScaledSheet from './ScaledSheet';
 import { labelDims, useOrderFormSettings } from './orderFormSettings';
-import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, userById } from './data';
+import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, practiceById, userById } from './data';
 import { DEMO_NOW, demoNow, demoTimeOf, fmtFull, fmtShort, fromISO, lastWorkingDayBefore, toISO } from './dates';
 import {
   CaseDraft, Ctx, DENTURE_STAGES, type Notation, Effective, PARTIAL_DESIGNS, PARTIAL_STAGES, ServiceItem, archTeethIds, archWord, bridgeParts, caseDates,
@@ -253,7 +253,8 @@ export function toCaseForDetail(row: CaseRow, user: User, shipped?: DispatchReco
   return {
     id: row.id,
     patientName: p ? `${p.first} ${p.last}` : row.patientId,
-    practice: CLINIC.name,
+    // 2-Dec · a lab-side case is for the practice it was made for (else Elmfield, the clinic side's own).
+    practice: practiceById(draft?.practice).name,
     dentist: row.dentist ?? built?.prescriber?.name ?? '—',
     lab: lab.name,
     services: serviceItems.map(si => si.name),
@@ -266,7 +267,7 @@ export function toCaseForDetail(row: CaseRow, user: User, shipped?: DispatchReco
     source,
     scanner,
     receivedVia,
-    createdBySide: 'clinic',
+    createdBySide: draft?.side === 'lab' ? 'lab' : 'clinic',
     createdBy: maker,
     creatorName: maker,
     patientAge: p ? patientAge(p, demoNow()) : undefined,
@@ -455,7 +456,7 @@ export function orderFormModel(row: CaseRow, user: User, caseData: CaseForDetail
     url: `https://app.smilegenius.co.uk/cases/${row.id}`,
     patient: { name: caseData.patientName, dob: p ? dobText(p.dob) : '—', sex: p ? SEX[p.sex] : undefined },
     dentist: { name: caseData.dentist, detail: dentist?.gdc ? `GDC ${dentist.gdc}` : undefined },
-    practice: { name: CLINIC.name, address: CLINIC.address },
+    practice: { name: practiceById(draft?.practice).name, address: practiceById(draft?.practice).address },
     lab: { name: lab.name, address: lab.address },
     caseType: items.length ? items.map(titleOf) : [row.service],
     // NHS / Private for the order: each service's own funding, both when they differ.

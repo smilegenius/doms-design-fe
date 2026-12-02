@@ -14,7 +14,7 @@ import { useToast } from '../context/ToastContext';
 import ModalPortal from '../components/ModalPortal';
 import FlowFrame from '../newCase/FlowFrame';
 import { CaseApi, CaseContext, DrawerState } from '../newCase/CaseContext';
-import { CLINIC, Funding, LABS, LabId, Patient, ProductId, labById, userById } from '../newCase/data';
+import { CLINIC, Funding, LAB_HOME, LABS, LabId, Patient, ProductId, labById, practiceById, userById } from '../newCase/data';
 import { demoNow, demoTimeOf, fmtTime, fromISO, toISO } from '../newCase/dates';
 import { useShipped } from '../newCase/dispatch';
 import {
@@ -55,7 +55,17 @@ export default function NewCaseFlowPage() {
  * repeat / next, the Services step's Repeat and Next stage chips) that service already added, so the case
  * opens on its card. Anything the lab doesn't make (or a chip the patient doesn't have) is left to pick.
  */
+/** A new case for the patient, keeping the lab side (and its practice) when the case is the lab's. */
+const newCaseUrl = (pid: string, d: Pick<CaseDraft, 'side' | 'practice'>) =>
+  `/flows/new-case/case/new?patient=${encodeURIComponent(pid)}${d.side === 'lab' ? `&side=lab&practice=${encodeURIComponent(d.practice ?? 'elmfield')}` : ''}`;
+
 function presetDraft(p: Patient, sp: URLSearchParams): CaseDraft {
+  // 2-Dec · the lab side: the lab (Northfield) makes it for the patient's practice; no lab to pick.
+  if (sp.get('side') === 'lab') {
+    const d = blankDraft(p, { side: 'lab', practice: sp.get('practice') ?? p.practice ?? 'elmfield', lab: LAB_HOME, labSrc: 'Your lab', labPicked: true });
+    const service = sp.get('service') as ProductId | null;
+    return service && service in PRODUCTS && labMakes(labById(LAB_HOME), service) ? { ...d, items: [newItem(service)] } : d;
+  }
   const d = blankDraft(p);
   const labId = sp.get('lab');
   if (!labId || !LABS.some(l => l.id === labId)) return d;
@@ -95,7 +105,7 @@ function CaseLoader({ id, sessionKey }: { id: string; sessionKey: string }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (finished) return <Navigate to={`/flows/new-case/view/${finished}`} replace />;
   // Start from scratch: no patient yet, so the blank page asks who it's for.
-  if (!initial && id === 'new' && !sp.get('patient')) return <BlankStart />;
+  if (!initial && id === 'new' && !sp.get('patient')) return <BlankStart side={sp.get('side') === 'lab' ? 'lab' : undefined} practice={sp.get('practice') ?? undefined} />;
   if (!initial) {
     return (
       <div className="p-10 max-w-lg">
@@ -293,7 +303,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     if (!d.id) return;
     const existing = getRow(d.id);
     saveRow({
-      ...(existing ?? { source: 'clinic' as const, createdBy: user.id }),
+      ...(existing ?? { source: d.side === 'lab' ? 'lab' as const : 'clinic' as const, createdBy: user.id }),
       id: d.id,
       patientId: d.patientId,
       status: 'Draft',
@@ -438,7 +448,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     setBanner(msgs.join(' ') || null);
     if (!d.id) {
       setSaveState('unsaved');
-      navigate(`/flows/new-case/case/new?patient=${encodeURIComponent(pid)}`, { replace: true, state: { session: sessionKey } });
+      navigate(newCaseUrl(pid, d), { replace: true, state: { session: sessionKey } });
     }
     toast.info(`Case moved to ${np.first} ${np.last}.`);
   };
@@ -477,7 +487,9 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     await new Promise(r => setTimeout(r, 650));
     const mode = sendMode(user, prescriber);
     const follow = recordsState(draft, ctx) === 'follow';
-    const posted = isPosted(recordsState(draft, ctx));
+    // The lab side: the lab made it, so nothing is posted to a lab or waits for dispatch.
+    const labSide = draft.side === 'lab';
+    const posted = !labSide && isPosted(recordsState(draft, ctx));
     const d0 = ensureId(draft);
     const split = agreedSplit(d0, ctx, dates);
     const groups = split ? [[split.item], d0.items.filter(i => i.id !== split.item.id)] : [d0.items];
@@ -498,7 +510,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
         id: ids[k], patientId: d0.patientId,
         status: toApprove ? 'Draft' : posted ? 'Ready for Dispatch' : 'Received',
         flag: toApprove ? 'Awaiting approval' : follow ? 'Awaiting scan' : undefined,
-        source: existing?.source ?? 'clinic', createdBy: existing?.createdBy ?? user.id, scanLabel: existing?.scanLabel,
+        source: existing?.source ?? (labSide ? 'lab' : 'clinic'), createdBy: existing?.createdBy ?? user.id, scanLabel: existing?.scanLabel,
         draft: gd, service: serviceSummary(gd, user), delivery: gdates.backBy ? toISO(gdates.backBy) : undefined,
         dentist: prescriber?.name, labId: d0.lab, updatedAt: now, sentAt: toApprove ? undefined : now,
         sentDemoAt: toApprove ? undefined : sentDemoAt,
@@ -514,8 +526,9 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     const nextP = next && getPatient(next.patientId);
     const nextCtx = next && buildCtx(next.draft!, user);
     const result: SentResult = {
-      heading: toApprove ? `Sent to ${prescriber!.short} to Approve` : follow ? 'Sent. Waiting for the Scan' : posted ? `Ready for Dispatch to ${lab.name}` : groups.length > 1 ? `${groups.length} Cases Created for ${lab.name}` : `Case Created for ${lab.name}`,
+      heading: labSide ? `${groups.length > 1 ? `${groups.length} Cases` : 'Case'} Created for ${practiceById(d0.practice).name}` : toApprove ? `Sent to ${prescriber!.short} to Approve` : follow ? 'Sent. Waiting for the Scan' : posted ? `Ready for Dispatch to ${lab.name}` : groups.length > 1 ? `${groups.length} Cases Created for ${lab.name}` : `Case Created for ${lab.name}`,
       approval: toApprove,
+      forPractice: labSide ? practiceById(d0.practice).name : undefined,
       posted,
       follow,
       lab,
@@ -592,7 +605,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
   const curItem = parsed.itemId ? draft.items.find(i => i.id === parsed.itemId) : undefined;
   const stepTitle = (() => {
     if (parsed.kind === 'slot' && curItem && cur?.slot) return `${cur.slot.label} · ${PRODUCTS[curItem.product].label}`;
-    return { patient: 'Patient', lab: 'Lab Selection', services: 'Services', records: 'Scans Source', prescriber: 'Doctor', delivery: 'Delivery', review: 'Review and Send', slot: '' }[parsed.kind];
+    return { practice: 'Practice', patient: 'Patient', lab: 'Lab Selection', services: 'Services', records: 'Scans Source', prescriber: draft.side === 'lab' ? 'Dentist' : 'Doctor', delivery: 'Delivery', review: 'Review and Send', slot: '' }[parsed.kind];
   })();
   const sub = [
     initialRow?.source === 'scanner' && draft.scan ? `New case · from ${draft.scan.scanner} scan, today ${draft.scan.time}` : readOnly ? 'Case' : 'New case',
@@ -615,7 +628,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     showHelp: () => toast.info('Ctrl + Enter sends (or jumps to the next gap). Esc closes a drawer, else saves and closes.'),
     banner,
     dismissBanner: () => setBanner(null),
-    startSeparate: () => navigate(`/flows/new-case/case/new?patient=${draft.patientId}`, { state: { session: `sep-${Date.now()}` } }),
+    startSeparate: () => navigate(newCaseUrl(draft.patientId, draft), { state: { session: `sep-${Date.now()}` } }),
     row,
     preparedBy,
     preparedAt: row ? fmtTime(demoTimeOf(row.updatedAt)) : undefined,

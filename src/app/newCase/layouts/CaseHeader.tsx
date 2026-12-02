@@ -164,7 +164,7 @@ export function CaseCorner() {
     <div className="mb-3 lg:mb-5 px-1">
       <h1 className="sr-only">{c.view === 'edit' ? 'Create new Case' : 'Case'} for {patient.first} {patient.last}</h1>
       <button type="button" onClick={() => c.saveAndClose(false)} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
-        <ArrowLeft className="w-3.5 h-3.5" aria-hidden />Back to Lab Work
+        <ArrowLeft className="w-3.5 h-3.5" aria-hidden />{draft.side === 'lab' ? 'Back to Cases' : 'Back to Lab Work'}
       </button>
       {/* 2-Dec: no ⋯ menu here. Start a Separate Case lives on the finish button's dropdown, only for a scan's draft. */}
       <div className="mt-1.5 lg:mt-3 flex items-center gap-2">

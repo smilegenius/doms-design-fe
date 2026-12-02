@@ -18,6 +18,10 @@ interface PracticeFormData {
   dentists: Dentist[];
   staff?: Staff[];
   status?: 'active' | 'draft';
+  /** Lab-only details (with the privateInfo prop): the practice never sees them. */
+  privateEmail?: string;
+  privatePhone?: string;
+  privateNotes?: string;
 }
 
 interface AddPracticeModalProps {
@@ -27,9 +31,11 @@ interface AddPracticeModalProps {
   /** Prefill the practice name in add mode (e.g. a name typed in a picker). */
   defaultName?: string;
   onSubmit: (data: PracticeFormData) => void;
+  /** The lab's Create Case (2-Dec): a Private Information section only the lab sees, and no Save as Draft. Off by default. */
+  privateInfo?: boolean;
 }
 
-export default function AddPracticeModal({ isOpen, onClose, initialData, defaultName, onSubmit }: AddPracticeModalProps) {
+export default function AddPracticeModal({ isOpen, onClose, initialData, defaultName, onSubmit, privateInfo = false }: AddPracticeModalProps) {
   const isEdit = !!initialData;
   const [loading, setLoading] = useState(false);
   const [draftLoading, setDraftLoading] = useState(false);
@@ -42,6 +48,9 @@ export default function AddPracticeModal({ isOpen, onClose, initialData, default
   const [country, setCountry] = useState('GB');
   const [practiceEmail, setPracticeEmail] = useState('');
   const [practicePhone, setPracticePhone] = useState('');
+  const [privateEmail, setPrivateEmail] = useState('');
+  const [privatePhone, setPrivatePhone] = useState('');
+  const [privateNotes, setPrivateNotes] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -71,6 +80,7 @@ export default function AddPracticeModal({ isOpen, onClose, initialData, default
     managers: [],
     dentists: [],
     status,
+    ...(privateInfo ? { privateEmail: privateEmail || undefined, privatePhone: privatePhone || undefined, privateNotes: privateNotes || undefined } : {}),
   });
 
   const handleSubmit = async () => {
@@ -92,6 +102,7 @@ export default function AddPracticeModal({ isOpen, onClose, initialData, default
   const handleClose = () => {
     setPracticeName(''); setPracticeCode(''); setAddress(''); setPostcode('');
     setCity(''); setCountry('GB'); setPracticeEmail(''); setPracticePhone('');
+    setPrivateEmail(''); setPrivatePhone(''); setPrivateNotes('');
     onClose();
   };
 
@@ -107,7 +118,7 @@ export default function AddPracticeModal({ isOpen, onClose, initialData, default
         <div className="flex items-center justify-between w-full">
           <Button variant="outline" onClick={handleClose} disabled={loading || draftLoading}>Cancel</Button>
           <div className="flex items-center gap-3">
-            {!isEdit && (
+            {!isEdit && !privateInfo && (
               <Button
                 variant="outline"
                 onClick={handleSaveDraft}
@@ -168,6 +179,29 @@ export default function AddPracticeModal({ isOpen, onClose, initialData, default
                 <CountrySelect value={country} onChange={setCountry} />
               </div>
             </div>
+            {privateInfo && (
+              <div className="rounded-xl border border-[#E0E0E6] bg-[#F8F9FC] p-4 space-y-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#030213]">Private Information</p>
+                  <p className="text-xs text-[#717182] mt-0.5">Visible only to your lab. The practice cannot see these details, and they do not change the practice’s own contact information.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-[#030213] mb-2">Private Email</label>
+                    <input type="email" value={privateEmail} onChange={(e) => setPrivateEmail(e.target.value)} placeholder="e.g., orders@practice.com" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#030213] mb-2">Private Phone No.</label>
+                    <input type="tel" value={privatePhone} onChange={(e) => setPrivatePhone(e.target.value)} placeholder="e.g., +44 7700 900123" className={inputCls} />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#030213] mb-2">Private Notes</label>
+                  <textarea value={privateNotes} maxLength={2000} rows={3} onChange={(e) => setPrivateNotes(e.target.value)} placeholder="Anything your lab should remember about this practice" className={inputCls} />
+                  <p className="text-[11px] text-[#A0A0B0] text-right mt-1">{privateNotes.length} / 2000</p>
+                </div>
+              </div>
+            )}
       </div>
     </Modal>
   );

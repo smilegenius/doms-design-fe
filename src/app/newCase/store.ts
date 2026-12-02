@@ -18,7 +18,7 @@ export interface CaseRow {
   patientId: string;
   status: RowStatus;
   flag?: 'Awaiting scan' | 'Awaiting approval';
-  source: 'scanner' | 'clinic';
+  source: 'scanner' | 'clinic' | 'lab';
   /** Only rows made in this flow carry a draft; history rows are display-only. */
   draft?: CaseDraft;
   createdBy?: UserId;
@@ -190,8 +190,10 @@ export const removeRow = (id: string) => commit({ ...state, rows: state.rows.fil
 export function markDispatched(id: string, delivery?: string) {
   commit({ ...state, rows: state.rows.map(r => (r.id === id ? { ...r, status: 'Submitted', delivery: delivery ?? r.delivery, updatedAt: Date.now() } : r)) });
 }
-export function openDraftsFor(patientId: string) {
-  return state.rows.filter(r => r.patientId === patientId && r.status === 'Draft' && !r.flag && r.draft);
+/** A patient's open drafts; with a side, only that side's (2-Dec: the lab and the clinic never open each other's). */
+export function openDraftsFor(patientId: string, side?: 'clinic' | 'lab') {
+  return state.rows.filter(r => r.patientId === patientId && r.status === 'Draft' && !r.flag && r.draft
+    && (!side || (r.draft.side === 'lab') === (side === 'lab')));
 }
 
 // ─── Scanner inbox ───────────────────────────────────────────────────────────

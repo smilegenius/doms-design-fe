@@ -11,7 +11,7 @@ import { CheckCircle2, Undo2, Clock, Package, ScanLine, Building2, Stethoscope, 
 import ModalPortal from '../components/ModalPortal';
 import { useCase } from './CaseContext';
 import { recordsSummary } from './CaseSteps';
-import { Lab, Patient } from './data';
+import { Lab, Patient, practiceById } from './data';
 import { fmtDay, fromISO } from './dates';
 import { CaseDraft, Ctx, ServiceItem, askedFor, caseDates, fastTrackEligible, isPosted, itemTitle, plural, recordsState, stagesShort } from './rules';
 import { buildCtx, scanArchesText } from './derive';
@@ -32,6 +32,8 @@ export interface SentResult {
   lab: Lab;
   patient: Patient;
   next?: { id: string; text: string };
+  /** 2-Dec · the lab side: the practice the lab made it for. */
+  forPractice?: string;
 }
 
 export default function SentView({ result, onView, onDispatched }: {
@@ -56,6 +58,7 @@ export default function SentView({ result, onView, onDispatched }: {
   const allPosted = result.posted && !result.approval && dispatched > 0 && waiting === 0;
   const title = allPosted ? `Dispatched to ${lab}` : result.heading;
   const next = (() => {
+    if (result.forPractice) return `In your cases as Received, made for ${result.forPractice}.`;
     if (result.approval) return `Waiting for ${result.dentist ?? 'the prescriber'} to approve. Nothing goes to ${lab} until then.`;
     if (result.follow) return `It goes to ${lab} when the scan arrives. The dates count from then.`;
     if (result.posted) {
@@ -141,8 +144,11 @@ function SentCard({ id, result, onView }: { id: string; result: SentResult; onVi
       </div>
 
       <dl className="mt-3 grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-[#ECECF2] bg-[#F8F9FC] divide-y sm:divide-y-0 sm:divide-x divide-[#ECECF2]">
-        <Fact icon={Building2} label="Lab" value={result.lab.name} />
-        <Fact icon={Stethoscope} label="Prescriber" value={row.dentist ?? built.prescriber?.name ?? '—'} />
+        {/* 2-Dec · the lab side: the practice it's for and its dentist (the lab is the one that made it). */}
+        {draft.side === 'lab'
+          ? <Fact icon={Building2} label="Practice" value={practiceById(draft.practice).name} />
+          : <Fact icon={Building2} label="Lab" value={result.lab.name} />}
+        <Fact icon={Stethoscope} label={draft.side === 'lab' ? 'Dentist' : 'Doctor'} value={row.dentist ?? built.prescriber?.name ?? '—'} />
         <Fact icon={ScanLine} label="Scans Source" value={scans.value} sub={scans.sub} />
       </dl>
 

@@ -22,6 +22,8 @@ export function MatchedCase() {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const ns = patient.nextStage;
   if (readOnly || !ns || dismissed === patient.id || draft.items.length > 0 || draft.items.some(isFollowUp)) return null;
+  // The lab side matches only its own earlier work (the case can't move to another lab).
+  if (draft.side === 'lab' && ns.lab !== draft.lab) return null;
   const prior = patient.history?.find(h => h.caseId === ns.caseId);
   const lab = labById(ns.lab);
   const nextAt = DENTURE_STAGES.findIndex(s => s.id === ns.stage);
@@ -30,7 +32,7 @@ export function MatchedCase() {
   const day = (iso?: string) => (iso ? fmtDay(fromISO(iso)) : '');
 
   const carryOn = () => {
-    changeLab(ns.lab);
+    if (draft.side !== 'lab') changeLab(ns.lab);
     addService('denture', nextStageExtra(ns));
   };
 

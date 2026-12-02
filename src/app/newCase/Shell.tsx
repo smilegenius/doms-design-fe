@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, ChevronUp, FilePlus, FileText, Package, Send } from 'lucide-react';
 import { useCase } from './CaseContext';
 import { useController } from './controller';
+import { practiceById } from './data';
 import { useCaseScoring } from '../context/CaseScoringContext';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { flowScoreInput } from './FlowCaseDetail';
@@ -33,10 +34,16 @@ export function Timeline() {
     draw: below => <TimelineRow key={id} state={state} label={label} value={value} current={step === id} onClick={() => go(id)} below={below} />,
   });
 
-  // 2-Dec: Lab, Doctor (the prescriber), Patient, then the services.
-  row('lab', 'Lab', draft.labPicked === false ? 'Choose a lab' : lab.name);
-  row('prescriber', 'Doctor', prescriber?.name ?? 'Who is the doctor?');
-  row('patient', 'Patient', `${patient.first} ${patient.last}`);
+  // 2-Dec: Patient, Lab, Doctor (the prescriber), then the services. The lab side: Practice, Patient, Dentist (no Lab).
+  if (draft.side === 'lab') {
+    row('practice', 'Practice', draft.practice ? practiceById(draft.practice).name : 'Choose a practice');
+    row('patient', 'Patient', `${patient.first} ${patient.last}`);
+    row('prescriber', 'Dentist', prescriber?.name ?? 'Who is the dentist?');
+  } else {
+    row('patient', 'Patient', `${patient.first} ${patient.last}`);
+    row('lab', 'Lab', draft.labPicked === false ? 'Choose a lab' : lab.name);
+    row('prescriber', 'Doctor', prescriber?.name ?? 'Who is the doctor?');
+  }
   if (steps.some(s => s.id === 'services')) row('services', 'Services', draft.items.length ? 'Adding a service' : 'What are we making?');
   for (const item of draft.items) {
     const slots = slotsFor(item, ctx, draft);
@@ -101,7 +108,7 @@ export function Timeline() {
     });
   }
   row('records', 'Scans Source', recordsSummary(api));
-  row('review', readOnly ? 'Case Details' : 'Review and Send', api.gaps ? plural(api.gaps, 'thing') + ' left' : 'Ready', api.gaps ? 'todo' : 'done');
+  row('review', readOnly ? 'Case Details' : draft.side === 'lab' ? 'Review and Create' : 'Review and Send', api.gaps ? plural(api.gaps, 'thing') + ' left' : 'Ready', api.gaps ? 'todo' : 'done');
 
   const lines = lineBelow(entries.map(e => e.state));
   return <StepTimeline label="Case steps">{entries.map((e, i) => e.draw(lines[i]))}</StepTimeline>;
@@ -135,7 +142,7 @@ function MiniStepper({ open, onToggle }: { open: boolean; onToggle: () => void }
   const cur = steps.find(s => s.id === step);
   const nodes: { key: string; gap: boolean; current: boolean }[] = [];
   const top = (id: string) => { const s = steps.find(x => x.id === id); if (s) nodes.push({ key: id, gap: s.gap, current: step === id }); };
-  top('lab'); top('prescriber'); top('patient'); top('services');
+  top('practice'); top('patient'); top('lab'); top('prescriber'); top('services');
   for (const it of draft.items) {
     const own = steps.filter(s => s.itemId === it.id);
     nodes.push({ key: it.id, gap: own.some(s => s.gap), current: cur?.itemId === it.id });
@@ -210,7 +217,9 @@ export function StepArrows({ onSlot, folded }: { onSlot?: (el: HTMLElement | nul
 export function BottomBar({ onSave, onSend, sending }: { onSave: () => void; onSend: () => void; sending: boolean }) {
   const { steps, go, gaps, user, prescriber, draft, ctx, readOnly } = useCase();
   if (readOnly) return null;
-  const label = sendLabel(sendMode(user, prescriber), prescriber, draft.split, isPosted(recordsState(draft, ctx)));
+  // The lab side: the lab already has the work, so never Ready for Dispatch; it's Create Case.
+  const posted = draft.side !== 'lab' && isPosted(recordsState(draft, ctx));
+  const label = sendLabel(sendMode(user, prescriber), prescriber, draft.split, posted);
   // A case matched to earlier work (a scan, or a follow-up of an earlier staged case) can start a separate one.
   const matched = !!draft.scan || draft.items.some(isFollowUp);
   return (
@@ -228,7 +237,7 @@ export function BottomBar({ onSave, onSend, sending }: { onSave: () => void; onS
             disabled={sending || gaps > 0}
             title={gaps > 0 ? 'Finish what’s left first' : undefined}
           >
-            {isPosted(recordsState(draft, ctx)) ? <Package className="w-4 h-4" aria-hidden /> : <Send className="w-3.5 h-3.5" aria-hidden />}
+            {posted ? <Package className="w-4 h-4" aria-hidden /> : <Send className="w-3.5 h-3.5" aria-hidden />}
             {sending ? 'Sending…' : label}
           </PrimaryButton>
           {/* 2-Dec: a scan's draft (matched to this patient) can start a different job apart; it was in the ⋯ menu. */}
@@ -241,6 +250,8 @@ export function BottomBar({ onSave, onSend, sending }: { onSave: () => void; onS
 
 /** Score fields that belong to the case, not one service: listed once however many services want them (as Quick Create). */
 const CASE_LEVEL = new Set(['scans', 'scan_upper', 'scan_lower', 'scan_bite', 'scan_bite2', 'instructions', 'attachments', 'delivery', 'orderType']);
+/** Score fields the case can go without (review, 2-Dec): the scan slots, photos and the lab instructions. */
+const OPTIONAL = new Set(['scans', 'scan_upper', 'scan_lower', 'scan_bite', 'scan_bite2', 'attachments', 'instructions']);
 /** A score field → the flow slot that fills it. */
 const FIELD_SLOT: Record<string, SlotId> = { teeth: 'teeth', material: 'material', shade: 'shade', stages: 'stages', delivery: 'deliveryDate' };
 
@@ -267,7 +278,7 @@ function CaseScorePill() {
   const score = scoreCase(flowScoreInput(draft, ctx, user.notation) as never);
   const configured = score.services.filter(s => s.configured);
   // Each service's fields still empty, case-level ones once.
-  const missing: { key: string; label: string; to: string }[] = [];
+  const missing: { key: string; label: string; to: string; optional: boolean }[] = [];
   const seen = new Set<string>();
   score.services.forEach((svc, k) => {
     if (!svc.configured) return;
@@ -282,62 +293,76 @@ function CaseScorePill() {
       const to = fld.id.startsWith('scan') || fld.id === 'attachments' ? 'records'
         : fld.id === 'orderType' ? 'patient'
         : slotStep?.id ?? own.find(s => s.navigable)?.id ?? 'review';
-      missing.push({ key, label: caseLevel || configured.length === 1 ? fld.label : `${fld.label} · ${svc.serviceName}`, to });
+      missing.push({ key, label: caseLevel || configured.length === 1 ? fld.label : `${fld.label} · ${svc.serviceName}`, to, optional: OPTIONAL.has(fld.id) });
     }
   });
+  const required = missing.filter(m => !m.optional);
+  const optional = missing.filter(m => m.optional);
   // What still stops the case being sent (a lab to pick, a service's required answers…).
   // (Not repeated when a missing requirement already goes to the same step: "Teeth selected" covers "Crown · Teeth".)
   const covered = new Set(missing.map(m => m.to));
   const needed = steps.filter(s => s.gap && s.navigable && !covered.has(s.id)).map(s => ({ id: s.id, label: stepName(steps, s.id, draft, user.notation) }));
-  const count = missing.length + needed.length;
+  // The count is what's still needed; optional items (scans, instructions) only add to the score.
+  const count = required.length + needed.length;
+  const anything = count + optional.length > 0;
   const title = configured.length === 1 ? configured[0].serviceName : 'Case score';
 
   const tint = !score.applicable ? 'bg-[#F8F9FC] border-[#E0E0E6]'
     : score.band === 'green' ? 'bg-[#ECFDF5] border-[#A7F3D0]' : score.band === 'amber' ? 'bg-[#FFF8E1] border-[#FDE68A]' : 'bg-[#FEF2F2] border-[#FECACA]';
   const tierCls = score.band === 'green' ? 'text-[#15803D]' : score.band === 'amber' ? 'text-[#B45309]' : 'text-[#B91C1C]';
-  const row = (key: string, label: string, onClick: () => void) => (
+  const row = (key: string, label: string, onClick: () => void, opt = false) => (
     <button key={key} type="button" role="menuitem" onClick={() => { setOpen(false); onClick(); }} title={`Go to ${label}`}
-      className="group w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-[#3A3A4A] hover:bg-[#FFF8E1] hover:text-[#92610A] text-left">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C] flex-shrink-0" aria-hidden />
+      className={`group w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-left ${opt ? 'text-[#5A5A6A] hover:bg-[#F8F9FC] hover:text-[#030213]' : 'text-[#3A3A4A] hover:bg-[#FFF8E1] hover:text-[#92610A]'}`}>
+      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${opt ? 'border border-[#A0A0B0]' : 'bg-[#B91C1C]'}`} aria-hidden />
       <span className="flex-1 truncate">{label}</span>
-      <ChevronRight className="w-3.5 h-3.5 text-[#B45309] opacity-0 group-hover:opacity-100 flex-shrink-0" aria-hidden />
+      <ChevronRight className={`w-3.5 h-3.5 opacity-0 group-hover:opacity-100 flex-shrink-0 ${opt ? 'text-[#717182]' : 'text-[#B45309]'}`} aria-hidden />
     </button>
+  );
+  const heading = (text: string, first: boolean) => (
+    <p className={`px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0] ${first ? '' : 'mt-2 pt-2 border-t border-[#F0EFF6]'}`}>{text}</p>
   );
   return (
     <div ref={ref} className="relative min-w-0">
       <button
         type="button"
-        onClick={() => count > 0 && setOpen(o => !o)}
-        aria-haspopup={count > 0 ? 'menu' : undefined}
-        aria-expanded={count > 0 ? open : undefined}
-        title={!score.applicable ? 'The case score starts once a scored service is added' : count ? 'Show what’s missing' : 'All requirements complete'}
-        className={`inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl border max-w-full ${tint} ${count ? 'cursor-pointer hover:shadow-sm' : 'cursor-default'} ${FOCUS}`}
+        onClick={() => anything && setOpen(o => !o)}
+        aria-haspopup={anything ? 'menu' : undefined}
+        aria-expanded={anything ? open : undefined}
+        title={!score.applicable ? 'The case score starts once a scored service is added' : count ? 'Show what’s missing' : anything ? 'Show what would raise the score' : 'All requirements complete'}
+        className={`inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl border max-w-full ${tint} ${anything ? 'cursor-pointer hover:shadow-sm' : 'cursor-default'} ${FOCUS}`}
       >
         <span className="text-[10px] font-bold uppercase tracking-wider text-[#717182] truncate max-sm:hidden">{title}</span>
         <ScoreBadge score={score} size="xs" />
         {score.applicable
           ? <span className={`text-xs font-semibold whitespace-nowrap ${tierCls}`}>{score.tierLabel}</span>
           : <span className="text-[11px] font-medium text-[#717182] whitespace-nowrap max-sm:hidden">{draft.items.length ? 'No score for this service' : 'Add a service to start scoring'}</span>}
-        {count > 0 ? (
-          <>
-            <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[10px] font-bold border ${!score.applicable ? 'text-[#8A4B08] border-[#F5D98B]' : score.band === 'green' ? 'text-[#15803D] border-[#A7F3D0]' : score.band === 'amber' ? 'text-[#B45309] border-[#FDE68A]' : 'text-[#B91C1C] border-[#FECACA]'}`}>{count}</span>
-            {/* The menu opens upwards, so the arrow points up; it turns down while the menu is open. */}
-            <ChevronUp className={`w-3.5 h-3.5 text-[#717182] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
-          </>
-        ) : score.applicable && <Check className="w-3.5 h-3.5 text-[#15803D]" strokeWidth={3} aria-hidden />}
+        {count > 0 && (
+          <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[10px] font-bold border ${!score.applicable ? 'text-[#8A4B08] border-[#F5D98B]' : score.band === 'green' ? 'text-[#15803D] border-[#A7F3D0]' : score.band === 'amber' ? 'text-[#B45309] border-[#FDE68A]' : 'text-[#B91C1C] border-[#FECACA]'}`}>{count}</span>
+        )}
+        {anything
+          // The menu opens upwards, so the arrow points up; it turns down while the menu is open.
+          ? <ChevronUp className={`w-3.5 h-3.5 text-[#717182] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+          : score.applicable && <Check className="w-3.5 h-3.5 text-[#15803D]" strokeWidth={3} aria-hidden />}
       </button>
-      {open && count > 0 && (
+      {open && anything && (
         <div role="menu" className="absolute bottom-full right-0 mb-2 z-30 w-72 max-h-[60vh] overflow-y-auto rounded-xl border border-[#E0E0E6] bg-white shadow-xl p-2.5">
-          {missing.length > 0 && (
+          {required.length > 0 && (
             <>
-              <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0]">Missing requirements</p>
-              {missing.map(m => row(m.key, m.label, () => go(m.to)))}
+              {heading('Missing requirements', true)}
+              {required.map(m => row(m.key, m.label, () => go(m.to)))}
             </>
           )}
           {needed.length > 0 && (
             <>
-              <p className={`px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0] ${missing.length ? 'mt-2 pt-2 border-t border-[#F0EFF6]' : ''}`}>Needed to send</p>
+              {heading('Needed to send', required.length === 0)}
               {needed.map(n => row(`gap-${n.id}`, n.label, () => go(n.id)))}
+            </>
+          )}
+          {/* 2-Dec (review): scans and instructions are optional; they add to the score but nothing waits on them. */}
+          {optional.length > 0 && (
+            <>
+              {heading('Optional · adds to the score', required.length + needed.length === 0)}
+              {optional.map(m => row(m.key, m.label, () => go(m.to), true))}
             </>
           )}
           <p className="mt-1.5 pt-1.5 px-2 border-t border-[#F0EFF6] text-[11px] text-[#A0A0B0]">Click an item to jump to the field that fills it.</p>

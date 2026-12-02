@@ -164,6 +164,10 @@ export interface CaseDraft {
   groupIds?: string[];
   /** "Continuing the iTero draft from today 09:12 …" */
   continuing?: string;
+  /** 2-Dec · made by the lab for a practice (the lab side): Practice is the first step, no Lab step, created at once. */
+  side?: 'lab';
+  /** The practice the lab is making it for (lab side). */
+  practice?: string;
 }
 
 export interface Ctx {
@@ -1186,21 +1190,22 @@ export function resolvePrescriber(d: CaseDraft, user: User, loginMap: Record<str
 export const prescriberGap = (p?: User) => !p || !p.gdc;
 export type SendMode = 'self' | 'delegated' | 'approval';
 export function sendMode(user: User, prescriber?: User): SendMode {
-  if (!prescriber || prescriber.id === user.id) return 'self';
+  // The lab creates its own cases for the practice's dentist: no approval, nothing sent in anyone's name.
+  if (!prescriber || prescriber.id === user.id || user.role === 'lab') return 'self';
   return prescriber.delegation ? 'delegated' : 'approval';
 }
 
 // ─── Gaps ────────────────────────────────────────────────────────────────────
 
 export function gapCount(d: CaseDraft, ctx: Ctx): number {
-  let n = (d.items.length === 0 ? 1 : 0) + (d.labPicked === false ? 1 : 0);
+  let n = (d.items.length === 0 ? 1 : 0) + (d.labPicked === false && d.side !== 'lab' ? 1 : 0) + (d.side === 'lab' && !d.practice ? 1 : 0);
   for (const it of d.items) n += slotGaps(slotsFor(it, ctx, d)).length;
   if (recordsGap(d, ctx)) n++;
   if (prescriberGap(ctx.prescriber)) n++;
   return n;
 }
 
-export type StepKind = 'patient' | 'lab' | 'services' | 'slot' | 'records' | 'prescriber' | 'delivery' | 'review';
+export type StepKind = 'practice' | 'patient' | 'lab' | 'services' | 'slot' | 'records' | 'prescriber' | 'delivery' | 'review';
 export interface StepNode { id: string; kind: StepKind; gap: boolean; navigable: boolean; itemId?: string; slot?: Slot }
 export const slotStepId = (itemId: string, slot: SlotId) => `svc:${itemId}:${slot}`;
 export function parseStep(id: string): { kind: StepKind; itemId?: string; slot?: SlotId } {
@@ -1213,12 +1218,19 @@ export function parseStep(id: string): { kind: StepKind; itemId?: string; slot?:
 
 /** Every step in order. Sub-steps after a service's first gap are not navigable. */
 export function buildSteps(d: CaseDraft, ctx: Ctx, current: string): StepNode[] {
-  // 2-Dec: Lab, then Doctor (the prescriber), then Patient, then the services.
-  const out: StepNode[] = [
-    { id: 'lab', kind: 'lab', gap: d.labPicked === false, navigable: true },
-    { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
-    { id: 'patient', kind: 'patient', gap: false, navigable: true },
-  ];
+  // 2-Dec: Patient first, then Lab, then Doctor (the prescriber), then the services. The lab side (the lab making
+  // it for a practice): Practice, Patient, Dentist; no Lab step, the lab is the one making it.
+  const out: StepNode[] = d.side === 'lab'
+    ? [
+      { id: 'practice', kind: 'practice', gap: !d.practice, navigable: true },
+      { id: 'patient', kind: 'patient', gap: false, navigable: true },
+      { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
+    ]
+    : [
+      { id: 'patient', kind: 'patient', gap: false, navigable: true },
+      { id: 'lab', kind: 'lab', gap: d.labPicked === false, navigable: true },
+      { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
+    ];
   if (d.items.length === 0 || current === 'services') {
     out.push({ id: 'services', kind: 'services', gap: d.items.length === 0, navigable: true });
   }

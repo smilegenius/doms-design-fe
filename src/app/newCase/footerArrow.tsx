@@ -50,13 +50,14 @@ export function useHandArrow(active: boolean, a: ArrowAction) {
 }
 
 const STEP_NAME: Record<string, string> = {
-  patient: 'Patient', lab: 'Lab', services: 'Services', records: 'Scans Source', prescriber: 'Doctor', delivery: 'Delivery', review: 'Review and Send',
+  practice: 'Practice', patient: 'Patient', lab: 'Lab', services: 'Services', records: 'Scans Source', prescriber: 'Doctor', delivery: 'Delivery', review: 'Review and Send',
 };
 /** A step's name as the timeline says it: "Lab", "Material", or "Crown · 26 · Shade" for another service. */
 export function stepName(steps: StepNode[], id: string, draft: CaseDraft, n: Notation, ownItem?: string): string {
   const s = steps.find(x => x.id === id);
   if (!s) return STEP_NAME.review;
-  if (!s.slot) return STEP_NAME[s.kind] ?? STEP_NAME.review;
+  // The lab side calls the prescriber the Dentist, as the product's lab Create Case does.
+  if (!s.slot) return s.kind === 'prescriber' && draft.side === 'lab' ? 'Dentist' : STEP_NAME[s.kind] ?? STEP_NAME.review;
   if (s.itemId === ownItem) return s.slot.label;
   const item = draft.items.find(x => x.id === s.itemId);
   return item ? `${itemTitle(item, n)} · ${s.slot.label}` : s.slot.label;

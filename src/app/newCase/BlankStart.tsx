@@ -24,7 +24,8 @@
 import { KeyboardEvent, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, PenLine, Sparkles } from 'lucide-react';
-import { userById } from './data';
+import { practiceById, userById } from './data';
+import { PracticePicker } from './LabSide';
 import { UX_OPTIONS } from './controller';
 import { useFlowStore } from './store';
 import PatientPicker from './PatientLauncher';
@@ -33,16 +34,10 @@ import { FOCUS } from './ui';
 import { NodeState, StepTimeline, TimelineRow, lineBelow } from './StepTimeline';
 
 type Later = { id: string; label: string; value?: string };
-/**
- * 2-Dec: the case's order is Lab, Doctor, Patient, then the rest. A case starts from its patient, so Patient is
- * where this page begins; Lab and Doctor above it are settled on the case page right after.
- */
-const BEFORE: Later[] = [
-  { id: 'lab', label: 'Lab', value: 'Next, once the patient is picked' },
-  { id: 'prescriber', label: 'Doctor' },
-];
-/** Everything after Patient, not reached yet. */
+/** Everything after Patient (2-Dec: Patient first, then Lab and Doctor), not reached yet. */
 const LATER: Later[] = [
+  { id: 'lab', label: 'Lab', value: 'After the patient' },
+  { id: 'prescriber', label: 'Doctor' },
   { id: 'services', label: 'Services', value: 'What are we making?' },
   { id: 'records', label: 'Scans Source' },
   { id: 'review', label: 'Review and Send' },
@@ -65,8 +60,7 @@ type StepTarget = 'patient' | 'lab' | 'service';
 function BlankSteps({ label, canvas, onStep, understood, doctor }: {
   label: string; canvas?: boolean; onStep: (to: StepTarget) => void; understood?: AiUnderstood | null; doctor?: string;
 }) {
-  const later = canvas ? LATER_CANVAS : LATER;
-  const before = BEFORE.map(s => (s.id === 'prescriber' ? { ...s, value: doctor ? `${doctor}, unless changed` : 'Who is the doctor?' } : s));
+  const later = (canvas ? LATER_CANVAS : LATER).map(s => (s.id === 'prescriber' ? { ...s, value: doctor ? `${doctor}, unless changed` : 'Who is the doctor?' } : s));
   const u = understood;
   const stateOf = (id: string): NodeState => {
     if (!u) return 'todo';
@@ -75,8 +69,7 @@ function BlankSteps({ label, canvas, onStep, understood, doctor }: {
     if (id === 'services') return u.servicesReady ? 'done' : 'todo';
     return 'todo';
   };
-  const lines = lineBelow([...before.map(s => s.id), 'patient', ...later.map(s => s.id)].map(stateOf));
-  const nb = before.length;
+  const lines = lineBelow(['patient', ...later.map(s => s.id)].map(stateOf));
   const live = (id: string) => !!u && (id === 'lab' || id === 'services');
   // Until the description names it, a row says so (not "From your description", which reads as already taken).
   const WAITING = 'Not read yet';
@@ -88,24 +81,13 @@ function BlankSteps({ label, canvas, onStep, understood, doctor }: {
   };
   return (
     <StepTimeline label={label}>
-      {before.map((s, i) => (
-        <TimelineRow
-          key={s.id}
-          state={stateOf(s.id)}
-          label={s.label}
-          value={valueOf(s)}
-          disabled={!live(s.id)}
-          onClick={live(s.id) ? () => onStep('lab') : undefined}
-          below={lines[i]}
-        />
-      ))}
       <TimelineRow
         state={stateOf('patient')}
         label="Patient"
         value={u ? u.patient ?? WAITING : 'Choose a patient'}
         current
         onClick={() => onStep('patient')}
-        below={lines[nb]}
+        below={lines[0]}
       />
       {later.map((s, i) => (
         <TimelineRow
@@ -114,15 +96,102 @@ function BlankSteps({ label, canvas, onStep, understood, doctor }: {
           label={s.label}
           value={valueOf(s)}
           disabled={!live(s.id)}
-          onClick={live(s.id) ? () => onStep('service') : undefined}
-          below={lines[nb + 1 + i]}
+          onClick={live(s.id) ? () => onStep(s.id === 'lab' ? 'lab' : 'service') : undefined}
+          below={lines[i + 1]}
         />
       ))}
     </StepTimeline>
   );
 }
 
-export default function BlankStart() {
+/**
+ * 2-Dec · the lab side's blank page (the product's lab Create Case): Practice first, then that practice's patient;
+ * picking the patient opens the case (the lab's Guided steps). No Describe with AI here.
+ */
+function LabBlankStart({ initialPractice }: { initialPractice?: string }) {
+  const navigate = useNavigate();
+  const store = useFlowStore();
+  const user = userById(store.userId)!;
+  const [practice, setPractice] = useState<string | undefined>(initialPractice);
+  const p = practice ? practiceById(practice) : undefined;
+  const rows: { id: string; label: string; value?: string; state: NodeState; current?: boolean }[] = [
+    { id: 'practice', label: 'Practice', value: p ? p.name : 'Choose a practice', state: p ? 'done' : 'todo', current: !p },
+    { id: 'patient', label: 'Patient', value: p ? 'Choose a patient' : 'After the practice', state: 'todo', current: !!p },
+    { id: 'prescriber', label: 'Dentist', value: 'The practice’s dentist', state: 'todo' },
+    { id: 'services', label: 'Services', value: 'What are we making?', state: 'todo' },
+    { id: 'records', label: 'Scans Source', state: 'todo' },
+    { id: 'review', label: 'Review and Create', state: 'todo' },
+  ];
+  const lines = lineBelow(rows.map(r => r.state));
+  return (
+    <div className="flex flex-col min-h-[calc(100vh-56px)]">
+      <h1 className="sr-only">Create Case for a practice</h1>
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-3 lg:gap-6 px-3 sm:px-8 pt-3 sm:pt-6 pb-6 sm:pb-10 items-start max-lg:content-start">
+        <div className="lg:sticky top-4 self-start">
+          <div className="lg:mb-5 px-1">
+            <button type="button" onClick={() => navigate('/flows/new-case/cases')} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden />Back to Cases
+            </button>
+            <p className="mt-3 text-sm font-semibold text-[#030213]">New case</p>
+            <p className="mt-0.5 text-[11px] text-[#4A4A5A]">Lab · {user.name}</p>
+          </div>
+          <div className="max-lg:hidden">
+            <StepTimeline label="Case steps">
+              {rows.map((r, i) => (
+                <TimelineRow
+                  key={r.id}
+                  state={r.state}
+                  label={r.label}
+                  value={r.value}
+                  current={r.current}
+                  disabled={r.id !== 'practice' || !p}
+                  onClick={r.id === 'practice' && p ? () => setPractice(undefined) : undefined}
+                  below={lines[i]}
+                />
+              ))}
+            </StepTimeline>
+          </div>
+        </div>
+        <div className="min-w-0">
+          {!p ? (
+            <>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-3">
+                <p className="w-full text-[11px] font-bold uppercase tracking-widest text-[#5A5A6A]">Practice</p>
+                <h2 className="text-lg leading-6 font-semibold text-[#030213]">Which practice is this case for?</h2>
+                <p className="text-[13px] leading-5 text-[#4A4A5A]">The patient and the dentist are that practice’s own.</p>
+              </div>
+              <PracticePicker autoFocus onPick={setPractice} />
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-3">
+                <p className="w-full text-[11px] font-bold uppercase tracking-widest text-[#5A5A6A]">Patient · {p.name}</p>
+                <h2 className="text-lg leading-6 font-semibold text-[#030213]">Who is this case for?</h2>
+                <p className="text-[13px] leading-5 text-[#4A4A5A]">{p.name}’s patients. Search by name, date of birth or patient ID, or add a new patient. <button type="button" onClick={() => setPractice(undefined)} className={`font-semibold text-[#2F62D6] hover:underline rounded ${FOCUS}`}>Change practice</button></p>
+              </div>
+              <PatientPicker
+                key={p.id}
+                mode="new"
+                user={user}
+                practice={p.id}
+                autoFocus={false}
+                onOpenDraft={r => navigate(`/flows/new-case/case/${r.id}`, { replace: true, state: { session: `${r.id}-${Date.now()}` } })}
+                onPick={pid => navigate(`/flows/new-case/case/new?patient=${encodeURIComponent(pid)}&side=lab&practice=${encodeURIComponent(p.id)}`, { replace: true, state: { session: `new-${Date.now()}` } })}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function BlankStart({ side, practice }: { side?: 'lab'; practice?: string } = {}) {
+  if (side === 'lab') return <LabBlankStart initialPractice={practice} />;
+  return <ClinicBlankStart />;
+}
+
+function ClinicBlankStart() {
   const navigate = useNavigate();
   const store = useFlowStore();
   const user = userById(store.userId)!;

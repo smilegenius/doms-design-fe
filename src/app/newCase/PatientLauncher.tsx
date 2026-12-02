@@ -28,7 +28,7 @@
 // one open draft continues it, so a scan never gets two drafts; several open
 // a chooser right there.
 
-import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
+import { createContext, forwardRef, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CornerDownLeft, History, Plus, Radar, RefreshCw, ScanLine, Search, SearchX, UserPlus, UserRound, Users, X } from 'lucide-react';
 import { CLINIC, Funding, Patient, User } from './data';
 import { demoNow, dobFromString, fmtFull, fmtTime, maskDOB, parseDOB } from './dates';
@@ -49,7 +49,12 @@ export interface LauncherProps {
   onOpenDraft: (row: CaseRow) => void;
   /** Start a new case (or, in change mode, move this case) for a patient. */
   onPick: (patientId: string) => void;
+  /** 2-Dec · the lab side: only this practice's patients, and a new patient is added to it (left out: Elmfield). */
+  practice?: string;
 }
+/** The practice the picker is for, so the new-patient form adds the patient there. */
+const PracticeCtx = createContext<string | undefined>(undefined);
+const inPractice = (p: Patient, practice?: string) => (p.practice ?? 'elmfield') === (practice ?? 'elmfield');
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 function matches(p: Patient, q: string): boolean {
@@ -94,7 +99,11 @@ const TIP_H = 160;
 /** Hover waits this long before a card opens, so a pointer passing over the bubbles opens none. */
 const TIP_HOVER_MS = 300;
 
-export default function PatientPicker({ mode, user, onClose, onOpenDraft, onPick, autoFocus = true }: LauncherProps) {
+export default function PatientPicker(props: LauncherProps) {
+  return <PracticeCtx.Provider value={props.practice}><PatientPickerInner {...props} /></PracticeCtx.Provider>;
+}
+
+function PatientPickerInner({ mode, user, onClose, onOpenDraft, onPick, autoFocus = true, practice }: LauncherProps) {
   const store = useFlowStore();
   const { rows } = store;
   const uid = useId();
@@ -124,14 +133,17 @@ export default function PatientPicker({ mode, user, onClose, onOpenDraft, onPick
   const wide = width >= WIDE;
   const cardCols = wide && width >= 1080 ? 3 : wide || width >= 480 ? 2 : 1;
 
-  const patients = useMemo(() => allPatients(), [store.patients]); // eslint-disable-line react-hooks/exhaustive-deps
-  const recent = useMemo(() => recentPatients(), [store.patients]); // eslint-disable-line react-hooks/exhaustive-deps
+  const patients = useMemo(() => allPatients().filter(p => inPractice(p, practice)), [store.patients, practice]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recent = useMemo(() => recentPatients().filter(p => inPractice(p, practice)), [store.patients, practice]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(patients.map(p => [p.id, p] as const)), [patients]);
+  // 2-Dec: the picker is the lab's when it's given a practice. Each side sees (and opens) only its own drafts: the
+  // lab never lands in a clinic's draft for the same patient, nor the clinic in the lab's.
+  const labSide = practice !== undefined;
   const draftsOf = useMemo(() => {
     const m = new Map<string, CaseRow[]>();
-    for (const r of rows) if (r.status === 'Draft' && !r.flag && r.draft) m.set(r.patientId, [...(m.get(r.patientId) ?? []), r]);
+    for (const r of rows) if (r.status === 'Draft' && !r.flag && r.draft && (r.draft.side === 'lab') === labSide) m.set(r.patientId, [...(m.get(r.patientId) ?? []), r]);
     return m;
-  }, [rows]);
+  }, [rows, labSide]);
   // The scanners Smile Genius is linked to (known logins), plus any a scan came from.
   const scanners = useMemo(() => {
     const s = new Set<string>();
@@ -156,7 +168,7 @@ export default function PatientPicker({ mode, user, onClose, onOpenDraft, onPick
 
   const pick = (p: Patient) => {
     if (mode === 'change') { onPick(p.id); return; }
-    const drafts = openDraftsFor(p.id);
+    const drafts = openDraftsFor(p.id, labSide ? 'lab' : 'clinic');
     if (drafts.length === 1) { onOpenDraft(drafts[0]); return; }
     if (drafts.length > 1) { setExpanded(x => (x === p.id ? null : p.id)); return; }
     onPick(p.id);
@@ -1097,6 +1109,7 @@ const ManualForm = forwardRef<ManualHandle, {
     const [phoneCountry, setPhoneCountry] = useState('+44');
     const [phone, setPhone] = useState('');
     const [funding, setFunding] = useState<Funding>(CLINIC.defaultFunding);
+    const practiceForNew = useContext(PracticeCtx);
     // 2-Dec: the optional details open in a drawer, as Create Lab Work's "Add additional details" does.
     const [more, setMore] = useState(false);
     const [err, setErr] = useState<string | null>(null);
@@ -1127,6 +1140,7 @@ const ManualForm = forwardRef<ManualHandle, {
       const p = addPatient({
         first: first.trim(), last: last.trim(), dob: maskDOB(dob), sex: sex ?? 'X', funding,
         email: email.trim() || undefined, phone: phone.trim() ? `${phoneCountry} ${phone.trim()}` : undefined, lastLabel: 'New patient',
+        practice: practiceForNew && practiceForNew !== 'elmfield' ? practiceForNew : undefined,
       });
       onCreated(p);
     };

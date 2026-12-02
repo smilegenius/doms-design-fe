@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { IMPRESSION_COURIERS, SCANNER_BRANDS } from '../pages/CreateCasePage';
 import { useCase } from './CaseContext';
-import { CLINIC, DENTISTS, LABS, LabId, Patient, PriorWork, User, addDentist, labById, userById } from './data';
+import { CLINIC, DENTISTS, LABS, LabId, Patient, PriorWork, User, addDentist, dentistsAt, labById, practiceById, userById } from './data';
 import { demoNow, fmtCutoff, fmtDay, fmtFull, fmtMonth, fmtShort, fmtTime, fromISO, sameDay } from './dates';
 import {
   PRODUCTS, archWord, attestation, fastTrackEligible, fullName, guessFileRole, isPosted,
@@ -65,7 +65,7 @@ export const PatientStep = forwardRef<HTMLHeadingElement>(function PatientStep(_
     return (
       <div className="space-y-4">
         <StepHeading ref={setHeading} kicker="Patient" title="Who is this case for?" icon={UserRound}>Currently {patient.first} {patient.last}. Pick someone else, or cancel to keep them.</StepHeading>
-        <PatientPicker mode="change" user={user} onClose={closePatientPicker} onOpenDraft={() => {}} onPick={changePatient} />
+        <PatientPicker mode="change" user={user} practice={draft.practice} onClose={closePatientPicker} onOpenDraft={() => {}} onPick={changePatient} />
       </div>
     );
   }
@@ -705,6 +705,9 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
   const { draft, update, user, prescriber, prescriberSrc, notes, dismissNote, readOnly, toast } = useCase();
   const wide = useRoom() === 'wide';
   const [changing, setChanging] = useState(false);
+  // The lab side calls the prescriber the Dentist (the product's lab Create Case); the clinic side, the Doctor.
+  const lab = draft.side === 'lab';
+  const who = lab ? 'Dentist' : 'Doctor';
   const login = draft.login?.split(':');
   const unlinked = notes.find(n => n.kind === 'unlinked');
   const choose = (id: string) => { update(d => ({ ...d, prescriber: id as typeof d.prescriber, prescriberSrc: id === user.id ? 'You' : 'You picked' })); setChanging(false); };
@@ -712,11 +715,11 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
   return (
     <div className="space-y-5">
       {/* 2-Dec: "Prescriber" is called Doctor. */}
-      <StepHeading ref={ref} kicker="Doctor" title={ask ? 'Who is the doctor?' : 'Doctor'} icon={Stethoscope}>
+      <StepHeading ref={ref} kicker={who} title={ask ? `Who is the ${who.toLowerCase()}?` : who} icon={Stethoscope}>
         {ask ? 'The prescription has to be in a dentist’s name. Search for them, or add them.' : null}
       </StepHeading>
       {!ask && prescriber && (wide ? <PrescriberCard onChange={() => setChanging(true)} /> : (
-        <Settled src={prescriberSrc} action={!readOnly && <SecondaryButton onClick={() => setChanging(true)}>Change</SecondaryButton>} sub={<>{CLINIC.name}, {CLINIC.city} <SourceTag src={draft.scan ? 'From scanner' : 'Your clinic'} /></>}>
+        <Settled src={prescriberSrc} action={!readOnly && <SecondaryButton onClick={() => setChanging(true)}>Change</SecondaryButton>} sub={<>{practiceById(draft.practice).name}, {practiceById(draft.practice).city} <SourceTag src={draft.scan ? 'From scanner' : lab ? 'The practice' : 'Your clinic'} /></>}>
           {prescriber.name}{prescriber.id === user.id ? ' (you)' : ''}{prescriber.gdc ? ` · GDC ${prescriber.gdc}` : ''}
         </Settled>
       ))}
@@ -724,7 +727,7 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
         <>
           {wide
             ? <DoctorPicker value={draft.prescriber} onPick={choose} onCancel={prescriber ? () => setChanging(false) : undefined} />
-            : <ChoiceChips label="Who is the doctor?" value={draft.prescriber} onChange={choose} options={DENTISTS.map(d => ({ id: d.id, label: userTitle(d) }))} />}
+            : <ChoiceChips label="Who is the doctor?" value={draft.prescriber} onChange={choose} options={dentistsAt(draft.practice).map(d => ({ id: d.id, label: userTitle(d) }))} />}
           {draft.login && (
             <label className="flex items-center gap-2.5 text-sm text-[#1F1F2E] cursor-pointer">
               <input type="checkbox" checked={draft.rememberLogin} onChange={e => update(d => ({ ...d, rememberLogin: e.target.checked }))} className="w-4 h-4 accent-[#3F6FE8]" />
@@ -747,14 +750,15 @@ export const PrescriberStep = forwardRef<HTMLHeadingElement>(function Prescriber
   );
 });
 
-const ROLE_WORD: Record<User['role'], string> = { dentist: 'Dentist', nurse: 'Dental nurse' };
+const ROLE_WORD: Record<User['role'], string> = { dentist: 'Dentist', nurse: 'Dental nurse', lab: 'Lab' };
 
 /** The prescriber, and the line their Send signs. */
 function PrescriberCard({ onChange }: { onChange: () => void }) {
   const { draft, ctx, user, prescriber, prescriberSrc, patient, readOnly } = useCase();
   if (!prescriber) return null;
   const mode = sendMode(user, prescriber);
-  const signs = prescriber.gdc ? attestation(mode, user, prescriber, patient, recordsState(draft, ctx) === 'follow') : '';
+  // The lab enters a case for the practice's dentist: nothing is signed in their name here.
+  const signs = prescriber.gdc && user.role !== 'lab' ? attestation(mode, user, prescriber, patient, recordsState(draft, ctx) === 'follow') : '';
   return (
     <div className="rounded-2xl border border-[#E0E0E6] bg-white p-5">
       <div className="flex items-start gap-4">
@@ -765,7 +769,7 @@ function PrescriberCard({ onChange }: { onChange: () => void }) {
             <SourceTag src={prescriberSrc} />
           </div>
           <p className="mt-0.5 text-xs text-[#4A4A5A]">{ROLE_WORD[prescriber.role]}{prescriber.gdc ? ` · GDC ${prescriber.gdc}` : ''}</p>
-          <p className="mt-1 flex items-center gap-1.5 flex-wrap text-xs text-[#4A4A5A]">{CLINIC.name}, {CLINIC.city} <SourceTag src={draft.scan ? 'From scanner' : 'Your clinic'} /></p>
+          <p className="mt-1 flex items-center gap-1.5 flex-wrap text-xs text-[#4A4A5A]">{practiceById(draft.practice).name}, {practiceById(draft.practice).city} <SourceTag src={draft.scan ? 'From scanner' : user.role === 'lab' ? 'The practice' : 'Your clinic'} /></p>
         </div>
         {!readOnly && <SecondaryButton onClick={onChange}>Change</SecondaryButton>}
       </div>
@@ -788,17 +792,20 @@ function PrescriberCard({ onChange }: { onChange: () => void }) {
  * practice and Dentist locked, no draft). The invited dentist is then picked. Laid out as the Patient step's picker.
  */
 function DoctorPicker({ value, onPick, onCancel }: { value?: string; onPick: (id: string) => void; onCancel?: () => void }) {
-  const { toast } = useCase();
+  const { toast, draft } = useCase();
   const [q, setQ] = useState('');
   const [inviting, setInviting] = useState(false);
   const term = q.trim().toLowerCase();
-  const list = term ? DENTISTS.filter(d => d.name.toLowerCase().includes(term) || (d.gdc ?? '').toLowerCase().includes(term)) : DENTISTS;
+  // The case's practice's own dentists (the clinic side: Elmfield's).
+  const pool = dentistsAt(draft.practice);
+  const practice = practiceById(draft.practice);
+  const list = term ? pool.filter(d => d.name.toLowerCase().includes(term) || (d.gdc ?? '').toLowerCase().includes(term)) : pool;
   const onInvite = (data: StaffFormData) => {
     const code = (data.performerCode ?? '').trim();
     const taken = DENTISTS.find(d => (d.gdc ?? '').toLowerCase() === code.toLowerCase());
     if (taken) { toast.error(`${code} is ${taken.name}, already listed.`); return; }
-    const id = addDentist(data.performerName || data.name, code);
-    toast.success(`${userById(id)?.name ?? data.name} invited to ${CLINIC.name}.`);
+    const id = addDentist(data.performerName || data.name, code, draft.practice);
+    toast.success(`${userById(id)?.name ?? data.name} invited to ${practice.name}.`);
     setQ('');
     onPick(id);
   };
@@ -824,13 +831,13 @@ function DoctorPicker({ value, onPick, onCancel }: { value?: string; onPick: (id
         <span className="w-8 h-8 rounded-full bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><UserPlus className="w-4 h-4" strokeWidth={1.75} /></span>
         <span className="min-w-0">
           <span className="block text-sm font-semibold text-[#2F62D6]">Invite a dentist</span>
-          <span className="block text-[11px] text-[#5A5A6A]">Not listed? Invite them to {CLINIC.name}.</span>
+          <span className="block text-[11px] text-[#5A5A6A]">Not listed? Invite them to {practice.name}.</span>
         </span>
       </button>
       <AddStaffModal
         isOpen={inviting}
         onClose={() => setInviting(false)}
-        practices={[{ id: 'clinic', name: CLINIC.name, practiceCode: CLINIC.city, status: 'active', managers: [], dentists: [] }] as unknown as Practice[]}
+        practices={[{ id: 'clinic', name: practice.name, practiceCode: practice.city, status: 'active', managers: [], dentists: [] }] as unknown as Practice[]}
         defaultPracticeId="clinic"
         lockPractice
         lockStaffType
