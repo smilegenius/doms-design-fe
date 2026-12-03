@@ -42,6 +42,8 @@ export interface FormItem {
   stageDates: Record<string, string>;
   /** Clear aligners with phasing: one date per phase (Phase 1, Phase 2 …). */
   phases: string[];
+  /** Instructions for this service only; merged into the case instructions (as the web flow). */
+  note?: string;
 }
 export interface CaseForm {
   practice: PracticeId | null;
@@ -56,8 +58,14 @@ export interface CaseForm {
   caseSource: string | null;
   instructions: string;
   attachments: string[];
+  /** Scan files in their slots (Upper / Lower / Bite / Bite 2); no role = waiting for review. Older drafts have none. */
+  scanFiles?: ScanFile[];
   items: FormItem[];
 }
+export type ScanRole = 'upper' | 'lower' | 'bite' | 'bite2';
+export interface ScanFile { name: string; role?: ScanRole }
+/** Everything the lab gets: the scan files, then the photos and documents. */
+const allFiles = (f: CaseForm) => [...(f.scanFiles ?? []).map(x => x.name), ...f.attachments];
 
 const plusDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 let uidSeq = 0;
@@ -127,6 +135,11 @@ export const itemComplete = (it: FormItem) => itemMissing(it).length === 0;
 /** Display name; "Other" uses the typed service name. */
 export const itemName = (it: FormItem) =>
   (it.itemId === 'ot-other' && typeof it.details.customServiceName === 'string' && it.details.customServiceName.trim()) || serviceLabel(it.itemId);
+/** What the lab reads (web mergedInstructions): the case's note, then each service's instructions under its name. */
+export const formInstructions = (f: CaseForm): string => [
+  f.instructions.trim(),
+  ...f.items.filter(i => i.note?.trim()).map(i => `${itemName(i)}${i.teeth.length ? ` (${i.teeth.join(', ')})` : ''}: ${i.note!.trim()}`),
+].filter(Boolean).join('\n\n');
 /** Short summary like the web chip: shade · material · extras. */
 export function itemSummary(it: FormItem): string {
   const parts: string[] = [];
@@ -161,8 +174,8 @@ export function buildCase(f: CaseForm, source: LabCase['source']): LabCase {
     patientId: f.patientId!, practice: f.practice!, lab: f.lab!, clinician: f.clinician!, createdBy: ME.name,
     service: first.service, teeth: first.teeth, material: first.material, shade: first.shade, extra: first.extra,
     items: rest.length ? rest : undefined,
-    funding: f.funding ?? 'NHS', instructions: f.instructions || 'No extra instructions.', returnBy: ret, stage: 'ready',
-    attachments: f.attachments, source, caseSource: f.caseSource ?? undefined,
+    funding: f.funding ?? 'NHS', instructions: formInstructions(f) || 'No extra instructions.', returnBy: ret, stage: 'ready',
+    attachments: allFiles(f), source, caseSource: f.caseSource ?? undefined,
     events: [{ stage: 'authorised', at: nowIso(), by: clinicianName(f.clinician!) }], messages: [],
     appointment: f.apptDate ? { at: new Date(`${f.apptDate}T09:00`).toISOString(), kind: f.apptKind, room: 'Surgery 1' } : undefined,
   };
@@ -177,7 +190,7 @@ export function buildDraft(f: CaseForm, id?: string): LabCase {
     service: first ? itemName(first) : 'New case', teeth: first?.teeth ?? [], material: first?.material ?? '',
     items: f.items.slice(1).map(it => ({ service: itemName(it), teeth: it.teeth, material: it.material ?? '' })),
     funding: f.funding ?? 'NHS', instructions: f.instructions, returnBy: formSoonest(f) ? isoDay(formSoonest(f)) : '',
-    stage: 'draft', attachments: f.attachments, events: [], messages: [], source: 'manual', createdAt: new Date().toISOString(),
+    stage: 'draft', attachments: allFiles(f), events: [], messages: [], source: 'manual', createdAt: new Date().toISOString(),
     appointment: f.apptDate ? { at: new Date(`${f.apptDate}T09:00`).toISOString(), kind: f.apptKind, room: 'Surgery 1' } : undefined,
     draftForm: f,
   };
@@ -381,10 +394,8 @@ export function PatientPicker({ value, onChange, invalid, open: openProp, onOpen
           <div className="space-y-4">
             <div><Label>Full name</Label><Input autoFocus={!editId} value={np.name} onChange={set('name')} placeholder="e.g. Grace Mitchell" /></div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-go-muted px-1 pt-1">Additional details · optional</p>
-            <div className="flex gap-3">
-              <div className="flex-1"><Label optional>Patient ID</Label><Input value={np.id} onChange={set('id')} placeholder="PAT-2026-0118" disabled={!!editId} /></div>
-              <div className="flex-1"><Label optional>Date of birth</Label><Input type="date" value={np.dob} onChange={set('dob')} /></div>
-            </div>
+            {/* 3-Dec (as the web): no Patient ID here. The system gives one; it shows only on existing patients. */}
+            <div><Label optional>Date of birth</Label><Input type="date" value={np.dob} onChange={set('dob')} /></div>
             <div>
               <Label optional>Phone</Label>
               <div className="flex gap-2">

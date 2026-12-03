@@ -4,19 +4,20 @@
 // sends them back. There is no practice switcher: the lab is always Northstar,
 // and a case the lab creates is always for Northstar.
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, Bell, Building2, Filter, X, CalendarClock, Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock, FileText, FlaskConical, Home, Image as ImageIcon, Inbox, Layers, LogOut, MessageSquare, PackageCheck, Paperclip, Pause, PenLine, Plus, Search, Send, Truck, User,
+  AlertTriangle, Bell, Building2, Camera, Filter, X, CalendarClock, Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock, FileText, FlaskConical, Home, Image as ImageIcon, Inbox, Layers, LogOut, MessageSquare, PackageCheck, Paperclip, Pause, PenLine, Plus, Search, Send, Truck, User,
 } from '../icons';
 import { useGo } from '../store';
 import {
   COURIERS, CLINICIANS, LabCase, PRACTICES, PracticeId, SERVICE_CATEGORIES, allItems, caseTitle, clinicianName, dayOffset, fmtDate, fmtDateTime, initials, itemIdForLabel, patientById, practiceName, relDay, serviceLabel, shortName,
 } from '../data';
 import {
-  Avatar, Btn, Card, Chips, EmptyState, IconTile, Input, KV, Label, PickerField, Pill, Screen, SearchBox, Section, Segmented, Sheet, TeethChips, TextArea, Tone, TopBar, cx,
+  Avatar, Btn, Card, Chips, EmptyState, LiteCreateSheet, IconTile, Input, KV, Label, PickerField, Pill, Screen, SearchBox, Section, Segmented, Sheet, TeethChips, TextArea, Tone, TopBar, cx,
 } from '../ui';
 import { PatientPicker } from '../screens/ManualCase';
 import { LiteCreate } from '../lite/LiteScreens';
+import LiteManual from '../lite/LiteManual';
 import { HERO } from '../screens/Home';
 import {
   LAB_BASE, LAB_STATUS_CHOICES, NOTIFIES_CLINIC, OVERRIDE_REASONS, labLabel, missingInfo, needsOverride, LAB_FILTERS, LAB_ID, LAB_ME, LAB_NAME, LabFilter, byDue, isClosed, isLabCase, matchesLab, needsReason, shipPatch, statusOf, statusPatch, waitingAccept, waitingShip,
@@ -55,6 +56,7 @@ export function LabTabBar() {
   const path = useLocation().pathname;
   const cases = useLabCases();
   const todo = cases.filter(waitingAccept).length + cases.filter(waitingShip).length;
+  const [createOpen, setCreateOpen] = useState(false); // + = Photo or Manual, as the clinic's tab bar
   const tabs = [
     { to: `${LAB_BASE}/home`, label: 'Home', icon: Home },
     { to: `${LAB_BASE}/deliveries`, label: 'Shipping', icon: Truck, badge: todo },
@@ -69,7 +71,7 @@ export function LabTabBar() {
         {tabs.map(t => {
           if (!t) {
             return (
-              <button key="new" onClick={() => navigate(`${LAB_BASE}/new`)} aria-label="Create a case"
+              <button key="new" onClick={() => setCreateOpen(true)} aria-label="Create a case"
                 className="-mt-7 w-14 h-14 rounded-[20px] go-grad go-glow text-white flex items-center justify-center active:scale-95 transition ring-4 ring-go-bg">
                 <Plus className="w-6 h-6" strokeWidth={2.5} />
               </button>
@@ -88,6 +90,7 @@ export function LabTabBar() {
           );
         })}
       </div>
+      <LiteCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} base={LAB_BASE} title="Create a case" />
     </nav>
   );
 }
@@ -195,16 +198,21 @@ export function LabHome() {
       </div>
 
       <div className="px-4 mt-4">
-        <button onClick={() => navigate(`${LAB_BASE}/new`)}
-          className="go-rise relative w-full overflow-hidden text-left rounded-[24px] border border-go-brand/25 bg-gradient-to-br from-go-brand-soft via-go-surface to-go-violet-soft go-card-shadow p-4 flex items-center gap-3.5 active:scale-[.99] transition">
-          <span className="pointer-events-none absolute -top-16 -right-12 w-48 h-48 rounded-full bg-go-lav/30 blur-3xl" />
-          <span className="relative w-12 h-12 rounded-[16px] go-grad go-glow text-white flex items-center justify-center flex-shrink-0"><Plus className="w-6 h-6" strokeWidth={2.5} /></span>
-          <span className="relative flex-1 min-w-0">
-            <span className="block text-[17px] font-bold text-go-ink tracking-tight leading-tight">Create a case</span>
-            <span className="block text-[12.5px] text-go-ink2 mt-0.5 leading-snug">Scan the prescription. We’ll fill in the details.</span>
-          </span>
-          <ChevronRight className="relative w-5 h-5 text-go-brand flex-shrink-0" />
-        </button>
+        {/* 3-Dec: two ways in, as the clinic's Create lab work card: Photo (scan the prescription) or Manual (step by step). */}
+        <div className="go-rise relative overflow-hidden rounded-[20px] border border-go-brand/25 bg-gradient-to-br from-go-brand-soft via-go-surface to-go-violet-soft go-card-shadow p-3">
+          <span className="pointer-events-none absolute -top-16 -right-12 w-40 h-40 rounded-full bg-go-lav/30 blur-3xl" />
+          <p className="relative px-0.5 text-[14px] font-bold text-go-ink tracking-tight leading-tight">Create a case</p>
+          <div className="relative grid grid-cols-2 gap-2 mt-2.5">
+            <button onClick={() => navigate(`${LAB_BASE}/new`)} className="rounded-[14px] go-grad go-glow text-white px-2.5 py-2 text-left flex items-center gap-2.5 active:scale-[.97] transition min-w-0">
+              <span className="w-8 h-8 rounded-[10px] bg-white/20 flex items-center justify-center flex-shrink-0"><Camera className="w-[18px] h-[18px]" /></span>
+              <span className="min-w-0"><span className="block text-[13.5px] font-bold leading-tight">Photo</span><span className="block text-[10.5px] text-white/85 truncate">Scan the Rx</span></span>
+            </button>
+            <button onClick={() => navigate(`${LAB_BASE}/new/manual`)} className="rounded-[14px] bg-go-surface border border-go-line go-card-shadow px-2.5 py-2 text-left flex items-center gap-2.5 active:scale-[.97] transition min-w-0">
+              <span className="w-8 h-8 rounded-[10px] bg-go-violet-soft text-go-violet flex items-center justify-center flex-shrink-0"><PenLine className="w-[18px] h-[18px]" /></span>
+              <span className="min-w-0"><span className="block text-[13.5px] font-bold text-go-ink leading-tight">Manual</span><span className="block text-[10.5px] text-go-muted truncate">Step by step</span></span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="px-4 mt-3">
@@ -910,7 +918,17 @@ export function LabDeliveries() {
 
 /** Create a case = the clinic's prescription flow, with the lab fixed to Northstar. A saved draft reopens on the same review page. */
 export function LabNew() {
+  // A draft made with Create manually reopens there.
+  const [q] = useSearchParams();
+  const { cases } = useGo();
+  const d = q.get('draft');
+  if (d && cases.some(c => c.id === d && c.labMade && !!c.draftForm)) return <Navigate to={`${LAB_BASE}/new/manual?draft=${d}`} replace />;
   return <LiteCreate labMode />;
+}
+
+/** Create manually (3-Dec): the clinic's step-by-step flow, lab side: Practice first, no Lab step, starts accepted. */
+export function LabNewManual() {
+  return <LiteManual labMode />;
 }
 
 // ─── Me ─────────────────────────────────────────────────────────────────────

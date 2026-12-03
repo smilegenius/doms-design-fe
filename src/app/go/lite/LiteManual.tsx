@@ -5,7 +5,16 @@
 // pushed screens, a pinned header (back / step title / Save draft) with a
 // segmented step bar you can tap to jump, and one big CTA in the bottom bar.
 //
-//   Patient → Lab → Services → Scans source → Dentist → Review
+//   Patient → Order type → Lab → Doctor → Services → Scans → Review
+//
+// 3-Dec, brought over from the web flow's 2-Dec review: Doctor (was Dentist,
+// at the end) comes after Lab, with search and Invite a dentist; Order type is
+// its own step on the phone (one question per page), not part of Scans; Scans has the upload
+// slots (bulk auto-sort, Upper / Lower / Bite / Bite 2, Additional files) for
+// every source and never moves on by itself; the step counter is the case
+// score (optional items never count against it); a patient with a staged case
+// in progress gets a case-matching sheet (next stage or a separate case); the
+// new-patient sheet has no Patient ID.
 //
 // Picking a patient, lab or dentist moves on by itself. Each service is its own
 // page: a full-mouth tooth chart (or Upper / Lower / Both for whole-arch work),
@@ -20,7 +29,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Building2, CalendarClock, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, FileText, FlaskConical, Mail,
+  Building2, CalendarClock, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, FlaskConical, ImageUp, Mail,
   Lock, MessageSquare, Mic, Monitor, Paperclip, PlusCircle, Star, Trash, Truck, User, UserPlus, X,
 } from '../icons';
 import { ME, useGo } from '../store';
@@ -30,25 +39,73 @@ import {
 } from '../data';
 import {
   CaseForm, ChoiceWithOther, DetailInput, FormItem, LabPicker, PatientPicker, buildCase, buildDraft, emptyForm, itemDateSummary, itemMissing,
-  itemName, itemStaged, itemSummary, newItem, normForm,
+  ScanFile, ScanRole, itemName, itemStaged, itemSummary, newItem, normForm,
 } from '../screens/ManualCase';
 import { Avatar, Btn, Input, Screen, SearchBox, Segmented, Sheet, TeethChips, TextArea, cx } from '../ui';
 import { Created, LITE } from './LiteScreens';
+import { LAB_BASE, LAB_ID, LAB_ME, LAB_NAME } from '../lab/labData';
 import { PRODUCT_ICON } from '../../newCase/ServiceSteps';
 import type { ProductId } from '../../newCase/data';
 import { ToothDefs, ToothSvg, slotOf } from '../../newCase/ToothShapes';
+import { guessFileRole } from '../../newCase/rules';
 
 // ─── Steps ──────────────────────────────────────────────────────────────────
 
-type StepId = 'patient' | 'lab' | 'services' | 'source' | 'dentist' | 'review';
+type StepId = 'practice' | 'patient' | 'order' | 'lab' | 'dentist' | 'services' | 'source' | 'review';
 const STEPS: { id: StepId; name: string; title: string; sub: string }[] = [
   { id: 'patient', name: 'Patient', title: 'Who is it for?', sub: 'Search your patients or add a new one.' },
+  { id: 'order', name: 'Order type', title: 'NHS or private?', sub: 'How the work is paid for. You can change it on Review.' },
   { id: 'lab', name: 'Lab', title: 'Which lab?', sub: 'Services and dates come from the lab you pick.' },
+  { id: 'dentist', name: 'Doctor', title: 'Which doctor?', sub: 'Search your dentists, or invite one who isn’t on Smile Genius yet.' },
   { id: 'services', name: 'Services', title: 'What are we making?', sub: 'Add one or more services. Each has its own delivery date.' },
-  { id: 'source', name: 'Scans source', title: 'How will the lab get the scans?', sub: 'Optional. Pick how the impressions or scans reach the lab.' },
-  { id: 'dentist', name: 'Dentist', title: 'Who is prescribing?', sub: 'The case is created on behalf of this dentist.' },
+  { id: 'source', name: 'Scans', title: 'How will the lab get the scans?', sub: 'Optional. Pick the source and add the scan files if you have them.' },
   { id: 'review', name: 'Review', title: 'Check and send', sub: 'Tap anything to change it.' },
 ];
+/**
+ * Lab side (3-Dec, as the web flow's lab side): the lab is always this lab, so there is no Lab step. The practice comes
+ * first (the case is created for it), then that practice's patient and dentist. The case starts out accepted.
+ */
+const LAB_STEPS: typeof STEPS = [
+  { id: 'practice', name: 'Practice', title: 'Which practice?', sub: 'The case is created for this practice.' },
+  { id: 'patient', name: 'Patient', title: 'Who is it for?', sub: 'Search the practice’s patients or add a new one.' },
+  { id: 'order', name: 'Order type', title: 'NHS or private?', sub: 'How the work is paid for. You can change it on Review.' },
+  { id: 'dentist', name: 'Dentist', title: 'Which dentist?', sub: 'The practice’s prescribing dentist, or invite one.' },
+  { id: 'services', name: 'Services', title: 'What are we making?', sub: 'Add one or more services. Each has its own delivery date.' },
+  { id: 'source', name: 'Scans', title: 'How are the scans coming?', sub: 'Optional. Pick the source and add the scan files if you have them.' },
+  { id: 'review', name: 'Review', title: 'Check and create', sub: 'Tap anything to change it.' },
+];
+
+// ─── Scan files (the web's Scan Source upload box, 2-Dec) ───────────────────
+const SCAN_SLOTS: { role: ScanRole; label: string }[] = [
+  { role: 'upper', label: 'Upper Arch' }, { role: 'lower', label: 'Lower Arch' }, { role: 'bite', label: 'Bite Scan' }, { role: 'bite2', label: 'Bite Scan 2' },
+];
+const SCAN_ACCEPT = '.stl,.ply,.obj,.dcm';
+const SOURCE_SUB: Record<string, string> = { 'Impressions (By Post)': 'Print a label after creating the case', 'Via Scanner': 'The scan arrives from your scanner' };
+/** Bulk: each file to the slot its name says (a second bite to Bite Scan 2); a taken slot or an unreadable name waits for review. */
+function sortScans(cur: ScanFile[], names: string[]): ScanFile[] {
+  const next = [...cur];
+  const taken = new Set(next.map(x => x.role).filter(Boolean));
+  for (const name of names) {
+    const g = guessFileRole(name);
+    let role: ScanRole | undefined = g === 'upper' || g === 'lower' || g === 'bite' ? g : undefined;
+    if (role === 'bite' && taken.has('bite')) role = 'bite2';
+    if (role && taken.has(role)) role = undefined;
+    if (role) taken.add(role);
+    next.push({ name, role });
+  }
+  return next;
+}
+
+// ─── Case score (the web's Case score pill, 2-Dec) ──────────────────────────
+// What's needed (patient, lab, doctor, a service, each service filled in) plus material and shade. The scans source,
+// scan files, instructions and photos are optional: they never count against the score.
+function caseScore(f: CaseForm): number {
+  const svc = f.items.length > 0;
+  const filled = svc && f.items.every(it => itemMissing(it).filter(m => m !== 'material' && m !== 'shade').length === 0);
+  const matShade = svc && f.items.every(it => !itemMissing(it).some(m => m === 'material' || m === 'shade'));
+  return (f.patientId ? 20 : 0) + (f.lab ? 15 : 0) + (f.clinician ? 15 : 0) + (svc ? 20 : 0) + (filled ? 20 : 0) + (matShade ? 10 : 0);
+}
+const scoreTone = (n: number) => (n >= 90 ? 'bg-go-ok-soft text-go-ok' : n >= 60 ? 'bg-go-warn-soft text-go-warn' : 'bg-go-bad-soft text-go-bad');
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return localDay(d); };
@@ -581,6 +638,10 @@ function ServicePage({ it, set, match }: { it: FormItem; set: (p: Partial<FormIt
             <DateField value={it.returnBy} optional label="Delivery date" onChange={returnBy => { set({ returnBy }); }} />
           </Fold>
         )}
+        {/* 3-Dec (as the web): instructions for this service only; Review shows every service's together with the case's. */}
+        <Fold label="Instructions" optional summary={it.note?.trim() ? (it.note.trim().length > 22 ? `${it.note.trim().slice(0, 22)}…` : it.note.trim()) : ''} {...fold('notes')}>
+          <TextArea rows={3} value={it.note ?? ''} onChange={e => set({ note: e.target.value })} placeholder={`Anything the lab should know about this ${itemName(it).toLowerCase()}?`} />
+        </Fold>
       </div>
     </div>
   );
@@ -604,6 +665,26 @@ function dentureMatch(cases: LabCase[], f: CaseForm): DentureMatch | null {
 }
 const lockedLine = (l: StageLine) => (l.state === 'done-earlier' ? 'Done elsewhere' : l.state === 'received' ? 'Received' : l.date ? `Ordered · ${shortDay(l.date.slice(0, 10))}` : 'Ordered');
 
+/**
+ * Case matching (web 2-Dec): right after picking a patient, their denture cases that still have stages to order.
+ * Shown as a sheet with the earlier stages; "Add the next stage" fills the case in from it, or start a separate case.
+ */
+interface Earlier { c: LabCase; itemId: string; service: string; teeth: string[]; stages: StageLine[] }
+const itemIdOf = (label: string) => SERVICE_CATEGORIES.flatMap(c => c.items).find(s => serviceLabel(s.id).toLowerCase() === label.toLowerCase())?.id;
+function earlierStaged(cases: LabCase[], patientId: string): Earlier[] {
+  const out: Earlier[] = [];
+  for (const c of cases) {
+    if (c.patientId !== patientId || c.stage === 'draft') continue;
+    for (const x of allItems(c)) {
+      const itemId = itemIdOf(x.service);
+      if (!itemId || getCategoryForItem(itemId) !== 'denture' || !x.stages?.length) continue;
+      if (STAGE_NAMES.every(n => x.stages!.some(l => l.name === n))) continue; // nothing left to order
+      out.push({ c, itemId, service: x.service, teeth: x.teeth, stages: x.stages });
+    }
+  }
+  return out;
+}
+
 /** Jump-to-screen demos (?demo=…): a denture case already filled in, opened on its service page or Review. */
 type Demo = 'denture' | 'denture-match' | 'partial-match' | 'denture-match-review';
 const DEMO_OF: Record<Demo, { patientId: string; practice: NonNullable<CaseForm['practice']>; clinician: string; lab: string; itemId: string; teeth: string[]; stageDates?: Record<string, number>; review?: boolean }> = {
@@ -625,23 +706,27 @@ const demoForm = (d: Demo, base: CaseForm): CaseForm => {
 
 // ─── The flow ───────────────────────────────────────────────────────────────
 
-export default function LiteManual() {
+/** labMode: the lab app's Create manually (lab fixed to this lab, practice first, case starts accepted). */
+export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
   const { cases, addCase, updateCase, toast, soloPractice } = useGo();
   const draftId = params.get('draft');
-  const draftCase = useMemo(() => (draftId ? cases.find(c => c.id === draftId && !!c.draftForm) : undefined), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = labMode ? LAB_STEPS : STEPS;
+  const draftCase = useMemo(() => (draftId ? cases.find(c => c.id === draftId && !!c.draftForm && !!c.labMade === !!labMode) : undefined), []); // eslint-disable-line react-hooks/exhaustive-deps
   const demo = (Object.keys(DEMO_OF) as Demo[]).find(d => d === params.get('demo'));
   const [f, setF] = useState<CaseForm>(() => (draftCase ? normForm({ ...emptyForm(), ...(draftCase.draftForm as CaseForm) })
+    : labMode ? { ...emptyForm(), practice: null, clinician: null, lab: LAB_ID }
     : demo ? demoForm(demo, emptyForm()) : { ...emptyForm(), practice: soloPractice ?? 'cds' }));
   const set = (p: Partial<CaseForm>) => setF(x => ({ ...x, ...p }));
   // A draft reopens on its first gap (or Review once it has everything).
   const [step, setStep] = useState<StepId>(() => {
-    if (demo) return DEMO_OF[demo].review ? 'review' : 'services';
-    if (!draftCase) return 'patient';
+    if (demo && !labMode) return DEMO_OF[demo].review ? 'review' : 'services';
+    if (!draftCase) return labMode ? 'practice' : 'patient';
     const d = draftCase.draftForm as CaseForm;
-    return !d.patientId ? 'patient' : !d.lab ? 'lab' : !d.items?.length ? 'services' : 'review';
+    if (labMode && !d.practice) return 'practice';
+    return !d.patientId ? 'patient' : !d.lab ? 'lab' : !d.clinician ? 'dentist' : !d.items?.length ? 'services' : 'review';
   });
   const [dir, setDir] = useState<1 | -1>(1);
   const [editing, setEditing] = useState<string | null>(() => (demo && !DEMO_OF[demo].review ? f.items[0]?.uid ?? null : null)); // a service's own page
@@ -650,7 +735,15 @@ export default function LiteManual() {
   const [patientSheet, setPatientSheet] = useState(false);
   const [labSheet, setLabSheet] = useState(false);
   // Who is prescribing: two quick picks in bottom sheets — the practice, then (on its own) the dentist.
-  const [whoSheet, setWhoSheet] = useState<'practice' | 'dentist' | null>(null);
+  const [whoSheet, setWhoSheet] = useState<'practice' | 'dentist' | 'invite' | null>(null);
+  const [inv, setInv] = useState({ name: '', gdc: '', email: '', phone: '' });
+  // Case matching: the patient just picked has a denture case with stages in progress.
+  const [earlier, setEarlier] = useState<Earlier[] | null>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
+  const slotRef = useRef<HTMLInputElement>(null);
+  const [slotFor, setSlotFor] = useState<ScanRole | null>(null);
+  const [srcSheet, setSrcSheet] = useState(false);
+  const [scanSheet, setScanSheet] = useState(false);
   const [tried, setTried] = useState(false);
   const [created, setCreated] = useState<{ c: LabCase; added?: string[] } | null>(null);
   // Changing something from Review (or the Steps sheet once everything needed is in) comes back to Review.
@@ -662,38 +755,36 @@ export default function LiteManual() {
   const advanceTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
-  const idx = STEPS.findIndex(s => s.id === step);
-  const cur = STEPS[idx];
+  const idx = steps.findIndex(s => s.id === step);
+  const cur = steps[idx];
   const editItem = editing ? f.items.find(i => i.uid === editing) : undefined;
   const okOf: Record<StepId, boolean> = {
-    patient: !!f.patientId, lab: !!f.lab, services: f.items.length > 0, source: true, dentist: !!f.clinician, review: true,
+    practice: !!f.practice, patient: !!f.patientId, order: true, lab: !!f.lab, services: f.items.length > 0, source: true, dentist: !!f.clinician, review: true,
   };
   const valueOf: Record<StepId, string | null> = {
+    practice: f.practice ? practiceName(f.practice) : null,
     patient: f.patientId ? patientById(f.patientId).name : null,
+    order: f.funding ?? 'NHS',
     lab: f.lab ? labName(f.lab) : null,
     services: f.items.length ? f.items.map(itemName).join(', ') : null,
-    source: [f.caseSource, f.funding].filter(Boolean).join(' · ') || null,
+    source: [f.caseSource, f.scanFiles?.length ? `${f.scanFiles.length} scan file${f.scanFiles.length > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') || null,
     dentist: f.clinician ? clinicianName(f.clinician) : null,
     review: null,
   };
-  const missing = STEPS.filter(s => !okOf[s.id]);
-  const match = dentureMatch(cases, f);
+  const missing = steps.filter(s => !okOf[s.id]);
+  // The lab's own cases never fold into a clinic's staged case (as the lab's photo flow).
+  const match = labMode ? null : dentureMatch(cases, f);
 
   const go = (to: StepId, from?: StepId) => {
     window.clearTimeout(advanceTimer.current);
     setReturnTo(from === 'review' && to !== 'review' ? 'review' : null);
-    const ti = STEPS.findIndex(s => s.id === to);
+    const ti = steps.findIndex(s => s.id === to);
     setDir(ti >= idx ? 1 : -1);
     setStep(to); setEditing(null); setAdding(false); setTried(false); setQ(''); setStepsOpen(false); setWhoSheet(null);
-    // Arriving on the dentist step opens the first picker once the page has slid in; from Review it waits for a tap.
-    if (to === 'dentist' && from !== 'review') {
-      window.clearTimeout(advanceTimer.current);
-      advanceTimer.current = window.setTimeout(() => setWhoSheet(soloPractice ? 'dentist' : 'practice'), 340);
-    }
   };
   const next = () => {
     if (!okOf[step]) { setTried(true); return; }
-    go(returnTo ?? STEPS[Math.min(idx + 1, STEPS.length - 1)].id);
+    go(returnTo ?? steps[Math.min(idx + 1, steps.length - 1)].id);
   };
   const closeService = () => { setDir(-1); setEditing(null); if (returnTo === 'review') go('review'); };
   const back = () => {
@@ -702,15 +793,42 @@ export default function LiteManual() {
     if (returnTo === 'review') { go('review'); return; }
     if (adding && f.items.length) { setAdding(false); return; }
     if (idx === 0) { navigate(-1); return; }
-    go(STEPS[idx - 1].id);
+    go(steps[idx - 1].id);
   };
   // Picking a patient, lab or dentist is the answer: the next page slides in on its own.
   const pickAndGo = (patch: Partial<CaseForm>) => {
     set(patch);
     window.clearTimeout(advanceTimer.current);
-    const target = returnTo ?? STEPS[Math.min(STEPS.findIndex(s => s.id === step) + 1, STEPS.length - 1)].id;
+    const target = returnTo ?? steps[Math.min(steps.findIndex(s => s.id === step) + 1, steps.length - 1)].id;
     advanceTimer.current = window.setTimeout(() => go(target), 260);
   };
+  // A patient with a denture case still in stages: the case-matching sheet asks first (not from Review).
+  const pickPatient = (id: string) => {
+    const e = returnTo || labMode ? [] : earlierStaged(cases, id);
+    if (e.length) { window.clearTimeout(advanceTimer.current); set({ patientId: id }); setEarlier(e); return; }
+    pickAndGo({ patientId: id });
+  };
+  /** Next stage of a matched case: its lab, practice, doctor and service come with it; the service page opens on Stages. */
+  const continueStage = (e: Earlier) => {
+    const it = newItem(e.itemId, { teeth: e.teeth });
+    setF(x => ({ ...x, lab: e.c.lab, practice: e.c.practice, clinician: e.c.clinician, items: [it] }));
+    setEarlier(null);
+    go('services'); setEditing(it.uid);
+  };
+  const separateCase = () => { setEarlier(null); go('order'); };
+  // Invite a dentist (the product's Invite a dentist: name, performer code, email, phone; practice fixed), then pick them.
+  const invOk = !!(inv.name.trim() && inv.gdc.trim() && /\S+@\S+\.\S+/.test(inv.email));
+  const sendInvite = () => {
+    if (!invOk) return;
+    const id = `inv-${Date.now().toString(36)}`;
+    CLINICIANS.push({ id, name: inv.name.trim(), gdc: inv.gdc.trim() });
+    toast(`Invite sent to ${inv.email.trim()}`);
+    setInv({ name: '', gdc: '', email: '', phone: '' });
+    setWhoSheet(null); setQ('');
+    pickAndGo({ clinician: id });
+  };
+  const score = caseScore(f);
+  const setScans = (fn: (cur: ScanFile[]) => ScanFile[]) => setF(x => ({ ...x, scanFiles: fn(x.scanFiles ?? []) }));
 
   const addService = (itemId: string) => {
     const it = newItem(itemId, { returnBy: plusDays(14) });
@@ -744,20 +862,26 @@ export default function LiteManual() {
       return;
     }
     const built = buildCase(f, 'manual');
-    const c: LabCase = draftCase ? { ...built, id: draftCase.id.replace('SG-D', 'SG-2') } : { ...built, id: freeId(() => `SG-${28510 + Math.floor(Math.random() * 400)}`) };
+    // Lab side: the lab made it, so it starts out accepted at the lab (as the lab's photo flow).
+    const own: Partial<LabCase> = labMode ? {
+      createdBy: LAB_ME.name, labMade: true, labSeen: true, stage: 'at-lab', labStatus: 'Accepted',
+      events: [{ stage: 'note', at: new Date().toISOString(), by: LAB_ME.name, text: 'Case created by the lab' }],
+    } : {};
+    const c: LabCase = draftCase ? { ...built, ...own, id: draftCase.id.replace('SG-D', 'SG-2') } : { ...built, ...own, id: freeId(() => `SG-${28510 + Math.floor(Math.random() * 400)}`) };
     if (draftCase) updateCase(draftCase.id, { ...c, draftForm: undefined }); else addCase(c);
-    toast('Case created. Ready to dispatch');
+    toast(labMode ? `Case created for ${LAB_NAME}` : 'Case created. Ready to dispatch');
     setCreated({ c });
   };
   const saveDraft = () => {
     if (!f.patientId) { toast('Please add a patient before saving a draft', 'info'); go('patient'); return; }
-    const d = buildDraft(f, draftCase?.id ?? freeId(() => `SG-D${1100 + Math.floor(Math.random() * 800)}`));
+    const d0 = buildDraft(f, draftCase?.id ?? freeId(() => `SG-D${1100 + Math.floor(Math.random() * 800)}`));
+    const d = labMode ? { ...d0, createdBy: LAB_ME.name, labMade: true, labSeen: true } : d0;
     if (draftCase) updateCase(draftCase.id, d); else addCase(d);
-    toast('Draft saved. Find it under Draft in Lab work');
-    navigate(`${LITE}/work?f=draft`, { replace: true });
+    toast(labMode ? 'Draft saved. Find it under Draft in Cases' : 'Draft saved. Find it under Draft in Lab work');
+    navigate(labMode ? `${LAB_BASE}/cases?f=draft` : `${LITE}/work?f=draft`, { replace: true });
   };
 
-  if (created) return <Created c={created.c} added={created.added} onAnother={() => navigate(`${LITE}/new/manual`, { replace: true, state: { again: location.key } })} />;
+  if (created) return <Created c={created.c} added={created.added} labMode={labMode} onAnother={() => navigate(`${labMode ? LAB_BASE : LITE}/new/manual`, { replace: true, state: { again: location.key } })} />;
 
   // ── Header: back / title / Save draft, then the step bar (tap = all steps).
   const title = editItem ? itemName(editItem) : adding ? 'Add a service' : cur.name;
@@ -771,16 +895,18 @@ export default function LiteManual() {
         <span className="flex-1 min-w-0 text-center text-[15px] font-semibold text-go-ink truncate">{title}</span>
         <button type="button" onClick={saveDraft} className="h-10 px-2 text-[13.5px] font-semibold text-go-brand rounded-full active:bg-go-raised">Save draft</button>
       </div>
-      <button type="button" onClick={() => setStepsOpen(true)} aria-label={`Step ${idx + 1} of ${STEPS.length}, ${cur.name}. Show all steps`}
+      <button type="button" onClick={() => setStepsOpen(true)} aria-label={`Step ${idx + 1} of ${steps.length}, ${cur.name}. Case score ${score}%. Show all steps`}
         className="w-full flex items-center gap-2.5 px-4 pb-3">
         <span className="flex-1 flex items-center gap-1" aria-hidden>
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <span key={s.id} className={cx('h-1.5 rounded-full transition-all duration-300',
               i === idx ? 'flex-[2.4] go-grad' : 'flex-1', i !== idx && (okOf[s.id] && (i < idx || valueOf[s.id]) ? 'bg-go-ok/70' : i < idx ? 'bg-go-warn/60' : 'bg-go-line'))} />
           ))}
         </span>
-        <span className="text-[11.5px] font-bold tabular-nums text-go-muted" aria-hidden>{idx + 1}/{STEPS.length}</span>
-        <ChevronDown className="w-4 h-4 text-go-faint" />
+        {/* The web's Case score pill in place of "1/6": the arrow points up, the sheet rises from the bottom. */}
+        <span className={cx('h-6 pl-2 pr-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] font-bold tabular-nums', scoreTone(score))} aria-hidden>
+          {score}%<ChevronUp className="w-3.5 h-3.5" />
+        </span>
       </button>
     </div>
   );
@@ -793,12 +919,12 @@ export default function LiteManual() {
   } else if (step === 'review') {
     // The earlier stages are already on a case: adding to it is the main action, a separate case the alternative
     footer = match
-      ? <div className="flex gap-2"><Btn variant="secondary" className="!px-4 whitespace-nowrap" onClick={() => send(true)}>Create new</Btn><Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => send()}>Add to {match.c.id}</Btn></div>
-      : <Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => send()}>Ready for Dispatch</Btn>;
+      ? <div className="flex flex-col gap-2">{/* Stacked so neither label wraps: the main action on top. */}<Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => send()}>Add to {match.c.id}</Btn><Btn block variant="secondary" onClick={() => send(true)}>Start a separate case</Btn></div>
+      : <Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => send()}>{labMode ? 'Create case' : 'Ready for Dispatch'}</Btn>;
   } else if (step === 'services' && (adding || !f.items.length)) {
     footer = undefined;
   } else {
-    footer = <Btn block onClick={next} className={cx(!okOf[step] && 'opacity-60')}>{step === 'dentist' || returnTo === 'review' ? 'Review' : 'Continue'}<ChevronRight className="w-5 h-5" /></Btn>;
+    footer = <Btn block onClick={next} className={cx(!okOf[step] && 'opacity-60')}>{step === 'source' || returnTo === 'review' ? 'Review' : 'Continue'}<ChevronRight className="w-5 h-5" /></Btn>;
   }
 
   const pageKey = editing ? `svc-${editing}` : adding ? 'adding' : step;
@@ -881,14 +1007,73 @@ export default function LiteManual() {
           <Row lead={<Lead tone="ok"><UserPlus className="w-5 h-5" /></Lead>} title={ql ? `Add “${q.trim()}” as a new patient` : 'New patient'} sub="Add their details in a few seconds" chevron
             onClick={() => setPatientSheet(true)} />
         </Group>
-        {sel && !ql && <Group title="Chosen"><Row lead={<Avatar name={sel.name} size={40} />} title={sel.name} sub={`${sel.id} · ${sel.dob}`} selected onClick={() => go('lab')} /></Group>}
+        {sel && !ql && <Group title="Chosen"><Row lead={<Avatar name={sel.name} size={40} />} title={sel.name} sub={`${sel.id} · ${sel.dob}`} selected onClick={() => go('order')} /></Group>}
         <Group title={ql ? `${patients.length} found` : 'Recent patients'}>
           {patients.slice(0, ql ? 30 : 8).map(p => (
-            <Row key={p.id} lead={<Avatar name={p.name} size={40} />} title={p.name} sub={`${p.id} · Born ${p.dob}`} selected={f.patientId === p.id} onClick={() => pickAndGo({ patientId: p.id })} />
+            <Row key={p.id} lead={<Avatar name={p.name} size={40} />} title={p.name} sub={`${p.id} · Born ${p.dob}`} selected={f.patientId === p.id} onClick={() => pickPatient(p.id)} />
           ))}
           {!patients.length && <p className="px-4 py-5 text-[13.5px] text-go-muted text-center">No patient matches “{q.trim()}”.</p>}
         </Group>
         <PatientPicker bare createWith={q.trim()} value={f.patientId} open={patientSheet} onOpenChange={setPatientSheet} onChange={id => { force(n => n + 1); pickAndGo({ patientId: id }); }} />
+        <Sheet open={!!earlier} onClose={() => setEarlier(null)} title="Matching case found"
+          sub={sel ? `${sel.name} already has a case with earlier stages. Add the next stage to it, or start a separate case.` : undefined}
+          footer={<Btn block variant="secondary" onClick={separateCase}>Start a separate case</Btn>}>
+          <div className="px-4 pb-2 space-y-3">
+            {(earlier ?? []).map(e => (
+              <div key={`${e.c.id}-${e.service}`} className="rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden">
+                <div className="px-4 pt-3.5 pb-2">
+                  <p className="text-[15px] font-bold text-go-ink">{e.c.id} · {e.service}</p>
+                  <p className="text-[12.5px] text-go-muted mt-0.5">{[e.teeth.join(', '), labName(e.c.lab), clinicianName(e.c.clinician)].filter(Boolean).join(' · ')}</p>
+                </div>
+                <ul className="divide-y divide-go-line/70 border-t border-go-line/70">
+                  {e.stages.map(l => (
+                    <li key={l.name} className="flex items-center gap-3 px-4 h-11">
+                      <Lock className="w-4 h-4 text-go-faint flex-shrink-0" />
+                      <span className="flex-1 min-w-0 text-[14px] font-medium text-go-ink truncate">{l.name}</span>
+                      <span className="text-[12px] text-go-muted">{lockedLine(l)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="p-3 border-t border-go-line/70">
+                  <Btn block icon={<PlusCircle className="w-5 h-5" />} onClick={() => continueStage(e)}>Add the next stage</Btn>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Sheet>
+      </div>
+    );
+  } else if (step === 'practice') {
+    const needleP = q.trim().toLowerCase();
+    const pracsP = PRACTICES.filter(x => !needleP || `${x.name} ${x.area}`.toLowerCase().includes(needleP));
+    page = (
+      <div>
+        {heading}
+        <div className="mt-4"><SearchBox value={q} onChange={setQ} placeholder="Practice name or area" /></div>
+        <Group title={needleP ? `${pracsP.length} found` : 'Practices you work with'}>
+          {pracsP.map(x => (
+            <Row key={x.id} lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={x.name} sub={x.area} selected={f.practice === x.id}
+              onClick={() => pickAndGo(f.practice === x.id ? { practice: x.id } : { practice: x.id, clinician: null })} />
+          ))}
+          {!pracsP.length && <p className="px-4 py-5 text-[13.5px] text-go-muted text-center">No practice matches “{q.trim()}”.</p>}
+        </Group>
+      </div>
+    );
+  } else if (step === 'order') {
+    // 3-Dec: on the phone Order type is its own step (one question per page). Tapping one moves on.
+    const ORDER_OPTS: { v: 'NHS' | 'Private'; sub: string }[] = [
+      { v: 'NHS', sub: 'Paid under the NHS banding' },
+      { v: 'Private', sub: 'Paid privately by the patient' },
+    ];
+    page = (
+      <div>
+        {heading}
+        <Group>
+          {ORDER_OPTS.map(o => (
+            <Row key={o.v} lead={<Lead tone="brand"><FileText className="w-5 h-5" /></Lead>} title={o.v} sub={o.sub}
+              selected={(f.funding ?? 'NHS') === o.v} onClick={() => pickAndGo({ funding: o.v })} />
+          ))}
+        </Group>
       </div>
     );
   } else if (step === 'lab') {
@@ -942,105 +1127,95 @@ export default function LiteManual() {
     page = (
       <div>
         {heading}
-        {/* Order type first — a quick two-way pick — then the longer list of scan sources. */}
-        <section className="mb-5">
-          <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Order type</h3>
-          <Segmented options={[{ value: 'NHS', label: 'NHS' }, { value: 'Private', label: 'Private' }]} value={f.funding ?? 'NHS'} onChange={v => set({ funding: v as 'NHS' | 'Private' })} />
-        </section>
+        {/* 3-Dec: minimal on the phone. Source and scan files are one row each (dropdown-like); each opens a bottom sheet. */}
         <Group title="Scans source">
-          {CASE_SOURCES.map(s => (
-            <Row key={s} lead={<Lead tone="teal">{SOURCE_ICON[s] ?? SOURCE_ICON.Other}</Lead>} title={s}
-              sub={s === 'Impressions (By Post)' ? 'Print a label after creating the case' : s === 'Via Scanner' ? 'The scan arrives from your scanner' : undefined}
-              selected={f.caseSource === s} onClick={() => set({ caseSource: f.caseSource === s ? null : s })} />
-          ))}
+          <Row lead={<Lead tone="teal">{SOURCE_ICON[f.caseSource ?? 'Other'] ?? SOURCE_ICON.Other}</Lead>} title={f.caseSource ?? 'Choose how the scans come'}
+            sub={f.caseSource ? SOURCE_SUB[f.caseSource] ?? 'Scans source' : 'Optional'} right={<ChevronDown className="w-5 h-5 text-go-faint" />} onClick={() => setSrcSheet(true)} />
         </Group>
-      </div>
-    );
-  } else if (step === 'dentist') {
-    const doc = f.clinician ? CLINICIANS.find(c => c.id === f.clinician) : undefined;
-    const prac = f.practice ? PRACTICES.find(p => p.id === f.practice) : undefined;
-    // One search box per sheet; switching sheet starts it empty.
-    const open = (w: 'practice' | 'dentist' | null) => { setQ(''); setWhoSheet(w); };
-    const needle = q.trim().toLowerCase();
-    const pracs = PRACTICES.filter(p => !needle || `${p.name} ${p.area}`.toLowerCase().includes(needle));
-    const docs = CLINICIANS.filter(c => !needle || `${c.name} ${c.gdc}`.toLowerCase().includes(needle));
-    const none = (what: string) => <p className="px-2 py-6 text-center text-[13.5px] text-go-muted">No {what} matches “{q.trim()}”.</p>;
-    page = (
-      <div>
-        {heading}
-        <Group title={soloPractice ? 'Dentist' : 'Practice and dentist'}>
-          {!soloPractice && (
-            <Row lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={prac?.name ?? 'Choose the practice'}
-              sub={prac ? prac.area : 'Practice'} chevron onClick={() => open('practice')} />
-          )}
-          <Row lead={doc ? <Avatar name={doc.name} size={40} /> : <Lead tone="warn"><User className="w-5 h-5" /></Lead>}
-            title={doc?.name ?? 'Choose the dentist'} sub={doc ? `GDC ${doc.gdc}` : 'Required'} warn={!doc && tried} chevron onClick={() => open('dentist')} />
+        <Group title="Scan files">
+          {(() => {
+            const all = f.scanFiles ?? [];
+            const inSlots = all.filter(x => x.role).length;
+            const review = all.length - inSlots;
+            return <Row lead={<Lead tone={all.length ? 'ok' : 'teal'}>{all.length ? <Check className="w-5 h-5" /> : <ImageUp className="w-5 h-5" />}</Lead>}
+              title={all.length ? `${all.length} scan file${all.length > 1 ? 's' : ''}` : 'Upload scans'}
+              sub={all.length ? [`${inSlots} of ${SCAN_SLOTS.length} slots`, review ? `${review} to sort` : ''].filter(Boolean).join(' · ') : 'Optional · Upper, Lower, Bite'}
+              warn={review > 0} right={<ChevronDown className="w-5 h-5 text-go-faint" />} onClick={() => setScanSheet(true)} />;
+          })()}
         </Group>
+        <input ref={scanRef} type="file" accept={SCAN_ACCEPT} multiple className="hidden"
+          onChange={e => { const names = Array.from(e.target.files ?? []).map(x => x.name); if (names.length) setScans(cur => sortScans(cur, names)); e.target.value = ''; }} />
+        <input ref={slotRef} type="file" accept={SCAN_ACCEPT} className="hidden"
+          onChange={e => { const name = e.target.files?.[0]?.name; const role = slotFor; if (name && role) setScans(cur => [...cur.filter(x => x.role !== role), { name, role }]); e.target.value = ''; setSlotFor(null); }} />
 
-        <Sheet open={whoSheet === 'practice'} onClose={() => open(null)} title="Which practice?" sub="Step 1 of 2 · then the dentist">
+        <Sheet open={srcSheet} onClose={() => setSrcSheet(false)} title="Scans source" sub="How the impressions or scans reach the lab.">
           <div className="px-4 pb-6">
-            <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder="Practice name or area" /></div>
-            {!pracs.length ? none('practice') : (
             <div className="rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70">
-              {pracs.map(p => (
-                <Row key={p.id} lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={p.name} sub={p.area} selected={f.practice === p.id}
-                  onClick={() => { set({ practice: p.id }); open(null); window.setTimeout(() => setWhoSheet('dentist'), 280); }} />
+              {CASE_SOURCES.map(s => (
+                <Row key={s} lead={<Lead tone="teal">{SOURCE_ICON[s] ?? SOURCE_ICON.Other}</Lead>} title={s} sub={SOURCE_SUB[s]}
+                  selected={f.caseSource === s} onClick={() => { set({ caseSource: f.caseSource === s ? null : s }); setSrcSheet(false); }} />
               ))}
             </div>
+          </div>
+        </Sheet>
+        <Sheet open={scanSheet} onClose={() => setScanSheet(false)} title="Scan files" sub="Upload them all at once, or one per slot."
+          footer={<Btn block icon={<Check className="w-5 h-5" />} onClick={() => setScanSheet(false)}>Done</Btn>}>
+          <div className="px-4 pb-2">
+            <button type="button" onClick={() => scanRef.current?.click()}
+              className="w-full rounded-[22px] border-2 border-dashed border-go-brand/35 bg-go-brand-soft/60 p-4 flex items-center gap-3 text-left active:scale-[.99] transition">
+              <Lead tone="brand"><ImageUp className="w-5 h-5" /></Lead>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-semibold text-go-ink">Upload scans (auto-sort)</span>
+                <span className="block text-[12.5px] text-go-muted leading-snug">Pick all the scan files at once. They go into the slots by file name.</span>
+              </span>
+            </button>
+            <div className="mt-2.5 rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70">
+              {SCAN_SLOTS.map(sl => {
+                const file = (f.scanFiles ?? []).find(x => x.role === sl.role);
+                return (
+                  <div key={sl.role} className="flex items-center">
+                    <div className="flex-1 min-w-0">
+                    {/* Empty slot = the upload sign (tap to add a file); filled = a green tick. */}
+                      <Row lead={<Lead tone={file ? 'ok' : 'teal'}>{file ? <Check className="w-5 h-5" /> : <ImageUp className="w-5 h-5" />}</Lead>} title={sl.label}
+                        sub={file ? file.name : 'Tap to add a file'} onClick={() => { setSlotFor(sl.role); slotRef.current?.click(); }} />
+                    </div>
+                    {file && (
+                      <button type="button" onClick={() => setScans(cur => cur.filter(x => x !== file))} aria-label={`Remove ${file.name}`}
+                        className="w-11 h-11 mr-1.5 rounded-full flex items-center justify-center text-go-muted active:bg-go-raised flex-shrink-0"><X className="w-4 h-4" /></button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {(f.scanFiles ?? []).some(x => !x.role) && (
+              <div className="mt-2.5 rounded-[22px] bg-go-warn-soft/60 border border-go-warn/25 p-3.5">
+                <p className="text-[12.5px] font-bold text-go-warn mb-2">Needs review · tap where each file goes</p>
+                {(f.scanFiles ?? []).filter(x => !x.role).map(x => (
+                  <div key={x.name} className="py-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex-1 min-w-0 truncate text-[13.5px] font-medium text-go-ink">{x.name}</span>
+                      <button type="button" onClick={() => setScans(cur => cur.filter(y => y !== x))} aria-label={`Remove ${x.name}`} className="w-8 h-8 rounded-full flex items-center justify-center text-go-muted"><X className="w-4 h-4" /></button>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {SCAN_SLOTS.map(sl => (
+                        <button key={sl.role} type="button" onClick={() => setScans(cur => cur.filter(y => y.role !== sl.role).map(y => (y === x ? { ...y, role: sl.role } : y)))}
+                          className="h-8 px-3 rounded-full bg-go-surface border border-go-line text-[12.5px] font-semibold text-go-ink2 active:scale-95">{sl.label}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!(f.scanFiles ?? []).length && (
+              <button type="button" onClick={() => setScans(cur => sortScans(cur, ['Upper_jaw.stl', 'Lower_jaw.stl', 'Bite_scan.stl', 'scan_0423.ply']))}
+                className="mt-2 h-9 px-1 text-[13px] font-semibold text-go-brand">Use demo files</button>
             )}
           </div>
         </Sheet>
-        <Sheet open={whoSheet === 'dentist'} onClose={() => open(null)} title="Which dentist?"
-          sub={soloPractice ? 'The case is created on behalf of this dentist.' : `Step 2 of 2${prac ? ` · ${prac.name}` : ''}`}>
-          <div className="px-4 pb-6">
-            <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder="Dentist name or GDC number" /></div>
-            {!docs.length ? none('dentist') : (
-            <div className="rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70">
-              {docs.map(c => (
-                <Row key={c.id} lead={<Avatar name={c.name} size={40} />} title={c.name} sub={`GDC ${c.gdc}`} selected={f.clinician === c.id}
-                  onClick={() => { open(null); pickAndGo({ clinician: c.id }); }} />
-              ))}
-            </div>
-            )}
-            {!soloPractice && (
-              <button type="button" onClick={() => open('practice')} className="mt-3 h-10 px-1 inline-flex items-center gap-1 text-[13.5px] font-semibold text-go-brand">
-                <ChevronLeft className="w-4 h-4" />Change practice
-              </button>
-            )}
-          </div>
-        </Sheet>
-      </div>
-    );
-  } else {
-    const p = f.patientId ? patientById(f.patientId) : null;
-    page = (
-      <div>
-        {heading}
-        <Group title="Case">
-          <Row lead={p ? <Avatar name={p.name} size={40} /> : <Lead tone="warn"><User className="w-5 h-5" /></Lead>} title={p?.name ?? 'Add the patient'} sub={p ? `${p.id} · Born ${p.dob}` : 'Required'} warn={!p} chevron onClick={() => go('patient', 'review')} />
-          <Row lead={<Lead tone="violet"><FlaskConical className="w-5 h-5" /></Lead>} title={f.lab ? labName(f.lab) : 'Choose the lab'} sub={f.lab ? 'Lab' : 'Required'} warn={!f.lab} chevron onClick={() => go('lab', 'review')} />
-          <Row lead={f.clinician ? <Avatar name={clinicianName(f.clinician)} size={40} /> : <Lead tone="warn"><User className="w-5 h-5" /></Lead>} title={f.clinician ? clinicianName(f.clinician) : 'Choose the dentist'}
-            sub={f.practice ? practiceName(f.practice) : undefined} chevron onClick={() => go('dentist', 'review')} />
-        </Group>
-        {match && <MatchNote match={match} />}
-        <Group title={`Services · ${f.items.length}`}>
-          {f.items.map((it, i) => (
-            <Row key={it.uid} lead={<span className="w-8 h-8 rounded-xl go-grad text-white text-[13px] font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>}
-              title={<>{itemName(it)}{it.teeth.length > 0 && <span className="font-medium text-go-muted"> · {it.teeth.length > 4 ? `${it.teeth.length} teeth` : it.teeth.join(', ')}</span>}</>}
-              sub={[itemSummary(it), itemDateSummary(it)].filter(Boolean).join(' · ')} chevron onClick={() => { go('services', 'review'); setEditing(it.uid); }} />
-          ))}
-          {!f.items.length && <Row lead={<Lead tone="warn"><PlusCircle className="w-5 h-5" /></Lead>} title="Add a service" sub="Required" warn chevron onClick={() => go('services', 'review')} />}
-        </Group>
-        <Group title="Order">
-          <Row lead={<Lead tone="teal">{SOURCE_ICON[f.caseSource ?? 'Other']}</Lead>} title={f.caseSource ?? 'Scans source'} sub={f.caseSource ? 'Scans source' : 'Not set · optional'} chevron onClick={() => go('source', 'review')} />
-          <Row lead={<Lead tone="brand"><FileText className="w-5 h-5" /></Lead>} title={f.funding ?? 'NHS'} sub="Order type" chevron onClick={() => go('source', 'review')} />
-        </Group>
+
+        {/* Additional files: photos and documents (were on Review). */}
         <section className="mt-5">
-          <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Case instructions <span className="text-go-faint font-normal">· optional</span></h3>
-          <TextArea rows={3} value={f.instructions} onChange={e => set({ instructions: e.target.value })} placeholder="Anything the lab should know?" />
-        </section>
-        <section className="mt-5">
-          <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Photos and files <span className="text-go-faint font-normal">· optional</span></h3>
+          <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Additional files <span className="text-go-faint font-normal">· optional</span></h3>
           <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple className="hidden"
             onChange={e => { const names = Array.from(e.target.files ?? []).map(x => x.name); if (names.length) set({ attachments: [...f.attachments, ...names] }); e.target.value = ''; }} />
           {f.attachments.length > 0 && (
@@ -1055,7 +1230,129 @@ export default function LiteManual() {
           )}
           <Btn block variant="secondary" icon={<Paperclip className="w-5 h-5" />} onClick={() => fileRef.current?.click()}>Add a photo or file</Btn>
         </section>
-        {f.clinician && <p className="mt-5 px-1 text-[12px] text-go-faint leading-relaxed">Created by {ME.name} on behalf of {clinicianName(f.clinician)} (GDC {CLINICIANS.find(c => c.id === f.clinician)?.gdc}), the prescribing dentist.</p>}
+      </div>
+    );
+  } else if (step === 'dentist') {
+    const doc = f.clinician ? CLINICIANS.find(c => c.id === f.clinician) : undefined;
+    const prac = f.practice ? PRACTICES.find(p => p.id === f.practice) : undefined;
+    // One search box per sheet; switching sheet starts it empty.
+    const open = (w: 'practice' | 'invite' | null) => { setQ(''); setWhoSheet(w); };
+    const needle = q.trim().toLowerCase();
+    const pracs = PRACTICES.filter(p => !needle || `${p.name} ${p.area}`.toLowerCase().includes(needle));
+    const docs = CLINICIANS.filter(c => !needle || `${c.name} ${c.gdc}`.toLowerCase().includes(needle));
+    const none = (what: string) => <p className="px-2 py-6 text-center text-[13.5px] text-go-muted">No {what} matches “{q.trim()}”.</p>;
+    // 3-Dec (web 2-Dec): laid out like the Patient step: search, the practice's dentists, and Invite a dentist.
+    page = (
+      <div>
+        {heading}
+        {!soloPractice && !labMode && (
+          <Group>
+            <Row lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={prac?.name ?? 'Choose the practice'}
+              sub={prac ? `Practice · ${prac.area}` : 'Practice'} chevron onClick={() => open('practice')} />
+          </Group>
+        )}
+        <div className="mt-4"><SearchBox value={q} onChange={setQ} placeholder="Dentist name or GDC number" /></div>
+        <Group>
+          <Row lead={<Lead tone="ok"><UserPlus className="w-5 h-5" /></Lead>} title="Invite a dentist" sub="Not on Smile Genius yet? Email them an invite" chevron
+            onClick={() => { setInv(v => ({ ...v, name: v.name || q.trim() })); setWhoSheet('invite'); }} />
+        </Group>
+        <Group title={needle ? `${docs.length} found` : prac ? `Dentists at ${prac.name}` : 'Dentists'}>
+          {docs.map(c => (
+            <Row key={c.id} lead={<Avatar name={c.name} size={40} />} title={c.name} sub={`GDC ${c.gdc}`} selected={f.clinician === c.id}
+              onClick={() => pickAndGo({ clinician: c.id })} />
+          ))}
+          {!docs.length && none('dentist')}
+        </Group>
+        {tried && !doc && <p className="mt-3 px-1 text-[12.5px] font-semibold text-go-warn">Pick the doctor, or invite one.</p>}
+
+        <Sheet open={whoSheet === 'invite'} onClose={() => open(null)} title="Invite a dentist"
+          sub="They get an email to join Smile Genius. The case goes ahead in their name now."
+          footer={<Btn block disabled={!invOk} icon={<Mail className="w-5 h-5" />} onClick={sendInvite}>Send invite</Btn>}>
+          <div className="px-4 pb-4 space-y-4">
+            <div>
+              <p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">Practice</p>
+              <div className="h-12 px-4 rounded-2xl bg-go-raised border border-go-line flex items-center gap-2 text-[14.5px] text-go-ink2">
+                <Lock className="w-4 h-4 text-go-faint" />{prac?.name ?? 'Your practice'}
+              </div>
+            </div>
+            <div><p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">Name</p><Input value={inv.name} onChange={e => setInv(v => ({ ...v, name: e.target.value }))} placeholder="e.g. Dr John Smith" /></div>
+            <div><p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">Performer code (GDC)</p><Input inputMode="numeric" value={inv.gdc} onChange={e => setInv(v => ({ ...v, gdc: e.target.value }))} placeholder="e.g. 284119" /></div>
+            <div><p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">Email</p><Input type="email" value={inv.email} onChange={e => setInv(v => ({ ...v, email: e.target.value }))} placeholder="e.g. john@example.com" /></div>
+            <div><p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">Phone <span className="text-go-faint font-normal">· optional</span></p><Input type="tel" value={inv.phone} onChange={e => setInv(v => ({ ...v, phone: e.target.value }))} placeholder="e.g. +44 20 1234 5678" /></div>
+          </div>
+        </Sheet>
+
+        <Sheet open={whoSheet === 'practice'} onClose={() => open(null)} title="Which practice?" sub="The dentists below are this practice's">
+          <div className="px-4 pb-6">
+            <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder="Practice name or area" /></div>
+            {!pracs.length ? none('practice') : (
+            <div className="rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70">
+              {pracs.map(p => (
+                <Row key={p.id} lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={p.name} sub={p.area} selected={f.practice === p.id}
+                  onClick={() => { set({ practice: p.id }); open(null); }} />
+              ))}
+            </div>
+            )}
+          </div>
+        </Sheet>
+      </div>
+    );
+  } else {
+    const p = f.patientId ? patientById(f.patientId) : null;
+    page = (
+      <div>
+        {heading}
+        <Group title="Case">
+          {labMode && <Row lead={<Lead tone="brand"><Building2 className="w-5 h-5" /></Lead>} title={f.practice ? practiceName(f.practice) : 'Choose the practice'} sub={f.practice ? 'Practice' : 'Required'} warn={!f.practice} chevron onClick={() => go('practice', 'review')} />}
+          <Row lead={p ? <Avatar name={p.name} size={40} /> : <Lead tone="warn"><User className="w-5 h-5" /></Lead>} title={p?.name ?? 'Add the patient'} sub={p ? `${p.id} · Born ${p.dob}` : 'Required'} warn={!p} chevron onClick={() => go('patient', 'review')} />
+          <Row lead={<Lead tone="brand"><FileText className="w-5 h-5" /></Lead>} title={f.funding ?? 'NHS'} sub="Order type" chevron onClick={() => go('order', 'review')} />
+          {labMode
+            ? <Row lead={<Lead tone="violet"><FlaskConical className="w-5 h-5" /></Lead>} title={LAB_NAME} sub="Lab · always yours" right={<Lock className="w-4 h-4 text-go-faint" />} />
+            : <Row lead={<Lead tone="violet"><FlaskConical className="w-5 h-5" /></Lead>} title={f.lab ? labName(f.lab) : 'Choose the lab'} sub={f.lab ? 'Lab' : 'Required'} warn={!f.lab} chevron onClick={() => go('lab', 'review')} />}
+          <Row lead={f.clinician ? <Avatar name={clinicianName(f.clinician)} size={40} /> : <Lead tone="warn"><User className="w-5 h-5" /></Lead>} title={f.clinician ? clinicianName(f.clinician) : 'Choose the dentist'}
+            sub={labMode ? 'Dentist' : f.practice ? practiceName(f.practice) : undefined} chevron onClick={() => go('dentist', 'review')} />
+        </Group>
+        {match && <MatchNote match={match} />}
+        <Group title={`Services · ${f.items.length}`}>
+          {f.items.map((it, i) => (
+            <Row key={it.uid} lead={<span className="w-8 h-8 rounded-xl go-grad text-white text-[13px] font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>}
+              title={<>{itemName(it)}{it.teeth.length > 0 && <span className="font-medium text-go-muted"> · {it.teeth.length > 4 ? `${it.teeth.length} teeth` : it.teeth.join(', ')}</span>}</>}
+              sub={[itemSummary(it), itemDateSummary(it)].filter(Boolean).join(' · ')} chevron onClick={() => { go('services', 'review'); setEditing(it.uid); }} />
+          ))}
+          {!f.items.length && <Row lead={<Lead tone="warn"><PlusCircle className="w-5 h-5" /></Lead>} title="Add a service" sub="Required" warn chevron onClick={() => go('services', 'review')} />}
+        </Group>
+        <Group title="Scans and files">
+          <Row lead={<Lead tone="teal">{SOURCE_ICON[f.caseSource ?? 'Other']}</Lead>} title={f.caseSource ?? 'Scans source'} sub={f.caseSource ? 'Scans source' : 'Not set · optional'} chevron onClick={() => go('source', 'review')} />
+          <Row lead={<Lead tone="teal"><Paperclip className="w-5 h-5" /></Lead>}
+            title={(() => { const n = (f.scanFiles?.length ?? 0) + f.attachments.length; return n ? `${n} file${n > 1 ? 's' : ''}` : 'Scan files and photos'; })()}
+            sub={(f.scanFiles?.length ?? 0) + f.attachments.length ? [f.scanFiles?.length ? `${f.scanFiles.length} scan` : '', f.attachments.length ? `${f.attachments.length} other` : ''].filter(Boolean).join(' · ') : 'None added · optional'}
+            chevron onClick={() => go('source', 'review')} />
+        </Group>
+        {/* All instructions together (3-Dec, as the web): each service's own, tap to change it there, then the whole case's. */}
+        <section className="mt-5">
+          <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Instructions <span className="text-go-faint font-normal">· optional</span></h3>
+          {f.items.length > 0 && (
+            <div className="rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70 mb-2.5">
+              {f.items.map((it, i) => {
+                const note = it.note?.trim();
+                return (
+                  <button key={it.uid} type="button" onClick={() => { go('services', 'review'); setEditing(it.uid); }}
+                    className="w-full flex items-start gap-3 px-4 py-3 text-left active:bg-go-raised">
+                    <span className="mt-0.5 w-6 h-6 rounded-lg go-grad text-white text-[11.5px] font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13.5px] font-semibold text-go-ink">{itemName(it)}{it.teeth.length > 0 && <span className="font-medium text-go-muted"> · {it.teeth.length > 4 ? `${it.teeth.length} teeth` : it.teeth.join(', ')}</span>}</span>
+                      <span className={cx('block text-[13px] leading-snug mt-0.5 whitespace-pre-line', note ? 'text-go-ink2' : 'text-go-faint')}>{note || 'No instructions for this service · tap to add'}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-go-faint mt-1 flex-shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <p className="px-1 mb-1.5 text-[12px] font-semibold text-go-muted">For the whole case</p>
+          <TextArea rows={3} value={f.instructions} onChange={e => set({ instructions: e.target.value })} placeholder="Anything the lab should know about the case?" />
+        </section>
+        {f.clinician && <p className="mt-5 px-1 text-[12px] text-go-faint leading-relaxed">Created by {labMode ? `${LAB_ME.name} (${LAB_NAME})` : ME.name} for {clinicianName(f.clinician)}{labMode && f.practice ? ` at ${practiceName(f.practice)}` : ''}.</p>}
       </div>
     );
   }
@@ -1064,9 +1361,11 @@ export default function LiteManual() {
     <Screen header={header} footer={footer}>
       <div key={pageKey} className={cx('px-4', dir === 1 ? 'go-push-in' : 'go-pop-in')}>{page}</div>
 
-      <Sheet open={stepsOpen} onClose={() => setStepsOpen(false)} title="Steps" sub={missing.length ? `Still needed: ${missing.map(s => s.name.toLowerCase()).join(', ')}` : 'Everything needed is in.'}>
+      <Sheet open={stepsOpen} onClose={() => setStepsOpen(false)} label={`Case score ${score}%`}
+        title={<span className="inline-flex items-center gap-2">Case score<span className={cx('h-6 px-2 rounded-full inline-flex items-center text-[12.5px] font-bold tabular-nums', scoreTone(score))}>{score}%</span></span>}
+        sub={missing.length ? `Still needed: ${missing.map(s => s.name.toLowerCase()).join(', ')}` : score < 100 ? `Everything needed is in. To raise it: ${[...new Set(f.items.flatMap(itemMissing))].join(', ')}.` : 'Everything is in. Scans, files and instructions are optional.'}>
         <ol className="space-y-1.5">
-          {STEPS.map((s, i) => {
+          {steps.map((s, i) => {
             const done = okOf[s.id] && !!valueOf[s.id];
             const need = !okOf[s.id];
             return (
