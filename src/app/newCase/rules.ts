@@ -113,6 +113,8 @@ export interface Records {
   courier?: string;
   /** Via Scanner: the scanner brand, so the lab knows the device. */
   scannerBrand?: string;
+  /** A scan's draft: the clinic picked another source, so the scan that came in is not how the lab gets it. */
+  scanOff?: boolean;
   box: Record<string, boolean>;
   disinfected: boolean;
   /** "22 Oct 11:32" and who ticked it, for the box label. */
@@ -1144,7 +1146,7 @@ export type RecordsState = 'scan' | 'nextStage' | 'none' | RecordsRoute;
 export function recordsState(d: CaseDraft, ctx: Ctx): RecordsState {
   const dentureOnly = d.items.length > 0 && d.items.every(i => isDentureLike(i.product));
   if (dentureOnly) return d.items.some(isFollowUp) ? 'nextStage' : 'post';
-  if (d.scan) return 'scan';
+  if (d.scan && !d.records.scanOff) return 'scan';
   return d.records.route ?? 'none';
 }
 export const isPosted = (s: RecordsState) => s === 'post' || s === 'nextStage';

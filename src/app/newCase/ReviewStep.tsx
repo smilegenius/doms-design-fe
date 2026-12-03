@@ -26,7 +26,7 @@ import {
 import { MiniChart } from './TeethChart';
 import { CaseInstructionsBox } from './Instructions';
 import { PRODUCT_ICON, StagePlanView, itemDetails, questionFor, NoteView } from './ServiceSteps';
-import { recordsSummary } from './CaseSteps';
+import { View3DButton, hasScanFiles, recordsSummary } from './CaseSteps';
 import { useRoom } from './room';
 import { Card, GapButton, LinkButton, Notice, SecondaryButton, SourceTag, StateIcon, StepHeading, FOCUS } from './ui';
 
@@ -94,7 +94,7 @@ function CompactReview({ hRef }: { hRef: HeadingRef }) {
       <SplitChoice />
 
       <Card className="divide-y divide-[#F0EFF6]">
-        <Row label="Scans Source" value={recordsSummary(api)} onEdit={readOnly ? undefined : () => go('records')} />
+        <Row label="Scans Source" value={<><span className="block">{recordsSummary(api)}</span><View3DButton compact /></>} onEdit={readOnly ? undefined : () => go('records')} />
         <Row label="Prescriber" value={prescriber ? `${prescriber.name}${prescriber.gdc ? ` · GDC ${prescriber.gdc}` : ''}` : 'Not chosen yet'} onEdit={readOnly ? undefined : () => go('prescriber')} />
         <Row label="Lab" value={`${lab.name} · ${lab.city} · MHRA ${lab.mhra}`} src={draft.labSrc} onEdit={readOnly ? undefined : () => go('lab')} />
       </Card>
@@ -262,7 +262,7 @@ function WideReview({ hRef }: { hRef: HeadingRef }) {
       <section aria-labelledby="nc-review-details" className="space-y-3">
         <SectionLabel id="nc-review-details">Case details</SectionLabel>
         <div className="grid grid-cols-1 gap-3">
-          <Detail icon={ScanLine} label="Scans Source" onEdit={edit('records')} gap={gapAt('records')}>{recordsSummary(api)}</Detail>
+          <Detail icon={ScanLine} label="Scans Source" onEdit={edit('records')} gap={gapAt('records')} sub={hasScanFiles(draft) ? <View3DButton compact /> : undefined}>{recordsSummary(api)}</Detail>
           <Detail
             icon={Stethoscope}
             label={draft.side === 'lab' ? 'Dentist' : 'Doctor'}

@@ -327,6 +327,23 @@ const ROUTES: { id: RecordsRoute; label: string; sub: string }[] = [
 const ROUTE_ICON: Record<RecordsRoute, LucideIcon> = { upload: ScanLine, post: Package, sms: MessageSquare, whatsapp: MessageCircle, email: Mail, other: MoreHorizontal, follow: Clock3 };
 const ROUTE_NAME = Object.fromEntries(ROUTES.map(r => [r.id, r.label])) as Record<RecordsRoute, string>;
 
+/** Something to look at in 3D: the scan that came in (Via Scanner) or a file in a scan slot. */
+export function hasScanFiles(draft: ReturnType<typeof useCase>['draft']): boolean {
+  return !!(draft.scan && !draft.records.scanOff) || draft.records.files.some(f => f.role && f.role !== 'other');
+}
+
+/** Opens the 3D view drawer; Review shows it beside Scans Source. */
+export function View3DButton({ compact }: { compact?: boolean }) {
+  const { draft, openDrawer } = useCase();
+  if (!hasScanFiles(draft)) return null;
+  return (
+    <button type="button" onClick={() => openDrawer({ kind: 'scan' })}
+      className={`inline-flex items-center gap-1.5 rounded-lg font-semibold ${compact ? 'mt-1.5 px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'} ${GRADIENT_BTN} ${FOCUS}`}>
+      <Box className="w-3.5 h-3.5" aria-hidden />View 3D
+    </button>
+  );
+}
+
 export function recordsSummary(api: ReturnType<typeof useCase>): string {
   const { draft, ctx } = api;
   const s = recordsState(draft, ctx);
@@ -352,24 +369,24 @@ export const RecordsStep = forwardRef<HTMLHeadingElement>(function RecordsStep(_
   const { draft, ctx, update, openDrawer, patient, readOnly } = api;
   const wide = useRoom() === 'wide';
   const s = recordsState(draft, ctx);
-  const setRoute = (route?: RecordsRoute) => update(d => ({ ...d, records: { ...d.records, route } }));
+  // A scan's draft: Via Scanner is the scan that came in; any other source sets it aside (and Via Scanner brings it back).
+  const setRoute = (route?: RecordsRoute) => update(d => ({ ...d, records: { ...d.records, route, scanOff: d.scan ? route !== 'upload' : undefined } }));
   const nextStage = draft.items.find(i => i.stageSrc === 'Next stage');
   // Dentures and relines always go by post. With no services yet, every choice is open.
   const postOnly = draft.items.length > 0 && draft.items.every(i => ['denture', 'partial', 'reline'].includes(i.product));
   // Every way is always on the step, the one in use ticked (Impressions (By Post) is the default), so the
   // source can be changed at any time; what it needs (the courier, the scanner and files) sits under them.
-  const chooser = s !== 'scan' && s !== 'nextStage' && !postOnly && !readOnly;
+  // 3-Dec: a scan's draft shows the same options (Via Scanner ticked, its slots filled from the scan).
+  const chooser = s !== 'nextStage' && !postOnly && !readOnly;
+  const picked = s === 'scan' ? 'upload' : draft.records.route;
 
   return (
     <div className="space-y-5">
       <StepHeading ref={ref} kicker="Scans Source" title={s === 'none' ? 'How will the lab get the impressions?' : 'Scans and impressions'} icon={ScanLine} />
-      {s === 'scan' && (wide ? <ScanCard /> : (
-        <Settled src="From scan" action={<SecondaryButton onClick={() => openDrawer({ kind: 'scan' })}>View</SecondaryButton>}>{recordsSummary(api)}</Settled>
-      ))}
       {chooser && (wide ? (
-        <RouteCards value={draft.records.route} onPick={id => setRoute(id as RecordsRoute)} />
+        <RouteCards value={picked} onPick={id => setRoute(id as RecordsRoute)} />
       ) : (
-        <ChoiceChips label="How will the lab get the impressions?" value={draft.records.route} onChange={id => setRoute(id as RecordsRoute)} options={ROUTES} />
+        <ChoiceChips label="How will the lab get the impressions?" value={picked} onChange={id => setRoute(id as RecordsRoute)} options={ROUTES} />
       ))}
       {s === 'follow' && (wide ? <FollowSteps first={patient.first} /> : (
         <p className="text-sm text-[#3A3A4A] leading-relaxed">Send now. The lab can read the prescription straight away, and the next scan from your scanners for {patient.first} attaches to this case. You’ll confirm it before it goes to the lab.</p>
@@ -382,7 +399,8 @@ export const RecordsStep = forwardRef<HTMLHeadingElement>(function RecordsStep(_
       )}
       {/* 2-Dec (review): the scan slots and Additional files show whatever the source (not only Via Scanner); the
           scanner brand only for Via Scanner. A scan that came in digitally, or a next stage, needs no upload. */}
-      {s !== 'scan' && s !== 'nextStage' && <UploadBox scanner={s === 'upload'} />}
+      {s !== 'nextStage' && <UploadBox scanner={s === 'upload' || s === 'scan'} />}
+      {s === 'scan' && <ScanDigitalNote />}
       {(s === 'sms' || s === 'whatsapp' || s === 'email' || s === 'other') && (
         <p className="text-sm text-[#3A3A4A]">{s === 'other' ? 'Came in another way.' : `Came in by ${ROUTE_NAME[s]}.`}</p>
       )}
@@ -393,49 +411,15 @@ export const RecordsStep = forwardRef<HTMLHeadingElement>(function RecordsStep(_
   );
 });
 
-const ARCH_PART = { upper: 'Upper', lower: 'Lower', bite: 'Bite' } as const;
-
-/** The scan that came in: scanner, time, which arches it holds, and when the lab has it. */
-function ScanCard() {
-  const { draft, openDrawer, dates, lab, ctx } = useCase();
-  const scan = draft.scan!;
-  const login = draft.login?.split(':')[1];
+/** A scan's draft: it goes digitally, so the lab has it today and there is no box. */
+function ScanDigitalNote() {
+  const { dates, lab, ctx } = useCase();
+  if (!dates.received) return null;
   return (
-    <div className="rounded-2xl border border-[#E0E0E6] bg-white">
-      <div className="flex items-center gap-3 px-5 pt-5">
-        <span className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><ScanLine className="w-5 h-5" strokeWidth={1.75} /></span>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEF4FF] border border-[#DCE6FD] text-xs font-semibold text-[#1E40AF]">{scan.scanner}</span>
-            <p className="text-sm font-semibold text-[#030213]">Scanned today {scan.time}</p>
-            <SourceTag src="From scan" />
-          </div>
-          {login && <p className="mt-0.5 text-xs text-[#4A4A5A]">From the {scan.scanner} login {login}</p>}
-        </div>
-        <SecondaryButton onClick={() => openDrawer({ kind: 'scan' })}>View</SecondaryButton>
-      </div>
-      <ul aria-label="In the scan" className="grid grid-cols-3 gap-3 px-5 pt-4 pb-5">
-        {(['upper', 'lower', 'bite'] as const).map(part => {
-          const on = scan.arches[part];
-          return (
-            <li key={part} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border ${on ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-dashed border-[#E0E0E6] bg-[#FAFAFB]'}`}>
-              <ArchGlyph part={part} className={`w-8 h-6 flex-shrink-0 ${on ? 'text-[#2E7D32]' : 'text-[#B8B8C6]'}`} />
-              <span className="flex-1 min-w-0">
-                <span className={`block text-sm font-semibold ${on ? 'text-[#030213]' : 'text-[#6B6B7B]'}`}>{ARCH_PART[part]}</span>
-                <span className="block text-[11px] text-[#4A4A5A]">{on ? 'In the scan' : 'Not in the scan'}</span>
-              </span>
-              {on && <Check className="w-4 h-4 text-[#2E7D32] flex-shrink-0" strokeWidth={2.5} aria-hidden />}
-            </li>
-          );
-        })}
-      </ul>
-      {dates.received && (
-        <p className="flex items-center gap-2 px-5 py-2.5 border-t border-[#F0EFF6] text-xs text-[#4A4A5A]">
-          <Send className="w-3.5 h-3.5 text-[#5A5A6A]" strokeWidth={1.75} aria-hidden />
-          Goes digitally · {lab.name} receives it {sameDay(dates.received, ctx.now) ? 'today' : fmtDay(dates.received)} · no box to post
-        </p>
-      )}
-    </div>
+    <p className="flex items-center gap-2 text-xs text-[#4A4A5A]">
+      <Send className="w-3.5 h-3.5 text-[#5A5A6A]" strokeWidth={1.75} aria-hidden />
+      Goes digitally · {lab.name} receives it {sameDay(dates.received, ctx.now) ? 'today' : fmtDay(dates.received)} · no box to post
+    </p>
   );
 }
 
@@ -539,14 +523,18 @@ const SCAN_ACCEPT = '.stl,.ply,.obj,.dcm';
  * additional files (photos, PDFs) below. Built in the flow's own look; the portal's modal was the reference.
  */
 function UploadBox({ scanner }: { scanner?: boolean }) {
-  const { draft, update, readOnly } = useCase();
+  const { draft, update, readOnly, openDrawer } = useCase();
   const wide = useRoom() === 'wide';
   const files = draft.records.files;
+  // A scan's draft (Via Scanner): the arches in the scan fill their slots, so they read as uploaded and need nothing.
+  const scan = draft.scan && !draft.records.scanOff ? draft.scan : undefined;
+  const fromScan = (role: ScanSlot): { name: string; role: ScanSlot } | undefined =>
+    scan && role !== 'bite2' && scan.arches[role] ? { name: `${scan.scanner}_${role.charAt(0).toUpperCase()}${role.slice(1)}.stl`, role } : undefined;
   const setFiles = (fn: (f: typeof files) => typeof files) => update(d => ({ ...d, records: { ...d.records, files: fn(d.records.files) } }));
   /** Bulk: each file to the slot its name says, a second bite to Bite Scan 2; a taken slot or an unreadable name waits for review. */
   const bulk = (names: string[]) => setFiles(cur => {
     const next = [...cur];
-    const taken = new Set(next.map(f => f.role).filter(Boolean));
+    const taken = new Set([...next.map(f => f.role), ...SCAN_SLOTS.filter(s => fromScan(s.role)).map(s => s.role)].filter(Boolean));
     for (const name of names) {
       let role: FileRole | undefined = guessFileRole(name);
       if (role === 'bite' && taken.has('bite')) role = 'bite2';
@@ -565,8 +553,9 @@ function UploadBox({ scanner }: { scanner?: boolean }) {
     .map((f, j) => (j === i ? { ...f, role } : role !== 'other' && f.role === role ? { ...f, role: undefined } : f)));
   const review = files.map((f, i) => ({ f, i })).filter(x => !x.f.role);
   const others = files.map((f, i) => ({ f, i })).filter(x => x.f.role === 'other');
-  const brand = draft.records.scannerBrand ?? '';
-  const free = SCAN_SLOTS.filter(s => !files.some(f => f.role === s.role));
+  const brand = draft.records.scannerBrand ?? scan?.scanner ?? '';
+  const free = SCAN_SLOTS.filter(s => !files.some(f => f.role === s.role) && !fromScan(s.role));
+  const anySlot = SCAN_SLOTS.some(s => fromScan(s.role) || files.some(f => f.role === s.role));
   return (
     <div className="space-y-4">
       {scanner && (
@@ -581,20 +570,30 @@ function UploadBox({ scanner }: { scanner?: boolean }) {
       )}
 
       {!readOnly && (
-        <FileDrop multiple accept={SCAN_ACCEPT} onFiles={bulk} label="Bulk upload: choose or drop all scan files" className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#DCE6FD] bg-gradient-to-r from-[#F5F8FF] to-[#F7F4FF]">
+        <div className="flex items-center gap-3 pr-4 rounded-xl border border-[#DCE6FD] bg-gradient-to-r from-[#F5F8FF] to-[#F7F4FF]">
+        <FileDrop multiple accept={SCAN_ACCEPT} onFiles={bulk} label="Bulk upload: choose or drop all scan files" className="flex-1 min-w-0 flex items-center gap-3 pl-4 py-3 rounded-xl">
           <span className="w-9 h-9 rounded-xl bg-white border border-[#DCE6FD] text-[#2F62D6] flex items-center justify-center flex-shrink-0" aria-hidden><Upload className="w-4 h-4" strokeWidth={1.75} /></span>
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-semibold text-[#030213]">Bulk upload (auto-sort)</span>
             <span className="block text-[11px] text-[#4A4A5A]">Drop all the scan files at once; they go into the slots below by file name. Anything unclear waits under Needs review.</span>
           </span>
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold flex-shrink-0 ${GRADIENT_BTN}`}><Upload className="w-3.5 h-3.5" aria-hidden />Choose files</span>
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold flex-shrink-0 ${anySlot ? 'bg-white border border-[#D4D4DD] text-[#1F1F2E]' : GRADIENT_BTN}`}><Upload className="w-3.5 h-3.5" aria-hidden />Choose files</span>
         </FileDrop>
+        {/* 3-Dec: View 3D is the primary action once any slot has a file. */}
+        {anySlot && <button type="button" onClick={() => openDrawer({ kind: 'scan' })} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold flex-shrink-0 ${GRADIENT_BTN} ${FOCUS}`}><Box className="w-3.5 h-3.5" aria-hidden />View 3D</button>}
+        </div>
       )}
 
+      <div>
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <p className="text-xs font-semibold text-[#3A3A4A]">Scan files{scan && <span className="ml-1.5 align-middle"><SourceTag src="From scan" /></span>}</p>
+        {anySlot && readOnly && <SecondaryButton onClick={() => openDrawer({ kind: 'scan' })}><Box className="w-3.5 h-3.5" aria-hidden />View 3D</SecondaryButton>}
+      </div>
       <div className={`grid gap-3 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
         {SCAN_SLOTS.map(s => {
           const i = files.findIndex(f => f.role === s.role);
-          const f = files[i];
+          const scanned = i < 0 ? fromScan(s.role) : undefined;
+          const f = files[i] ?? scanned;
           return (
             <div key={s.role} className="min-w-0">
               <p className="text-xs font-semibold text-[#3A3A4A] mb-1.5">{s.label}</p>
@@ -602,7 +601,8 @@ function UploadBox({ scanner }: { scanner?: boolean }) {
                 <div className="h-[104px] flex flex-col items-center justify-center gap-1.5 px-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] relative">
                   <ArchGlyph part={s.glyph} className="w-8 h-6 text-[#2E7D32]" />
                   <span className="max-w-full truncate text-xs font-medium text-[#030213]" title={f.name}>{f.name}</span>
-                  {!readOnly && (
+                  {scanned && <span className="text-[10px] text-[#2E7D32] font-medium">In the scan</span>}
+                  {!readOnly && !scanned && (
                     <button type="button" onClick={() => remove(i)} aria-label={`Remove ${f.name} from ${s.label}`} className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md text-[#5A5A6A] hover:bg-white hover:text-[#B91C1C] flex items-center justify-center ${FOCUS}`}>
                       <span aria-hidden className="text-base leading-none">×</span>
                     </button>
@@ -619,6 +619,7 @@ function UploadBox({ scanner }: { scanner?: boolean }) {
             </div>
           );
         })}
+      </div>
       </div>
 
       {review.length > 0 && (
@@ -667,7 +668,7 @@ function UploadBox({ scanner }: { scanner?: boolean }) {
         {readOnly && others.length === 0 && <p className="text-[11px] text-[#6B6B7B]">None</p>}
       </div>
 
-      {!readOnly && files.length === 0 && (
+      {!readOnly && !scan && files.length === 0 && (
         <LinkButton onClick={() => bulk(['Upper_jaw.stl', 'Lower_jaw.stl', 'Bite_scan.stl', 'scan_0423.ply'])}>Use demo files</LinkButton>
       )}
     </div>

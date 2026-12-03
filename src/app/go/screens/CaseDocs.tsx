@@ -330,7 +330,7 @@ function FilesScansSheet({ c, open, onClose }: { c: LabCase; open: boolean; onCl
 type Jaw = 'both' | 'upper' | 'lower';
 
 /** The 3D scan: upper, lower or both, with zoom in / out and reset. `full` fills the screen; `onExpand` offers full screen. */
-function ScanViewer({ full, onExpand }: { full?: boolean; onExpand?: () => void }) {
+export function ScanViewer({ full, onExpand }: { full?: boolean; onExpand?: () => void }) {
   const [jaw, setJaw] = useState<Jaw>('both');
   const [zoom, setZoom] = useState(1);
   const clip = jaw === 'upper' ? 'inset(0 0 50% 0)' : jaw === 'lower' ? 'inset(50% 0 0 0)' : undefined;

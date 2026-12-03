@@ -29,7 +29,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Building2, CalendarClock, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, FlaskConical, ImageUp, Mail,
+  Building2, CalendarClock, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Cube3D, FileText, FlaskConical, ImageUp, Mail,
   Lock, MessageSquare, Mic, Monitor, Paperclip, PlusCircle, Star, Trash, Truck, User, UserPlus, X,
 } from '../icons';
 import { ME, useGo } from '../store';
@@ -48,6 +48,7 @@ import { PRODUCT_ICON } from '../../newCase/ServiceSteps';
 import type { ProductId } from '../../newCase/data';
 import { ToothDefs, ToothSvg, slotOf } from '../../newCase/ToothShapes';
 import { guessFileRole } from '../../newCase/rules';
+import { ScanViewer } from '../screens/CaseDocs';
 
 // ─── Steps ──────────────────────────────────────────────────────────────────
 
@@ -744,6 +745,8 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
   const [slotFor, setSlotFor] = useState<ScanRole | null>(null);
   const [srcSheet, setSrcSheet] = useState(false);
   const [scanSheet, setScanSheet] = useState(false);
+  // 3D view of the scan files; 'sheet' = opened from the Scan files sheet, which comes back on close.
+  const [view3d, setView3d] = useState<null | 'page' | 'sheet'>(null);
   const [tried, setTried] = useState(false);
   const [created, setCreated] = useState<{ c: LabCase; added?: string[] } | null>(null);
   // Changing something from Review (or the Steps sheet once everything needed is in) comes back to Review.
@@ -1143,6 +1146,9 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
               warn={review > 0} right={<ChevronDown className="w-5 h-5 text-go-faint" />} onClick={() => setScanSheet(true)} />;
           })()}
         </Group>
+        {(f.scanFiles ?? []).some(x => x.role) && (
+          <Btn block size="md" icon={<Cube3D className="w-4 h-4" />} onClick={() => setView3d('page')} className="mt-2.5">View 3D</Btn>
+        )}
         <input ref={scanRef} type="file" accept={SCAN_ACCEPT} multiple className="hidden"
           onChange={e => { const names = Array.from(e.target.files ?? []).map(x => x.name); if (names.length) setScans(cur => sortScans(cur, names)); e.target.value = ''; }} />
         <input ref={slotRef} type="file" accept={SCAN_ACCEPT} className="hidden"
@@ -1161,14 +1167,19 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
         <Sheet open={scanSheet} onClose={() => setScanSheet(false)} title="Scan files" sub="Upload them all at once, or one per slot."
           footer={<Btn block icon={<Check className="w-5 h-5" />} onClick={() => setScanSheet(false)}>Done</Btn>}>
           <div className="px-4 pb-2">
-            <button type="button" onClick={() => scanRef.current?.click()}
-              className="w-full rounded-[22px] border-2 border-dashed border-go-brand/35 bg-go-brand-soft/60 p-4 flex items-center gap-3 text-left active:scale-[.99] transition">
-              <Lead tone="brand"><ImageUp className="w-5 h-5" /></Lead>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[15px] font-semibold text-go-ink">Upload scans (auto-sort)</span>
-                <span className="block text-[12.5px] text-go-muted leading-snug">Pick all the scan files at once. They go into the slots by file name.</span>
-              </span>
-            </button>
+            {/* 3-Dec (as the web): View 3D sits beside the bulk upload once a slot has a file. */}
+            <div className="w-full rounded-[22px] border-2 border-dashed border-go-brand/35 bg-go-brand-soft/60 p-4 flex flex-col gap-3">
+              <button type="button" onClick={() => scanRef.current?.click()} className="w-full min-w-0 flex items-center gap-3 text-left active:scale-[.99] transition">
+                <Lead tone="brand"><ImageUp className="w-5 h-5" /></Lead>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-semibold text-go-ink">Upload scans (auto-sort)</span>
+                  <span className="block text-[12.5px] text-go-muted leading-snug">Pick all the scan files at once. They go into the slots by file name.</span>
+                </span>
+              </button>
+              {(f.scanFiles ?? []).some(x => x.role) && (
+                <Btn block size="md" icon={<Cube3D className="w-4 h-4" />} onClick={() => { setScanSheet(false); setView3d('sheet'); }}>View 3D</Btn>
+              )}
+            </div>
             <div className="mt-2.5 rounded-[22px] bg-go-surface border border-go-line/80 overflow-hidden divide-y divide-go-line/70">
               {SCAN_SLOTS.map(sl => {
                 const file = (f.scanFiles ?? []).find(x => x.role === sl.role);
@@ -1328,6 +1339,9 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
             sub={(f.scanFiles?.length ?? 0) + f.attachments.length ? [f.scanFiles?.length ? `${f.scanFiles.length} scan` : '', f.attachments.length ? `${f.attachments.length} other` : ''].filter(Boolean).join(' · ') : 'None added · optional'}
             chevron onClick={() => go('source', 'review')} />
         </Group>
+        {(f.scanFiles ?? []).some(x => x.role) && (
+          <Btn block size="md" icon={<Cube3D className="w-4 h-4" />} onClick={() => setView3d('page')} className="mt-2.5">View 3D</Btn>
+        )}
         {/* All instructions together (3-Dec, as the web): each service's own, tap to change it there, then the whole case's. */}
         <section className="mt-5">
           <h3 className="px-1 mb-2 text-[12px] font-semibold text-go-muted">Instructions <span className="text-go-faint font-normal">· optional</span></h3>
@@ -1360,6 +1374,15 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
   return (
     <Screen header={header} footer={footer}>
       <div key={pageKey} className={cx('px-4', dir === 1 ? 'go-push-in' : 'go-pop-in')}>{page}</div>
+
+      {/* 3D view: from the Scans step (page or Scan files sheet) and from Review. */}
+      <Sheet open={!!view3d} onClose={() => { const back = view3d === 'sheet'; setView3d(null); if (back) setScanSheet(true); }} title="3D view"
+        sub={(f.scanFiles ?? []).filter(x => x.role).map(x => SCAN_SLOTS.find(s => s.role === x.role)?.label).join(' · ')}>
+        <div className="px-4 pb-6">
+          <ScanViewer />
+          <p className="mt-2.5 px-1 text-[12.5px] text-go-muted">Pinch to rotate in the full viewer. This preview is for checking the arches only.</p>
+        </div>
+      </Sheet>
 
       <Sheet open={stepsOpen} onClose={() => setStepsOpen(false)} label={`Case score ${score}%`}
         title={<span className="inline-flex items-center gap-2">Case score<span className={cx('h-6 px-2 rounded-full inline-flex items-center text-[12.5px] font-bold tabular-nums', scoreTone(score))}>{score}%</span></span>}
