@@ -78,9 +78,9 @@
     {
       "id": "r1",
       "dir": "r1-go-launch",
-      "name": "Release 1: Go Launch",
+      "name": "Release 1: Go Launch + Bulk Actions for Labs",
       "date": "December 2026",
-      "summary": "Smile Genius Go, the phone app for labs and practices, and Bulk Actions in the Lab Portal. Sent as two separate messages.",
+      "summary": "The Smile Genius Go phone app for labs and practices, and Bulk Actions for labs in the Lab Portal.",
       "videos": {
         "lab": {
           "title": "Go: the lab app",
@@ -209,7 +209,28 @@
         "dental-groups": []
       },
       "emails": "r1-go-launch/emails.json",
-      "other": "r1-go-launch/other-assets/other-assets.json"
+      "other": "r1-go-launch/other-assets/other-assets.json",
+      "short": "Release 1",
+      "exec": {
+        "headline": "Two launches, sent as two separate messages: the Smile Genius Go phone app, and Bulk Actions in the Lab Portal.",
+        "items": [
+          {
+            "feature": "go",
+            "what": "A phone app for labs and practices. Labs see new cases, open the order form and 3D scan, accept and ship. Practices create cases, add files, print order forms, dispatch and mark work received.",
+            "outcome": "Case work keeps moving away from the desk, with fewer calls to chase."
+          },
+          {
+            "feature": "bulk-actions",
+            "what": "In the Lab Portal, download the files for many cases as one zip, instead of one case at a time.",
+            "outcome": "End-of-day downloads in one click."
+          }
+        ],
+        "rules": [
+          "Go and Bulk Actions never share an email.",
+          "Nurture emails always link to book a demo.",
+          "Blogs and social posts show the problem, solution and outcome, never how a feature works."
+        ]
+      }
     }
   ]
 }

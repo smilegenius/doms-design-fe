@@ -82,7 +82,7 @@ const releases = man.releases.map(r => {
       add({ aud: 'other', sec: 'social', type: 'post', title: a.title, summary: a.summary, labels, gif: a.gif ? `social/${a.gif.split('/').pop()}` : '', linkedin: p.linkedin, instagram: p.instagram, facebook: p.facebook });
     }
   }
-  return { id: r.id, name: r.name, date: r.date, summary: r.summary, assets };
+  return { id: r.id, name: r.name, short: r.short, date: r.date, summary: r.summary, exec: r.exec, assets };
 });
 
 const data = { title: man.title, audiences: man.audiences, features: man.features, releases };
