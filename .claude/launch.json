@@ -22,6 +22,14 @@
         "5180"
       ],
       "port": 5180
+    },
+    {
+      "name": "clinic-training-gate",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "marketing/clinic-training/hubspot/test-server.mjs"
+      ],
+      "port": 5190
     }
   ]
 }

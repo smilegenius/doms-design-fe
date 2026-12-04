@@ -37,9 +37,9 @@ const LABELS = {
 };
 const WHO = { why: 'Everyone', create: 'Dentists', files: 'Dentists', dispatch: 'Reception', received: 'Reception', chat: 'Everyone' };
 const RECAP_ITEMS = [
-  'Shared scanner account? <b>Your name</b> in the comment box',
+  'Shared scanner account? <b>Your name</b> in the scanner\'s comment box',
   'Clinical files go in the <b>order timeline</b>',
-  'Reception: print, then <b>mark as dispatched</b>',
+  'Reception: print the label or form, then <b>mark as dispatched</b>',
   'Work back? <b>Mark as received</b>',
 ];
 
@@ -65,7 +65,7 @@ function chunks(s) {
     }
     if (p.trim()) parts.push({ t: p, off });
   }
-  const show = x => x.replace(/support at smile genius dental dot com/gi, 'support@smilegeniusdental.com');
+  const show = x => x.replace(/support at smile genius dental dot com/gi, 'support@smilegeniusdental.com').replace(/HIPPA/g, 'HIPAA');
   return parts.map(p => ({ text: show(p.t.trim()), start: al.character_start_times_seconds[p.off + (p.t.length - p.t.trimStart().length)] }));
 }
 
@@ -75,6 +75,9 @@ function captionPos(seg) {
   if (seg.kind === 'onepager' && seg.scene.show === 'favour') return 'top';
   return 'bottom';
 }
+
+// a cut is [from, to] or [from, to, {clip, hold}]: hold freezes its last frame for that many seconds
+const cutLen = s => s.cuts.reduce((n, [a, b, o]) => n + b - a + (o?.hold || 0), 0);
 
 // ── Timeline
 const timeline = [];   // {kind, dur, scene?, chapter, ...}
@@ -88,7 +91,7 @@ script.chapters.forEach((c, ci) => {
     const lead = ci === 0 && si === 0 ? LEAD : 0;
     let dur = lead + VO_IN + vo + GAP + (si === c.scenes.length - 1 && c.id === 'recap' ? 2.5 : 0);
     // never play a clip faster than 1.3x: hold the scene longer instead, so no action is cut off
-    if (s.cuts) dur = Math.max(dur, s.cuts.reduce((n, [a, b]) => n + b - a, 0) / 1.3);
+    if (s.cuts) dur = Math.max(dur, cutLen(s) / 1.3);
     timeline.push({ kind: c.visual, chapter: c, scene: s, vo, lead, dur });
   });
 });
@@ -149,7 +152,13 @@ function onepagerCrop(name) {
     if (name === 'full') return { x: 0, y: 0, w: 3840, h: 2160 };
     return fit(b, 0.5);
   }
+  if (name === 'benefitsAll') return fit(boxes.benefits, 0.95);  // the four benefits, inside the right column
   return fit(boxes[name], 0.62);
+}
+function unionBox(names) {
+  const bs = names.map(n => boxes[n]);
+  const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y));
+  return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y };
 }
 // a 16:9 crop around box b (page px) that the box fills to about `fill` of the width/height
 function fit(b, fill) {
@@ -174,7 +183,7 @@ for (const [i, seg] of timeline.entries()) {
     const s = seg.scene;
     const c = onepagerCrop(s.show);
     const k = 1920 / c.w;
-    const hl = s.show !== 'why' ? boxes[s.show] : null;
+    const hl = !['why', 'benefitsAll'].includes(s.show) ? boxes[s.show] : null;
     let base = `[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=1920:1080:flags=lanczos,setsar=1`;
     if (hl) {
       const pad = 10;
@@ -187,11 +196,11 @@ for (const [i, seg] of timeline.entries()) {
     ff(['-loop', '1', '-t', D, '-i', ONEPAGER, ...inputs, '-filter_complex', [base, ...fc].join(';'), '-map', `[${last}]`, '-t', D, ...ENC, out]);
   } else if (seg.kind === 'clip') {
     const s = seg.scene;
-    const src = path.join(HERE, 'source', s.clip || seg.chapter.clip);
-    const ins = s.cuts.flatMap(([a, b]) => ['-ss', String(a), '-t', String(b - a), '-i', src]);
-    const C = s.cuts.reduce((n, [a, b]) => n + b - a, 0);
+    const src = o => path.join(HERE, 'source', o?.clip || s.clip || seg.chapter.clip);
+    const ins = s.cuts.flatMap(([a, b, o]) => ['-ss', String(a), '-t', String(b - a), '-i', src(o)]);
+    const C = cutLen(s);
     const f = Math.min(1.5, Math.max(0.6, C / seg.dur));  // speed factor; the rest is a freeze or a trim
-    const cat = s.cuts.map((_, j) => `[${j}:v]setpts=PTS-STARTPTS,fps=30,scale=1920:1080:flags=lanczos,setsar=1[c${j}]`).join(';');
+    const cat = s.cuts.map(([, , o], j) => `[${j}:v]setpts=PTS-STARTPTS,fps=30,scale=1920:1080:flags=lanczos,setsar=1${o?.hold ? `,tpad=stop_mode=clone:stop_duration=${o.hold}` : ''}[c${j}]`).join(';');
     const join = `${s.cuts.map((_, j) => `[c${j}]`).join('')}concat=n=${s.cuts.length}:v=1:a=0,setpts=PTS/${f.toFixed(4)},tpad=stop_mode=clone:stop_duration=${seg.dur.toFixed(3)},trim=0:${D},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.2[base]`;
     const { inputs, fc, last } = overlays(seg, s.cuts.length);
     seg.speed = f;

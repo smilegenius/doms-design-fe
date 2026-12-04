@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Going paperless with Smile Genius · Clinic training</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F8F9FC;--card:#FFFFFF;--ink:#030213;--body:#5A5568;--muted:#717182;--line:#E0E0E6;--soft:#F4F6FD;--blue:#3291FF;--lilac:#A59DFF;--navy:#000C28;--err:#C62828;--ok:#1B7F4B;--grad:linear-gradient(120deg,#3291FF 0.92%,#A59DFF 103.39%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.top{background:var(--navy);color:#fff;padding-top:clamp(22px,3vw,36px);padding-bottom:clamp(96px,11vw,150px)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand svg{width:150px;height:auto;display:block}
+.pill{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#DCE6FF;white-space:nowrap}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:clamp(22px,3vw,34px) 0 10px;text-wrap:balance}
+.lede{margin:0;color:#C9D2EE;font-size:clamp(16px,1.6vw,18px);max-width:62ch}
+.stage{margin-top:calc(-1 * clamp(78px,9vw,126px));display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.player{position:relative;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,12,40,.28);aspect-ratio:16/9}
+video{display:block;width:100%;height:100%;background:#000}
+/* sign-in gate sits over the player until the viewer signs in */
+.gate{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(120% 120% at 0% 0%,#14224F 0%,#000C28 60%)}
+.gate[hidden]{display:none}
+.gcard{width:min(460px,100%);background:var(--card);color:var(--ink);border-radius:14px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.gcard h2{font-size:20px;line-height:1.25;margin:0 0 4px;font-weight:800}
+.gcard>p{margin:0 0 14px;font-size:14px;color:var(--body)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 10px}
+input{display:block;width:100%;margin-top:4px;font:500 15px Manrope,sans-serif;color:var(--ink);background:#fff;border:1.6px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(50,145,255,.18)}
+input[aria-invalid=true]{border-color:var(--err)}
+.gerr{color:var(--err);font-size:13px;min-height:1.3em;margin:2px 0 6px}
+.fine{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.45}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 14px 12px}
+.panel h2{font-size:18px;margin:0 6px 8px;font-weight:700}
+.chap{list-style:none;margin:0;padding:0;position:relative}
+.chap::before{content:"";position:absolute;left:24px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.chap button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:44px;padding:7px 10px 7px 15px;border-radius:10px;position:relative}
+.chap button:hover{background:var(--soft)}
+.chap button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.chap button[aria-disabled=true]{cursor:default}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--muted);justify-self:center}
+.chap .t{font-size:15px;font-weight:600;line-height:1.3}
+.chap .who{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.chap time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chap .done .dot{background:var(--blue);border-color:var(--blue)}
+.chap .now{background:var(--soft)}
+.chap .now .dot{background:var(--card);border:4px solid var(--blue)}
+.chap .now .t{color:var(--blue)}
+.prog{margin:12px 6px 4px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--body)}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .4s}
+.prog b{color:var(--ink)}
+.prog .ok{color:var(--ok);font-weight:700}
+.dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}
+.dl[hidden]{display:none}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 22px;border-radius:12px;font-weight:600;font-size:15px;line-height:1;text-decoration:none}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.pri{background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.sec{background:var(--card);color:var(--ink);border:1.6px solid var(--line)}
+.btn.sec:hover{border-color:var(--blue)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn[disabled]{opacity:.6;cursor:progress}
+.gcard .btn{width:100%;margin-top:4px}
+.who-line{font-size:14px;color:var(--body)}
+.who-line button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--body)}
+.meta b{color:var(--ink);font-weight:700}
+.must{margin-top:clamp(36px,5vw,64px);padding-bottom:clamp(36px,5vw,64px)}
+.must h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em;margin:0 0 6px;font-weight:800}
+.must>p{margin:0 0 20px;color:var(--body)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 20px 22px}
+.n{display:inline-flex;width:36px;height:36px;border-radius:10px;align-items:center;justify-content:center;background:var(--grad);color:#fff;font-weight:800;margin-bottom:12px}
+.card h3{font-size:17px;line-height:1.3;margin:0 0 6px;font-weight:700}
+.card p{margin:0;font-size:15px;color:var(--body)}
+.card .role{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:var(--blue)}
+.favour{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px 20px;font-size:15px;color:var(--body)}
+.favour b{color:var(--ink)}
+.favour code{font:700 15px Manrope,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding-top:18px;padding-bottom:28px;font-size:14px;color:var(--muted)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* on small screens the form is taller than a 16:9 player, so the gate becomes a normal block */
+.player.locked{aspect-ratio:auto;min-height:clamp(300px,30vw,420px);display:grid}
+.player.locked video{display:none}
+.player.locked .gate{position:static;padding:clamp(20px,3vw,40px) 14px}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.dl .btn{width:100%}.top{padding-bottom:96px}.stage{margin-top:-78px}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="wrap">
+    <div class="brand">
+      @@LOGO@@
+      <span class="pill">Training · Dentists and reception</span>
+    </div>
+    <h1>Going paperless with Smile Genius</h1>
+    <p class="lede">Why every lab order now goes through Smile Genius, and exactly how to create, send, track and receive a case. About eight minutes, in nine short chapters.</p>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section class="stage" aria-label="Training video">
+      <div>
+        <div class="player locked" id="player">
+          <video id="v" controls playsinline preload="none" controlslist="nodownload"></video>
+          <div class="gate" id="gate">
+            <form class="gcard" id="signin" novalidate>
+              <h2>Sign in to watch</h2>
+              <p>So we can record that you've completed the training.</p>
+              <div class="row">
+                <label>First name<input name="firstname" autocomplete="given-name" required></label>
+                <label>Last name<input name="lastname" autocomplete="family-name" required></label>
+              </div>
+              <label>Practice name<input name="company" autocomplete="organization" required></label>
+              <label>Work email<input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+              <div class="gerr" id="gerr" role="alert"></div>
+              <button class="btn pri" type="submit" id="go">Start the training</button>
+              <p class="fine">We use these details only to record who has completed this training, and how much of the video they watched. Questions? support@smilegeniusdental.com</p>
+            </form>
+          </div>
+        </div>
+        <div class="dl" id="dl" hidden>
+          <span class="who-line" id="whoLine"></span>
+          <a class="btn sec" id="getSrt" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M13 12h4M7 15h7"/></svg>Captions (.srt)</a>
+        </div>
+        <div class="meta"><span><b>8:10</b> long</span><span><b>1080p</b> with captions on screen</span><span>Voice and captions in British English</span></div>
+      </div>
+      <aside class="panel" aria-label="Chapters">
+        <h2>Chapters</h2>
+        <ol class="chap" id="chap"></ol>
+        <div class="prog" id="prog" hidden>
+          <div id="progText">You've watched <b>0%</b> of the training</div>
+          <div class="bar"><i id="progBar"></i></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="must" aria-labelledby="mh">
+      <h2 id="mh">Your four must-dos</h2>
+      <p>The video ends on these. Pin them by the chair and at reception.</p>
+      <div class="grid">
+        <div class="card"><span class="n">1</span><h3>Your name on shared-account scans</h3><p>Sending a scan from a shared scanner account? Put your name in the scanner's comment box, every time, so each invoice lands against the right dentist.</p><span class="role">Dentists</span></div>
+        <div class="card"><span class="n">2</span><h3>Clinical files in the order timeline</h3><p>CBCT, DICOM, PDFs and photos go in the case's order timeline, even if you also sent them another way. It keeps us GDPR and HIPAA compliant.</p><span class="role">Dentists</span></div>
+        <div class="card"><span class="n">3</span><h3>Print, then mark as dispatched</h3><p>Always print from the button at the top of the case, so you get the right label or order form. Then mark the case as dispatched, or the lab won't find it.</p><span class="role">Reception</span></div>
+        <div class="card"><span class="n">4</span><h3>Mark as received</h3><p>When the work comes back, mark it as received so finance can match it to the lab's invoice.</p><span class="role">Reception</span></div>
+      </div>
+      <div class="favour"><span><b>One favour:</b> if your lab isn't on Smile Genius yet, introduce us. It's free for the lab to join. Ask them to get in touch at</span><code>support@smilegeniusdental.com</code></div>
+    </section>
+  </div>
+</main>
+<footer class="band"><div class="wrap">Smile Genius · Clinic training</div></footer>
+
+<script>
+(function () {
+// ── Settings: filled in once the HubSpot form and video upload exist
+var CONFIG = {
+  portalId: '20415141',
+  formGuid: '@@FORM_GUID@@',
+  videoUrl: '@@VIDEO_URL@@',
+  srtUrl: '@@SRT_URL@@',
+  progressProp: 'training_video_progress',
+  endpoint: null // test hook: a URL to post to instead of HubSpot
+};
+var qs = new URLSearchParams(location.search);
+if (qs.get('test') === '1') CONFIG.endpoint = '/__submit';
+var SUBMIT = CONFIG.endpoint || ('https://api.hsforms.com/submissions/v3/integration/submit/' + CONFIG.portalId + '/' + CONFIG.formGuid);
+
+var CH = [
+  [0, 'Welcome', ''],
+  [22, "Why we're going paperless", 'Everyone'],
+  [92.9, "It's already set up for you", 'Everyone'],
+  [110.2, 'Create a case', 'Dentists'],
+  [216.3, 'Add clinical files', 'Dentists'],
+  [294.8, 'Print and dispatch', 'Reception'],
+  [360.9, 'Mark as received', 'Reception'],
+  [399.8, 'Chat with your lab', 'Everyone'],
+  [437.6, 'Your four must-dos', 'Everyone']
+];
+var MILESTONES = [25, 50, 75, 100]; // 100 is sent once 90% of the film has really been played
+var COMPLETE_AT = 0.9;
+
+var $ = function (id) { return document.getElementById(id); };
+var v = $('v'), player = $('player'), gate = $('gate'), form = $('signin'), gerr = $('gerr'), go = $('go');
+var list = $('chap'), prog = $('prog'), progText = $('progText'), progBar = $('progBar');
+
+var store = {
+  get: function (k) { try { return JSON.parse(localStorage.getItem('sg-training:' + k)); } catch (e) { return null; } },
+  set: function (k, val) { try { localStorage.setItem('sg-training:' + k, JSON.stringify(val)); } catch (e) {} }
+};
+function cookie(name) {
+  var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
+function submit(fields) {
+  var body = {
+    fields: Object.keys(fields).map(function (k) { return { objectTypeId: '0-1', name: k, value: String(fields[k]) }; }),
+    context: { hutk: cookie('hubspotutk'), pageUri: location.href, pageName: document.title }
+  };
+  return fetch(SUBMIT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+    .then(function (r) { if (!r.ok) throw new Error('submit ' + r.status); return r; });
+}
+
+// ── Chapters
+function mmss(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+list.innerHTML = CH.map(function (c, i) {
+  return '<li><button type="button" data-i="' + i + '"><span class="dot"></span><span><span class="t">' + c[1] + '</span>' +
+    (c[2] ? '<span class="who">' + c[2] + '</span>' : '') + '</span><time>' + mmss(c[0]) + '</time></button></li>';
+}).join('');
+var btns = Array.prototype.slice.call(list.querySelectorAll('button'));
+btns.forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (!me) { form.querySelector('input').focus(); return; }
+    v.currentTime = CH[+b.dataset.i][0] + 0.05;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  });
+});
+function mark() {
+  var cur = 0;
+  CH.forEach(function (c, i) { if (v.currentTime + 0.2 >= c[0]) cur = i; });
+  btns.forEach(function (b, i) {
+    b.classList.toggle('now', i === cur && (v.currentTime > 0 || !v.paused));
+    b.classList.toggle('done', i < cur);
+    if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+}
+v.addEventListener('timeupdate', mark);
+v.addEventListener('seeked', mark);
+
+// ── Sign-in
+var me = store.get('me');
+function unlock() {
+  player.classList.remove('locked');
+  gate.hidden = true;
+  btns.forEach(function (b) { b.removeAttribute('aria-disabled'); });
+  if (!v.src) v.src = CONFIG.videoUrl;
+  v.preload = 'metadata';
+  $('dl').hidden = false;
+  $('getSrt').href = CONFIG.srtUrl;
+  var who = $('whoLine');
+  who.textContent = 'Signed in as ' + me.firstname + ' ' + me.lastname + ', ' + me.company + '. ';
+  var out = document.createElement('button');
+  out.type = 'button'; out.textContent = 'Not you?';
+  out.addEventListener('click', function () { store.set('me', null); location.reload(); });
+  who.appendChild(out);
+  watched = loadWatched();
+  prog.hidden = false;
+  render();
+}
+function lock() { btns.forEach(function (b) { b.setAttribute('aria-disabled', 'true'); }); }
+
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var data = {}, bad = null;
+  ['firstname', 'lastname', 'company', 'email'].forEach(function (k) {
+    var el = form.elements[k], val = el.value.trim();
+    var ok = val && (k !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val));
+    el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    if (!ok && !bad) bad = el;
+    data[k] = val;
+  });
+  if (bad) {
+    gerr.textContent = bad.name === 'email' && bad.value.trim() ? 'Please enter a valid email address.' : 'Please fill in all four fields.';
+    bad.focus();
+    return;
+  }
+  data.email = data.email.toLowerCase();
+  gerr.textContent = '';
+  go.disabled = true; go.textContent = 'Signing in…';
+  submit(data).then(function () {
+    me = data; store.set('me', me); unlock();
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }).catch(function () {
+    gerr.textContent = "We couldn't sign you in. Check your connection and try again.";
+  }).then(function () { go.disabled = false; go.textContent = 'Start the training'; });
+});
+
+// ── Watch tracking: count each second of the film only when it is actually played,
+// so skipping ahead or dragging to the end doesn't count as watching.
+var watched = {}, last = null, sent = 0;
+function key() { return 'watched:' + (me ? me.email : ''); }
+function loadWatched() { sent = store.get('sent:' + me.email) || 0; return store.get(key()) || {}; }
+function total() { return isFinite(v.duration) && v.duration > 0 ? Math.floor(v.duration) : 490; }
+function pct() { return Object.keys(watched).length / total(); }
+var saveT = null;
+function persist() { clearTimeout(saveT); saveT = setTimeout(function () { store.set(key(), watched); }, 1500); }
+function render() {
+  var p = Math.min(1, pct());
+  var shown = p >= COMPLETE_AT ? 100 : Math.floor(p * 100);
+  progBar.style.width = shown + '%';
+  progText.innerHTML = shown >= 100 ? '<span class="ok">Training complete.</span> Thank you!'
+    : "You've watched <b>" + shown + '%</b> of the training';
+}
+function report() {
+  var p = pct();
+  var reached = 0;
+  MILESTONES.forEach(function (m) { if (m === 100 ? p >= COMPLETE_AT : p * 100 >= m) reached = m; });
+  if (reached > sent && me) {
+    var was = sent; sent = reached;
+    store.set('sent:' + me.email, sent);
+    var f = { email: me.email }; f[CONFIG.progressProp] = reached;
+    submit(f).catch(function () { sent = was; store.set('sent:' + me.email, was); });
+  }
+}
+v.addEventListener('timeupdate', function () {
+  if (!me) return;
+  var t = v.currentTime;
+  if (last !== null && !v.seeking && !v.paused && t > last && t - last < 1.5) {
+    for (var s = Math.floor(last); s <= Math.floor(t); s++) watched[s] = 1;
+    persist(); render(); report();
+  }
+  last = t;
+});
+v.addEventListener('seeking', function () { last = null; });
+v.addEventListener('pause', function () { last = null; store.set(key(), watched); });
+v.addEventListener('ended', function () { store.set(key(), watched); render(); report(); });
+v.addEventListener('loadedmetadata', render);
+
+// test hook for the local check
+window.__training = { pct: pct, sent: function () { return sent; } };
+
+if (me && me.email) unlock(); else lock();
+mark();
+})();
+</script>
+</body>
+</html>

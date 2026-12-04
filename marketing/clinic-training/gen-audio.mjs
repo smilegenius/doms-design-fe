@@ -26,7 +26,7 @@ if (only !== 'music') {
       model_id: script.voice.model,
       previous_text: scenes[i - 1]?.text,
       next_text: scenes[i + 1]?.text,
-      voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true, speed: 0.9 },
+      voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true, speed: Number(process.env.VO_SPEED || 1) },
     });
     const j = await r.json();
     fs.writeFileSync(mp3, Buffer.from(j.audio_base64, 'base64'));
@@ -40,7 +40,7 @@ if (only !== 'vo') {
   if (!fs.existsSync(out)) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const r = await api('/v1/music?output_format=mp3_44100_128', {
-      prompt: `${script.music.prompt}. Instrumental, no vocals, upbeat and bright, steady groove that loops cleanly.`,
+      prompt: `${script.music.prompt}. Instrumental, no vocals, modern, clean and confident, light corporate tech feel, steady groove that loops cleanly.`,
       music_length_ms: 150000,
     });
     fs.writeFileSync(out, Buffer.from(await r.arrayBuffer()));
