@@ -1,0 +1,263 @@
+<!doctype html>
+<!-- Smile Genius Go, lab side, rebuilt in the real app's style (screens/*.jpg) for the
+     "lab app" video: dashboard → new cases list → order form / 3D scan / accept from the list
+     → change status. 390x844 CSS. Patients, practices and case IDs are made up. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:390px;height:844px;overflow:hidden;font-family:Poppins,sans-serif;color:#030213;background:#F5F6FA;-webkit-font-smoothing:antialiased}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:118px;height:33px;border-radius:20px;background:#000;z-index:80}
+.sb{position:absolute;left:0;right:0;top:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0;font:600 15px -apple-system,Poppins,sans-serif;z-index:79}
+.scr{position:absolute;inset:0;padding-top:54px;transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .35s;background:#F5F6FA}
+.off-r{transform:translateX(100%)}
+.off-l{transform:translateX(-25%);opacity:0}
+h1{font-size:26px;font-weight:700;letter-spacing:-.4px}
+.muted{color:#717182}
+/* tab bar, as in the real app */
+.tabs{position:absolute;left:14px;right:14px;bottom:22px;height:62px;background:#fff;border-radius:22px;box-shadow:0 6px 24px rgba(30,40,90,.10);display:flex;justify-content:space-around;align-items:center;z-index:20}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:500;color:#555;width:56px;position:relative}
+.tabs div.on{color:#4D7CF0}
+.tabs svg{width:22px;height:22px}
+.tabs .plus{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#5C8DF6,#8F7BFF);margin-top:-30px;box-shadow:0 8px 20px rgba(77,124,240,.4);color:#fff;font-size:30px;font-weight:300;justify-content:center}
+.tabs .bd{position:absolute;top:-6px;right:8px;background:#E5484D;color:#fff;font-size:9.5px;font-weight:700;border-radius:9px;padding:1px 5px}
+/* home */
+#home .hd{padding:10px 22px 0;display:flex;justify-content:space-between;align-items:center}
+#home .av{width:42px;height:42px;border-radius:50%;background:#EEF2FF;color:#4D7CF0;display:flex;align-items:center;justify-content:center;font-weight:600}
+.hero{margin:18px 18px 0;border-radius:24px;padding:20px 20px 18px;color:#fff;background:linear-gradient(135deg,#4D7CF0,#8F7BFF);box-shadow:0 14px 30px -12px rgba(77,124,240,.6);position:relative;overflow:hidden;transition:transform .2s}
+.hero .n{font-size:52px;font-weight:700;line-height:1}
+.hero .t{font-size:17px;font-weight:600;margin-top:6px}
+.hero .s{font-size:13px;opacity:.85}
+.hero .go{position:absolute;right:18px;bottom:18px;background:rgba(255,255,255,.22);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+.hero::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.12)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 18px 0}
+.tile{background:#fff;border-radius:20px;padding:16px;box-shadow:0 1px 0 #ECEDF3}
+.tile .n{font-size:30px;font-weight:700;line-height:1.1}
+.tile .l{font-size:13px;color:#5A5568;font-weight:500;margin-top:2px}
+.tile.red .n{color:#D93036}.tile.amb .n{color:#C26A00}.tile.vio .n{color:#7A5CF0}.tile.tea .n{color:#0E9F8E}
+.sec{margin:20px 22px 8px;font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#8D90A6}
+.feed{margin:0 18px;background:#fff;border-radius:20px;padding:4px 16px}
+.feed div{display:flex;gap:12px;align-items:center;padding:12px 0;font-size:13.5px}
+.feed div+div{border-top:1px solid #F0F0F4}
+.feed i{width:34px;height:34px;border-radius:11px;background:#EEF2FF;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;color:#4D7CF0;font-weight:700}
+.feed small{display:block;color:#8D90A6;font-size:12px}
+/* cases list (real app layout) */
+#cases .top{padding:8px 20px 0;display:flex;align-items:center;gap:10px}
+#cases .back{width:38px;height:38px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 #E6E7EE}
+.search{margin:12px 20px 0;height:44px;border-radius:14px;background:#fff;border:1px solid #E6E7EE;display:flex;align-items:center;gap:10px;padding:0 14px;color:#9A9CB0;font-size:13.5px}
+.chips{display:flex;gap:7px;margin:12px 20px 0;white-space:nowrap}
+.chip{height:32px;border-radius:999px;border:1px solid #E3E4EA;background:#fff;padding:0 13px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500}
+.chip.on{background:#0B0B1A;color:#fff;border-color:#0B0B1A}
+.chip small{opacity:.6}
+.list{margin:12px 14px 0;background:#fff;border-radius:22px;box-shadow:0 1px 0 #E6E7EE;overflow:hidden}
+.case{padding:13px 14px 12px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 11px;position:relative}
+.case+.case{border-top:1px solid #EEEFF3}
+.ini{width:42px;height:42px;border-radius:50%;border:1px solid #E6E7EE;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#333;margin-top:2px}
+.nm{font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.cid{font-size:10px;color:#717182;letter-spacing:.2px}
+.nm small{font-size:10px;color:#717182;font-weight:400;letter-spacing:.2px}
+.nm em{font-style:normal;font-size:10.5px;font-weight:700;color:#1E9E5A}
+.who{font-size:12px;color:#5A5568;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:#5C8DF6;vertical-align:0}
+.who b{font-weight:600;color:#030213}
+.wk{display:inline-block;margin-top:5px;border:1px solid #E3E4EA;border-radius:999px;padding:1px 10px;font-size:11.5px;font-weight:600}
+.rt{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px;white-space:nowrap}
+.fade{position:absolute;left:0;right:0;bottom:0;height:96px;background:#F5F6FA;z-index:19}
+.pill{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;background:#EAF1FF;color:#2F5FD0;display:inline-flex;align-items:center;gap:5px;transition:background .3s,color .3s}
+.pill.acc{background:#E2F6F1;color:#0E8C7C}
+.pill.pro{background:#F0EBFF;color:#6A4BE0}
+.due{font-size:11.5px;color:#5A5568}
+.acts{grid-column:1 / 4;display:flex;gap:7px;margin-top:10px;white-space:nowrap}
+.act{height:34px;border-radius:11px;background:#F3F5FB;color:#2F4FC4;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;padding:0 11px;transition:background .25s,transform .15s}
+.act svg{width:15px;height:15px}
+.act.ok{background:linear-gradient(135deg,#4D7CF0,#7E86FF);color:#fff;margin-left:auto;padding:0 14px}
+.act.done{background:#E2F6F1;color:#0E8C7C}
+.act:active{transform:scale(.96)}
+/* sheets */
+.dim{position:absolute;inset:0;background:rgba(15,15,30,.42);opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
+.dim.on{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .5s cubic-bezier(.3,.9,.3,1);z-index:41;padding:10px 18px 30px}
+.sheet.up{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#DADBE3;margin:0 auto 12px}
+.sheet h3{font-size:18px;font-weight:700}
+.sheet .sub{font-size:12.5px;color:#717182;margin-top:1px}
+/* order form */
+#of{height:760px}
+.ofhd{display:flex;justify-content:space-between;align-items:center}
+.ofhd b{font-size:12px;color:#4D7CF0;background:#EEF2FF;border-radius:999px;padding:6px 12px}
+.paper{margin-top:12px;height:640px;border-radius:14px;background:#F0F1F5;padding:12px;overflow:hidden}
+.pg{background:#fff;border-radius:6px;box-shadow:0 3px 14px rgba(0,0,0,.08);padding:18px 18px;font-size:10px;height:100%;transition:transform .9s cubic-bezier(.4,0,.2,1);transform-origin:50% 0}
+.pg .h{display:flex;justify-content:space-between;border-bottom:2px solid #4D7CF0;padding-bottom:9px}
+.pg .lg{font-weight:700;font-size:14px;color:#4D7CF0}.pg .lg small{display:block;font-size:9px;color:#717182;font-weight:500}
+.pg .id{text-align:right;font-weight:700;font-size:11px}.pg .id small{display:block;color:#717182;font-weight:500}
+.pg .bc{height:18px;width:120px;margin-top:4px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 7px)}
+.pg .g{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:13px}
+.pg .g div{border-bottom:1px solid #EEEFF3;padding-bottom:5px}
+.pg em{display:block;font-style:normal;color:#8D90A6;font-size:8px;letter-spacing:.8px;text-transform:uppercase}
+.pg .g b{font-size:12px}
+.pg .hl{background:#FFF6D6;border-radius:4px;transition:background .4s}
+.teeth{margin-top:14px}
+.teeth .r{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin-top:3px}
+.teeth i{height:17px;border:1px solid #CBCEDA;border-radius:4px;font-style:normal;font-size:7px;display:flex;align-items:center;justify-content:center;color:#9A9CB0}
+.teeth i.on{background:#4D7CF0;border-color:#4D7CF0;color:#fff;font-weight:700}
+.ins{margin-top:14px;border:1px solid #EEEFF3;border-radius:8px;padding:9px;line-height:1.55;font-size:11px}
+.att{margin-top:12px;display:flex;gap:8px}
+.att div{flex:1;border:1px solid #EEEFF3;border-radius:8px;padding:7px;font-size:9.5px;color:#5A5568}
+.att div b{display:block;font-size:10.5px;color:#030213}
+/* status sheet */
+.st{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+.st button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;text-align:left;transition:background .25s}
+.st button.cur{background:#EEF2FF}
+.st button.sel{background:#F0EBFF}
+.st .pill{min-width:0}
+.st small{font-size:11.5px;color:#8D90A6;flex:1}
+.st .ck{width:20px;height:20px;border-radius:50%;border:2px solid #D5D7E0;flex:none}
+.st button.sel .ck{border:6px solid #7A5CF0}
+.cta{margin-top:12px;height:50px;border-radius:16px;background:linear-gradient(135deg,#4D7CF0,#7E86FF);color:#fff;font-size:15px;font-weight:600;width:100%;opacity:.45;transition:opacity .3s}
+.cta.on{opacity:1}
+/* toast */
+#toast{position:absolute;left:16px;right:16px;bottom:100px;background:#0B0B1A;color:#fff;border-radius:16px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:center;z-index:60;transform:translateY(20px);opacity:0;transition:all .35s cubic-bezier(.3,1.3,.5,1)}
+#toast.on{transform:none;opacity:1}
+#toast i{width:26px;height:26px;border-radius:50%;background:#34C27A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;flex:none}
+#toast small{display:block;color:#B9BACB;font-size:11.5px}
+</style></head><body>
+<div class="island"></div>
+<div class="sb"><span>9:41</span><span style="letter-spacing:2px">▂▄▆ ◔</span></div>
+
+<!-- ── Dashboard -->
+<div id="home" class="scr">
+  <div class="hd"><div><div class="muted" style="font-size:13px">Northstar Dental Lab</div><h1>Good morning, Maya</h1></div><div class="av">M</div></div>
+  <button class="hero" id="newcases" style="display:block;width:calc(100% - 36px);text-align:left">
+    <div class="n">6</div><div class="t">New cases to accept</div><div class="s">From 4 practices · 3 since 8am</div><div class="go">View all ›</div>
+  </button>
+  <div class="grid">
+    <div class="tile amb"><div class="n">12</div><div class="l">Due this week</div></div>
+    <div class="tile red"><div class="n">2</div><div class="l">Overdue</div></div>
+    <div class="tile vio"><div class="n">18</div><div class="l">In production</div></div>
+    <div class="tile tea"><div class="n">4</div><div class="l">Ready to ship</div></div>
+  </div>
+  <div class="sec">Latest</div>
+  <div class="feed">
+    <div><i>+</i><span>New case from Camden Dental Studio<small>Amelia Taylor · Crown · 8:52 am</small></span></div>
+    <div><i>+</i><span>New case from Riverside Dental<small>Oliver Hughes · Bridge · 8:31 am</small></span></div>
+  </div>
+</div>
+
+<!-- ── New cases list -->
+<div id="cases" class="scr off-r">
+  <div class="top"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#030213" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></div><h1 style="font-size:24px">New cases <span class="muted" style="font-weight:500;font-size:17px">6</span></h1></div>
+  <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9CB0" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search patient, practice or dentist</div>
+  <div class="chips"><div class="chip on">Received <small>6</small></div><div class="chip">All <small>48</small></div><div class="chip">Due this week <small>12</small></div></div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="fade"></div>
+<div class="tabs" id="tabs">
+  <div class="on" id="t-home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10v10h6v-6h6v6h6V10z"/></svg>Home</div>
+  <div><span class="bd">4</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Shipping</div>
+  <div class="plus">+</div>
+  <div id="t-cases"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5v3l-10 5-10-5z"/></svg>Cases</div>
+  <div><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>Me</div>
+</div>
+
+<div class="dim" id="dim"></div>
+
+<!-- ── Order form viewer -->
+<div class="sheet" id="of">
+  <div class="grab"></div>
+  <div class="ofhd"><div><h3>Order form</h3><div class="sub" id="of-sub"></div></div><b>Smile Genius form</b></div>
+  <div class="paper"><div class="pg" id="pg"></div></div>
+</div>
+
+<!-- ── Change status -->
+<div class="sheet" id="ss">
+  <div class="grab"></div>
+  <h3>Change status</h3><div class="sub" id="ss-sub"></div>
+  <div class="st" id="st"></div>
+  <button class="cta" id="ss-go">Update status</button>
+</div>
+
+<div id="toast"><i>✓</i><span id="tt"></span></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const post = (type, x = {}) => parent.postMessage({ type, ...x }, '*');
+const CASES = [
+  { p: 'Amelia Taylor', id: 'CAS26120310482', d: 'Dr R. Shah', pr: 'Camden Dental Studio', w: 'Crown', sc: 100, due: 'Fri 11 Dec', teeth: [16], mat: 'Zirconia', shade: 'A2', ins: 'Full contour zirconia crown UR6. Light contacts mesial and distal. Natural characterisation, match the adjacent tooth.', scanner: 'Medit i700' },
+  { p: 'Oliver Hughes', id: 'CAS26120310455', d: 'Dr K. Patel', pr: 'Riverside Dental', w: 'Bridge', sc: 92, due: 'Mon 14 Dec' },
+  { p: 'Sophie Clarke', id: 'CAS26120310431', d: 'Dr L. Evans', pr: 'Camden Dental Studio', w: 'Night Guard', sc: 100, due: 'Tue 15 Dec' },
+  { p: 'Harry Wilson', id: 'CAS26120310417', d: 'Dr A. Brooks', pr: 'Elm Tree Dental', w: 'Partial Denture', sc: 88, due: 'Thu 17 Dec' },
+  { p: 'Isla Roberts', id: 'CAS26120310402', d: 'Dr K. Patel', pr: 'Riverside Dental', w: 'Retainers', sc: 100, due: 'Fri 18 Dec' },
+];
+const ini = n => n.split(' ').map(x => x[0]).join('');
+const IC = {
+  form: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 7l4 2.5v5L12 17l-4-2.5v-5z"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+};
+$('list').innerHTML = CASES.map((c, i) => `<div class="case" data-i="${i}">
+  <div class="ini">${ini(c.p)}</div>
+  <div style="min-width:0"><div class="nm">${c.p}<em>${c.sc}</em></div><div class="cid">${c.id}</div>
+    <div class="who"><b>${c.w}</b> · ${c.pr}</div></div>
+  <div class="rt"><button class="pill" id="pill${i}">Received</button><div class="due">Due ${c.due}</div></div>
+  <div class="acts"><button class="act" id="form${i}">${IC.form}Order form</button><button class="act" id="scan${i}">${IC.scan}3D scan</button><button class="act ok" id="acc${i}">${IC.ok}Accept</button></div>
+</div>`).join('');
+
+let toastT;
+function toast(h) { $('tt').innerHTML = h; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2600); }
+const sheet = (id, on) => { $('dim').classList.toggle('on', on); $(id).classList.toggle('up', on); };
+
+$('newcases').onclick = () => {
+  $('home').classList.add('off-l'); $('cases').classList.remove('off-r');
+  $('t-home').classList.remove('on'); $('t-cases').classList.add('on');
+};
+CASES.forEach((c, i) => {
+  $('form' + i).onclick = () => {
+    $('of-sub').textContent = `${c.p} · ${c.id}`;
+    const teeth = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
+    const low = [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+    $('pg').innerHTML = `<div class="h"><div class="lg">smile genius<small>Lab order form</small></div><div class="id">${c.id}<small>${c.scanner || 'Scanner'} · Scan 4821</small><div class="bc"></div></div></div>
+      <div class="g"><div><em>Patient</em><b>${c.p}</b></div><div><em>Practice</em><b>${c.pr}</b></div>
+      <div><em>Dentist</em><b>${c.d}</b></div><div><em>Delivery date</em><b>${c.due}</b></div>
+      <div class="hl" id="h-w"><em>Work</em><b>${c.w} · UR6</b></div><div class="hl" id="h-m"><em>Material</em><b>${c.mat || '—'}</b></div>
+      <div class="hl" id="h-s"><em>Shade</em><b>${c.shade || '—'}</b></div><div><em>Received</em><b>Thu 3 Dec</b></div></div>
+      <div class="teeth"><em>Teeth</em><div class="r">${teeth.map(t => `<i class="${(c.teeth||[]).includes(t)?'on':''}">${t}</i>`).join('')}</div><div class="r">${low.map(t => `<i>${t}</i>`).join('')}</div></div>
+      <div class="ins"><em>Instructions</em>${c.ins || ''}</div>
+      <div class="att"><div><b>Upper scan</b>STL · 18 MB</div><div><b>Lower scan</b>STL · 17 MB</div><div><b>Photos</b>4 images</div></div>`;
+    sheet('of', true);
+  };
+  $('scan' + i).onclick = () => post('scan', { i, p: c.p });
+  $('acc' + i).onclick = () => {
+    const b = $('acc' + i); if (b.classList.contains('done')) return;
+    b.classList.remove('ok'); b.classList.add('done'); b.innerHTML = IC.ok + 'Accepted';
+    const p = $('pill' + i); p.textContent = 'Accepted'; p.className = 'pill acc';
+    toast(`<span><b>Case accepted</b><small>${c.pr} has been notified</small></span>`);
+    post('accepted', { i });
+  };
+  $('pill' + i).onclick = () => {
+    const cur = $('pill' + i).textContent;
+    $('ss-sub').innerHTML = `${c.p} · now <b style="color:#030213">${cur}</b>`;
+    const ST = [['Received', '', 'Case arrived'], ['Under Review', '', 'Checking the prescription'], ['Accepted', 'acc', 'The lab takes the case'], ['In Queue', 'pro', 'Waiting for a technician'], ['In Production', 'pro', 'Being made'], ['Quality Control', 'pro', 'Final checks before sending'], ['Shipped', 'acc', 'On its way to the practice']];
+    $('st').innerHTML = ST.map(([s, k, h]) => `<button data-s="${s}" data-k="${k}" class="${s === cur ? 'cur' : ''}"><span class="pill ${k}">${s}</span><small>${h}</small>${s === cur ? '<span style="font-size:11px;font-weight:600;color:#4D7CF0">Current</span>' : '<span class="ck"></span>'}</button>`).join('');
+    let pick = null;
+    $('st').querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (b.dataset.s === cur) return;
+      $('st').querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); pick = b; $('ss-go').classList.add('on');
+    });
+    $('ss-go').classList.remove('on');
+    $('ss-go').onclick = () => {
+      if (!pick) return;
+      const p = $('pill' + i); p.textContent = pick.dataset.s; p.className = 'pill ' + pick.dataset.k;
+      sheet('ss', false); toast(`<span><b>Status changed to ${pick.dataset.s}</b><small>${c.p} · ${c.id}</small></span>`);
+      post('status', { i, s: pick.dataset.s });
+    };
+    sheet('ss', true);
+  };
+});
+$('dim').onclick = () => { sheet('of', false); sheet('ss', false); };
+window.closeSheets = () => { sheet('of', false); sheet('ss', false); };
+window.highlight = on => ['h-w', 'h-m', 'h-s'].forEach(id => $(id) && ($(id).style.background = on ? '#FFE99A' : ''));
+window.zoomForm = s => { $('pg').style.transform = s; };
+</script>
+</body></html>

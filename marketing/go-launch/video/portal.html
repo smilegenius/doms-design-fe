@@ -1,0 +1,222 @@
+<!doctype html>
+<!-- Lab Portal "All Cases" page with Bulk Actions, rebuilt from the live app's screenshots (Dec 2026)
+     for the Bulk Actions launch video. Patients, practices and case IDs are made up. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1440px;font-family:Poppins,system-ui,sans-serif;color:#0B0B1A;background:#F5F6FA;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+#side{position:fixed;left:0;top:0;bottom:0;width:76px;background:#fff;border-right:1px solid #ECEDF3;display:flex;flex-direction:column;align-items:center;padding-top:20px;gap:22px}
+#side .lg{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#4D8EF7,#A59DFF);display:flex;align-items:center;justify-content:center}
+#side i{width:22px;height:22px;border-radius:6px;background:#E8EAF2;display:block}
+#side i.on{background:#DCE7FF;box-shadow:inset 0 0 0 2px #4D7CF0}
+main{margin-left:76px;padding:22px 34px 40px}
+.top{display:flex;gap:14px;align-items:center}
+.search{flex:1;height:46px;border:1px solid #D9DBE6;border-radius:14px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;color:#9A9CB0;font-size:14px}
+.new{height:46px;padding:0 20px;border:0;border-radius:14px;color:#fff;font-weight:600;font-size:14px;background:linear-gradient(90deg,#A59DFF,#4D8EF7)}
+.me{height:46px;padding:0 14px;border:1px solid #E4E6EE;border-radius:14px;background:#fff;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
+.me b{width:30px;height:30px;border-radius:50%;background:#EEF2FF;color:#3B5BDB;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tabs{display:flex;gap:14px;margin:24px 0 20px;align-items:center}
+.tab{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;font-weight:600;font-size:17px;color:#6B6E85}
+.tab.on{background:#fff;color:#0B0B1A;box-shadow:0 4px 14px rgba(30,40,90,.06)}
+.tab em{font-style:normal;font-size:13.5px;padding:3px 10px;border-radius:999px;background:#E9EAF0;color:#3C3F55;font-weight:700}
+.tab.on em{background:#4D7CF0;color:#fff}
+.tab svg{width:20px;height:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.stat{background:#fff;border:1px solid #E4E6EE;border-radius:14px;height:92px;display:flex;align-items:center;padding:0 22px;gap:22px}
+.stat .n{font-size:40px;font-weight:400;min-width:40px}
+.stat .l{flex:1;font-size:15px;line-height:1.45}.stat .l small{display:block;font-size:13px;color:#55586E}
+.stat .ic{width:52px;height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+/* bulk bar */
+#bar{height:0;overflow:hidden;opacity:0;margin-top:0;transition:all .35s cubic-bezier(.3,.8,.3,1)}
+#bar.on{height:64px;opacity:1;margin-top:22px}
+#bar .in{height:64px;border:1px solid #D7E1FA;background:#F0F4FE;border-radius:16px;display:flex;align-items:center;padding:0 16px 0 26px;gap:16px;box-shadow:0 6px 16px rgba(60,90,200,.08)}
+#lbl{font-weight:600;color:#3456C8;font-size:16px;min-width:230px}
+.clr{color:#8D90A6;font-size:15px;display:flex;gap:6px;align-items:center;margin-right:auto}
+.bb{height:44px;padding:0 18px;border:1px solid #D2DBF3;background:#fff;border-radius:12px;color:#2F4FC4;font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;gap:9px;transition:box-shadow .2s}
+.bb.dis{background:#E9EAEE;border-color:#E9EAEE;color:#9A9CB0}
+.bb.busy{box-shadow:0 0 0 3px #fff,0 0 0 5px #3B62D8}
+.bb.pri{border:1.5px solid #3B62D8}
+.sep{width:1px;height:30px;background:#D7DCEA}
+.spin{width:15px;height:15px;border:2.2px solid #C9D5F7;border-top-color:#3B62D8;border-radius:50%;animation:sp .7s linear infinite;display:none}
+.busy .spin{display:inline-block}.busy .ico{display:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* table */
+.tbl{margin-top:22px;background:#fff;border:1px solid #E4E6EE;border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:70px 290px 235px 190px 130px 180px 1fr;white-space:nowrap;align-items:center;border-bottom:1px solid #EEF0F5;position:relative;transition:background .3s}
+.row.hd{height:64px;background:#F8F9FC;font-size:13px;font-weight:600;letter-spacing:1.4px;color:#9A9CB5}
+.row.r{height:92px}
+.row.r::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+.row.sel{background:#F7F9FF}
+.cb{width:22px;height:22px;border:1.6px solid #C5C8D6;border-radius:5px;margin-left:30px;display:flex;align-items:center;justify-content:center;background:#fff}
+.cb.on{border-color:#5B83E8}
+.cb.on::after{content:'';width:10px;height:6px;border-left:2.2px solid #3B62D8;border-bottom:2.2px solid #3B62D8;transform:rotate(-45deg) translate(1px,-1px)}
+.cb.part::after{content:'';width:8px;height:14px;background:#5B83E8;border-radius:2px;margin-left:-6px}
+.st{display:flex;align-items:center;gap:12px}
+.sc{width:44px;height:44px;border-radius:50%;border:1px solid #E6E7EE;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;flex:none}
+.sc.medit{background:#9FA6F3;border:0;color:#fff;font-size:9.5px;letter-spacing:.5px}
+.sc.tri{font-size:10.5px}
+.pills{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;transition:all .4s}
+.pill.rec{background:#DFE9FF;border:1px solid #BFD3FB;color:#2E5BD8}
+.pill.dr{background:#F1F2F5;border:1px solid #E1E3EA;color:#3C3F55}
+.pill.rv{background:#FFF1F3;border:1px solid #F7CBD3;color:#B6324F;height:28px;font-size:13px}
+.pill.acc{background:#E3F6EA;border:1px solid #B6E5C7;color:#1E7A45}
+.sco{display:flex;align-items:center;gap:12px}
+.sco b{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid}
+.sco .g{border-color:#A8E6C4;background:#F1FCF6;color:#1F6E46}.sco .o{border-color:#F4DA94;background:#FFFAEB;color:#9A5B0C}.sco .x{border-color:#F3B4B4;background:#FFF4F4;color:#B42318}
+.sco>span{font-size:15px;font-weight:600}.sco small{display:block;font-weight:400;color:#8D90A6;font-size:13.5px}
+.cid{color:#2B2F8F;font-weight:600;font-size:15px}
+.mut{color:#3C3F55;font-size:15px}
+.pt{font-size:15px;font-weight:500}.pt small{display:block;color:#8D90A6;font-weight:400;font-size:13px}
+/* modal */
+#scrim{position:fixed;inset:0;background:rgba(245,246,250,.7);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+#scrim.on{opacity:1;pointer-events:auto}
+#modal{position:fixed;left:50%;top:70px;width:600px;margin-left:-300px;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(20,30,80,.22);padding:34px 32px 30px;z-index:21;opacity:0;transform:translateY(16px) scale(.98);transition:all .35s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+#modal.on{opacity:1;transform:none;pointer-events:auto}
+#modal h2{margin:0;text-align:center;color:#1B1F5E;font-size:25px;font-weight:700}
+#modal .sub{text-align:center;color:#6B6E85;font-size:15px;margin:10px 0 18px}
+.fl{font-weight:500;font-size:15.5px;margin:16px 0 8px}
+.sel{position:relative}
+.sel .v{height:50px;border:1px solid #D9DBE6;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:15px;background:#fff}
+.sel .v::after{content:'';width:9px;height:9px;border-right:1.6px solid #8D90A6;border-bottom:1.6px solid #8D90A6;transform:rotate(45deg) translateY(-3px)}
+.sel.open .v{border-color:#33364A;color:#A2A4B5}
+.sel ul{list-style:none;margin:6px 0 0;padding:5px;position:absolute;left:0;right:0;top:100%;background:#fff;border-radius:12px;box-shadow:0 18px 40px rgba(20,30,80,.16);border:1px solid #EEF0F5;z-index:5;opacity:0;transform:translateY(-6px);pointer-events:none;transition:all .2s}
+.sel.open ul{opacity:1;transform:none;pointer-events:auto}
+.sel li{padding:13px 16px;border-radius:9px;font-size:15px}
+.sel li.cur{font-weight:600;background:#F4F4F6}
+.sel li.hov{background:#EEF3FF}
+.chk{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:15.5px}
+.chk .cb{margin:0;width:24px;height:24px;border-color:#1B1F5E;border-width:2px}
+.hint{color:#6B6E85;font-size:13.5px;margin-top:8px;line-height:1.45}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.acts button{height:54px;border-radius:12px;font-size:17px;font-weight:600}
+.cancel{background:#fff;border:1px solid #E1E3EA;color:#33364A}
+.print{border:0;color:#fff;background:linear-gradient(90deg,#A59DFF,#5B8DEF)}
+#toast{position:fixed;left:50%;bottom:40px;transform:translate(-50%,30px);opacity:0;background:#0B0B1A;color:#fff;border-radius:14px;padding:14px 20px;font-size:15px;display:flex;gap:12px;align-items:center;transition:all .4s;z-index:30}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast i{width:26px;height:26px;border-radius:50%;background:#34C27A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+</style></head><body>
+<div id="side"><div class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 13c2.5 3 11.5 3 14 0"/></svg></div><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<main>
+  <div class="top"><div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A9CB0" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search patient, case ID, practice or dentist</div>
+    <button class="new">+ New case</button><div class="me"><b>NL</b>Northstar Lab</div></div>
+  <div class="tabs">
+    <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="#4D7CF0" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>All Cases <em>3042</em></div>
+    <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="#9A9CB5" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Complete <em>244</em></div>
+    <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="#9A9CB5" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Needs Attention <em>197</em></div>
+    <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="#9A9CB5" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Incomplete <em>158</em></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">1</div><div class="l">Last Hour<small>Recent activity</small></div><div class="ic" style="background:#F9D9D9"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3C3F55" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div>
+    <div class="stat"><div class="n">18</div><div class="l">New Cases Today<small>Last 24 hours</small></div><div class="ic" style="background:#DDD5BD"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3C3F55" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/></svg></div></div>
+    <div class="stat"><div class="n">111</div><div class="l">This Week</div><div class="ic" style="background:#FBC7A6"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3C3F55" stroke-width="1.8"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg></div></div>
+  </div>
+  <div id="bar"><div class="in">
+    <div id="lbl">0 cases selected</div>
+    <div class="clr">✕ Clear selection</div>
+    <button class="bb" id="dl"><span class="spin"></span><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download files</button>
+    <button class="bb" id="pr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3"/><path d="M7 14h10v7H7z"/></svg>Print order forms</button>
+    <span class="sep"></span>
+    <button class="bb dis" id="mr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 13 4 4 8-9M10 15l2 2 8-9"/></svg><span>Move to Received (<span id="mrn">0</span>)</span></button>
+    <button class="bb pri" id="ac"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg><span>Accept (<span id="acn">0</span>)</span></button>
+  </div></div>
+  <div class="tbl" id="tbl">
+    <div class="row hd"><div><div class="cb" id="all"></div></div><div>STATUS</div><div>SCORE</div><div>CASE ID</div><div>SCANNER ID</div><div>PATIENT</div><div>PRACTICE</div></div>
+  </div>
+</main>
+<div id="scrim"></div>
+<div id="modal">
+  <h2>Print order forms for <span id="mn">4</span> cases</h2>
+  <div class="sub">Choose which form prints for the cases you ticked.</div>
+  <div class="fl">Order form</div>
+  <div class="sel" id="s-form"><div class="v">Smile Genius order form</div><ul><li class="cur">Smile Genius order form</li><li>Original order form (scanner / email)</li><li>Both</li></ul></div>
+  <div class="fl">Cases with no original</div>
+  <div class="sel" id="s-orig"><div class="v">Print their Smile Genius form instead</div><ul><li class="cur">Print their Smile Genius form instead</li><li>Skip them</li></ul></div>
+  <div class="fl">Order</div>
+  <div class="sel" id="s-order"><div class="v">As ticked</div><ul><li class="cur">As ticked</li><li>Case ID</li><li>Practice</li><li>Delivery date</li></ul></div>
+  <div class="chk"><div class="cb" id="save"></div>Save these choices for my lab</div>
+  <div class="hint">Saved for everyone in your lab. Change them any time in Settings → Bulk Actions.</div>
+  <div class="acts"><button class="cancel">Cancel</button><button class="print" id="doprint">Print</button></div>
+</div>
+<div id="toast"><i>✓</i><span id="tt"></span></div>
+<script>
+const CASES = [
+  { id: 'CAS26120371224', sc: 'iTero', scid: '332061508', st: 'rec', score: 100, p: 'Hannah Price', w: 'Crown · UR6', pr: 'Brightside Dental', dent: 'Dr A. Shah', due: 'Tue 8 Dec' },
+  { id: 'CAS26120366810', sc: 'iTero', scid: '332058872', st: 'draft', score: 85, miss: 'Reservoirs, PLY', p: 'Oliver Grant', w: 'Aligners', pr: 'Park Lane Dental', dent: 'Dr R. Moss' },
+  { id: 'CAS26120359147', sc: 'MEDIT', scid: 'MD-48211', st: 'rec', score: 100, p: 'Sophie Turner', w: 'Bridge · LL5–LL7', pr: 'Camden Dental Studio', dent: 'Dr O. Reed', due: 'Wed 9 Dec' },
+  { id: 'CAS26120352063', sc: '3Shape', scid: '9F3K2-118', st: 'rec', score: 92, p: 'Ethan Clarke', w: 'Night guard', pr: 'Riverside Smiles', dent: 'Dr L. Hart', due: 'Mon 7 Dec' },
+  { id: 'CAS26120347795', sc: 'iTero', scid: '332049915', st: 'rec', score: 70, miss: 'Shade', p: 'Grace Bennett', w: 'Veneers · UR1–UL1', pr: 'Harbour Dental', dent: 'Dr J. Cole', due: 'Fri 11 Dec' },
+  { id: 'CAS26120341528', sc: 'iTero', scid: '332047730', st: 'rec', score: 100, p: 'Amir Patel', w: 'Implant crown · LR6', pr: 'Kings Road Dental', dent: 'Dr M. Price', due: 'Thu 10 Dec' },
+  { id: 'CAS26120338416', sc: 'MEDIT', scid: 'MD-48107', st: 'draft', score: 40, miss: 'Teeth, Material, STL', p: 'Lucy Hughes', w: 'Partial denture', pr: 'Demo Clinic', dent: 'Dr T. Lane' },
+  { id: 'CAS26120330981', sc: '3Shape', scid: '9F3J8-640', st: 'rec', score: 95, p: 'Noah Edwards', w: 'Retainers', pr: 'Elm Tree Dental', dent: 'Dr S. Khan', due: 'Fri 11 Dec' },
+];
+const cube = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>';
+const tbl = document.getElementById('tbl');
+CASES.forEach(c => {
+  const tone = c.score >= 90 ? 'g' : c.score >= 60 ? 'o' : 'x';
+  const label = c.score >= 90 ? 'Complete' : c.score >= 60 ? 'Needs Attention' : 'Incomplete';
+  const col = { g: '#3BC46B', o: '#F5B24A', x: '#EF5A5A' }[tone];
+  const scl = c.sc === 'MEDIT' ? 'sc medit' : c.sc === '3Shape' ? 'sc tri' : 'sc';
+  const r = document.createElement('div');
+  r.className = 'row r'; r.dataset.id = c.id; r.style.setProperty('--c', col);
+  r.innerHTML = `<div><div class="cb"></div></div>
+    <div class="st"><div class="${scl}">${c.sc}</div><div class="pills">${c.st === 'rec' ? `<span class="pill rec">${cube}<span class="t">Received</span></span>` : `<span class="pill dr">${cube}Draft (AI Enriched)</span><span class="pill rv">✦ Needs your review</span>`}</div></div>
+    <div class="sco"><b class="${tone}">${c.score}</b><span style="color:${{ g: '#1F7A4D', o: '#A8570C', x: '#B42318' }[tone]}">${label}${c.miss ? `<small>Missing: ${c.miss}</small>` : ''}</span></div>
+    <div class="cid">${c.id}</div><div class="mut">${c.scid}</div>
+    <div class="pt">${c.p}<small>${c.w}</small></div><div class="mut">${c.pr}</div>`;
+  tbl.appendChild(r);
+});
+const sel = new Set();
+const $ = id => document.getElementById(id);
+function render() {
+  document.querySelectorAll('.row.r').forEach(r => { const on = sel.has(r.dataset.id); r.classList.toggle('sel', on); r.querySelector('.cb').classList.toggle('on', on); });
+  $('all').className = 'cb' + (sel.size ? ' part' : '');
+  $('bar').classList.toggle('on', sel.size > 0);
+  $('lbl').textContent = `${sel.size} case${sel.size === 1 ? '' : 's'} selected`;
+  const picked = CASES.filter(c => sel.has(c.id));
+  $('mrn').textContent = picked.filter(c => c.st === 'draft').length;
+  $('acn').textContent = picked.filter(c => c.st === 'rec').length;
+  $('mr').classList.toggle('dis', !picked.some(c => c.st === 'draft'));
+  $('mn').textContent = sel.size;
+}
+document.querySelectorAll('.row.r .cb').forEach(cb => cb.onclick = () => { const id = cb.closest('.row').dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); render(); });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// Download: no questions, one zip. The bar shows the progress.
+$('dl').onclick = async () => {
+  const n = sel.size; $('dl').classList.add('busy');
+  for (let i = 0; i <= n; i++) { $('lbl').textContent = `Preparing order forms ${i}/${n}`; await wait(380); }
+  for (let i = 1; i <= n; i++) { $('lbl').textContent = `Zipping files ${i}/${n}`; await wait(480); }
+  $('dl').classList.remove('busy'); render();
+  parent.postMessage({ type: 'downloaded', n, cases: CASES.filter(c => sel.has(c.id)) }, '*');
+};
+$('pr').onclick = () => { $('scrim').classList.add('on'); $('modal').classList.add('on'); };
+document.querySelectorAll('.sel .v').forEach(v => v.onclick = () => { const s = v.parentElement; document.querySelectorAll('.sel').forEach(o => o !== s && o.classList.remove('open')); s.classList.toggle('open'); });
+document.querySelectorAll('.sel li').forEach(li => {
+  li.onmouseenter = () => li.classList.add('hov'); li.onmouseleave = () => li.classList.remove('hov');
+  li.onclick = () => { const s = li.closest('.sel'); s.querySelectorAll('li').forEach(x => x.classList.toggle('cur', x === li)); s.querySelector('.v').textContent = li.textContent; s.classList.remove('open'); };
+});
+$('save').onclick = () => $('save').classList.toggle('on');
+$('doprint').onclick = () => {
+  $('modal').classList.remove('on'); $('scrim').classList.remove('on');
+  const order = document.querySelector('#s-order .v').textContent;
+  let picked = CASES.filter(c => sel.has(c.id));
+  if (order === 'Delivery date') picked = picked.slice().sort((a, b) => parseInt(a.due.split(' ')[1]) - parseInt(b.due.split(' ')[1]));
+  parent.postMessage({ type: 'print', cases: picked }, '*');
+};
+$('ac').onclick = async () => {
+  const ids = CASES.filter(c => sel.has(c.id) && c.st === 'rec').map(c => c.id);
+  $('ac').classList.add('busy');
+  for (const id of ids) {
+    const p = document.querySelector(`.row[data-id="${id}"] .pill.rec`);
+    p.className = 'pill acc'; p.querySelector('.t').textContent = 'Accepted'; await wait(220);
+  }
+  $('ac').classList.remove('busy');
+  $('tt').innerHTML = `<b>${ids.length} cases accepted</b> · each practice has been notified`; $('toast').classList.add('on');
+  parent.postMessage({ type: 'accepted', n: ids.length }, '*');
+  setTimeout(() => { sel.clear(); render(); }, 1400);
+};
+render();
+</script>
+</body></html>

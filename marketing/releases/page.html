@@ -1,0 +1,291 @@
+<title>Marketing Releases</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a library the team opens to grab assets fast
+   IDEA a press-kit filing cabinet: release drawers, one folder per audience, files you can lift out
+   PICTURE the folder itself: each audience's kit laid out as real files (video, GIF, email, WhatsApp bubble)
+   COLOUR white ground, ink #030213, Smile Genius blue #1565C0, violet #6A4BE0 for demo-led folders, WhatsApp green
+   TYPE Poppins (brand) for headings + Inter for text
+   LAYOUT laptop: sticky folder tree left, search + filters across the top, folder contents right; phone: search, folder picker, contents */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c13);--ink:light-dark(#030213,#eef0f7);--mut:light-dark(#5A5568,#a4a7b8);--line:light-dark(#E6E7EE,#252736);--card:light-dark(#F6F7FB,#141622);--raised:light-dark(#ffffff,#1a1c2a);--blue:light-dark(#1565C0,#82B4FF);--blues:light-dark(#EAF1FF,#16264a);--vio:light-dark(#6A4BE0,#B9A9FF);--vios:light-dark(#F0EBFF,#241c48);--wa:light-dark(#0E7C42,#5BD69A);--was:light-dark(#E7FFDB,#12301f);--pri:light-dark(#1565C0,#2F6FD6);--amb:light-dark(#8A5A00,#F5C451);--ambs:light-dark(#FFF4D6,#33270b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
+a{color:var(--blue)}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{border-bottom:1px solid var(--line);padding-block:20px 16px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top-in{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 28px;align-items:center}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#4D8EF7,#9C8CFF);display:grid;place-items:center}
+.brand h1{font-size:24px}
+.brand small{display:block;font:500 13px Inter,sans-serif;color:var(--mut);letter-spacing:0}
+.find{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.search{flex:1 1 280px;max-width:460px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 12px;height:44px}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blues)}
+.search input{flex:1;border:0;background:none;outline:none;font:16px Inter,sans-serif;color:var(--ink);height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:500;color:var(--mut)}
+.chip:hover{border-color:var(--blue);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.wrap{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;padding-block:24px 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+nav.tree{position:sticky;top:16px;align-self:start;font-size:14.5px}
+.tree .rel{font:600 13px Inter,sans-serif;color:var(--mut);margin:0 0 6px 10px}
+.tree a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;color:var(--ink);text-decoration:none}
+.tree a:hover{background:var(--card)}
+.tree a[aria-current=page]{background:var(--blues);color:var(--blue);font-weight:600}
+.tree a .n{color:var(--mut);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tree .grp{margin:14px 0 4px 10px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.tree .sub a{padding-left:22px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.jump{display:none;margin-bottom:12px}
+.crumbs{font-size:13.5px;color:var(--mut);margin-bottom:10px}
+.crumbs a{color:var(--mut);text-decoration:none}.crumbs a:hover{color:var(--blue)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px 32px;align-items:start;margin-bottom:26px}
+.head h2{font-size:clamp(28px,3.4vw,40px)}
+.head .lede{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;font-size:14.5px}
+.rules dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.rules dt{font-weight:600}.rules dd{margin:0;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.p-email{background:var(--blues);color:var(--blue)}.p-whatsapp{background:var(--was);color:var(--wa)}.p-demo{background:var(--vios);color:var(--vio)}.p-video,.p-gif,.p-blog,.p-newsletter,.p-post,.p-socialgif{background:var(--card);color:var(--mut);border:1px solid var(--line)}
+.feat{border-top:1px solid var(--line);padding-top:22px;margin-top:26px}
+.feat h3{font-size:22px;margin-bottom:4px}
+.feat .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px}
+.media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-content:start}
+.media.wide{grid-template-columns:minmax(0,1fr)}
+.comms{display:grid;gap:14px;align-content:start}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h4{margin:0;font:600 15px Inter,sans-serif}
+.card .meta{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.where{font-size:12.5px;color:var(--mut)}
+.where a{color:var(--mut)}
+.frame{border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.frame video,.frame img{display:block;width:100%;height:auto}
+.frame.tall{aspect-ratio:9/16}.frame.tall video{height:100%;object-fit:cover}
+.frame.sq{aspect-ratio:1/1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:7px 12px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{color:#fff;filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:default}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:start;font-size:14px}
+.kv b{font-weight:600;color:var(--mut);font-size:13px;padding-top:1px;white-space:nowrap}
+.kv span{overflow-wrap:anywhere}
+.mini{border:0;background:none;color:var(--blue);font-size:13px;font-weight:600;padding:0}
+.bubble{background:var(--was);border-radius:14px 14px 14px 4px;padding:12px 14px;white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:300px;overflow:auto}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:28px;color:var(--mut);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:none;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:600;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.post{white-space:pre-wrap;font-size:14px;max-height:260px;overflow:auto;background:var(--card);border-radius:12px;padding:12px}
+.aud-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.aud{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:18px;padding:16px;transition:border-color .15s}
+.aud:hover{border-color:var(--blue)}
+.aud h4{margin:0;font:600 17px Poppins,sans-serif}
+.aud p{margin:0;font-size:14px;color:var(--mut)}
+.rel-card{border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;text-decoration:none;color:var(--ink);background:linear-gradient(120deg,var(--blues),var(--vios))}
+.rel-card h3{font-size:26px}
+.rel-card p{margin:6px 0 0;color:var(--mut)}
+.stats{display:flex;gap:18px;flex-wrap:wrap}
+.stats div{font-size:13px;color:var(--mut)}.stats b{display:block;font:700 26px Poppins,sans-serif;color:var(--ink)}
+.results-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:16px}
+.md{font-size:15px;max-width:72ch}
+.md h1{font-size:26px;margin:0 0 10px}.md h2{font-size:20px;margin:22px 0 8px}.md h3{font-size:17px;margin:18px 0 6px}
+.md img{max-width:320px;width:100%;border-radius:14px}
+.md hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:1080px){.kit{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:16px}nav.tree{display:none}.jump{display:block;width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:16px Inter,sans-serif;padding:0 10px}.top-in{grid-template-columns:minmax(0,1fr)}.find{justify-content:flex-start}.search{max-width:none}}
+@media(max-width:520px){.media{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rel-card{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:minmax(0,1fr) auto}.kv b{grid-column:1/-1;padding:0}}
+</style>
+
+<header class="top"><div class="top-in">
+  <div class="brand"><div class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+    <div><h1>Marketing Releases</h1><small>Every release’s videos, GIFs, emails and posts, by audience</small></div></div>
+  <div class="find">
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search: dispatch, nurture, WhatsApp, blog…" autocomplete="off" aria-label="Search all assets"></label>
+    <div class="chips" id="types" role="group" aria-label="Filter by type"></div>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <nav class="tree" id="tree" aria-label="Folders"></nav>
+  <main>
+    <select class="jump" id="jump" aria-label="Go to folder"></select>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const AUD = Object.fromEntries(D.audiences.map(a => [a.id, a]));
+const DOT = { 'paid-labs': '#1565C0', 'free-labs': '#2BA3B8', 'nurture-labs': '#6A4BE0', 'clinics': '#E8792B', 'nurture-groups': '#B04BC9', 'dental-groups': '#8A8D9E', other: '#0E7C42' };
+const OTHER = [['blogs', 'Blogs'], ['newsletter', 'LinkedIn newsletter'], ['social', 'Social posts']];
+const TYPES = [['video', 'Videos'], ['gif', 'GIFs'], ['email', 'Emails'], ['whatsapp', 'WhatsApp'], ['blog', 'Blogs'], ['newsletter', 'Newsletter'], ['post', 'Social posts']];
+const TYPE_NAME = { video: 'Video', gif: 'GIF', email: 'Email', whatsapp: 'WhatsApp', blog: 'Blog', newsletter: 'Newsletter', post: 'Social post', socialgif: 'Social GIF' };
+const typeKey = t => t === 'socialgif' ? 'gif' : t;
+const all = D.releases.flatMap(r => r.assets.map(a => ({ ...a, relName: r.name })));
+const folderName = (a) => a.aud === 'other' ? 'Other assets' : AUD[a.aud].name;
+const secName = (a) => a.aud === 'other' ? (OTHER.find(o => o[0] === a.sec) || [, a.sec])[1] : D.features[a.sec];
+const hay = a => [a.title, a.subject, a.alt, a.preview, a.summary, a.tags, a.text, a.linkedin, folderName(a), secName(a), TYPE_NAME[a.type], a.type === 'whatsapp' ? 'whatsapp message' : '', (a.labels || []).join(' '), a.relName].join(' ').toLowerCase();
+let q = '', type = '';
+
+// ── Top filters
+const typesEl = document.getElementById('types');
+typesEl.innerHTML = TYPES.map(([k, l]) => `<button class="chip" data-t="${k}" aria-pressed="false">${l}</button>`).join('');
+typesEl.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; type = type === b.dataset.t ? '' : b.dataset.t; render(); });
+const qEl = document.getElementById('q');
+qEl.addEventListener('input', () => { q = qEl.value.trim().toLowerCase(); render(); });
+
+// ── Folders
+const count = (rel, aud, sec) => all.filter(a => a.rel === rel && a.aud === aud && (!sec || a.sec === sec)).length;
+function tree(route) {
+  return D.releases.map(r => `<div class="rel">${esc(r.date)}</div>
+    <a href="#${r.id}" ${route === r.id ? 'aria-current="page"' : ''}><span>${esc(r.name)}</span></a>
+    <div class="grp">Audiences</div><div class="sub">
+    ${D.audiences.map(a => `<a href="#${r.id}-${a.id}" ${route === `${r.id}-${a.id}` ? 'aria-current="page"' : ''}><span><i class="dot" style="background:${DOT[a.id]}"></i>${esc(a.name)}</span><span class="n">${count(r.id, a.id) || '–'}</span></a>`).join('')}
+    </div><div class="grp">Other assets</div><div class="sub">
+    ${OTHER.map(([k, l]) => `<a href="#${r.id}-other-${k}" ${route === `${r.id}-other-${k}` ? 'aria-current="page"' : ''}><span><i class="dot" style="background:${DOT.other}"></i>${l}</span><span class="n">${count(r.id, 'other', k)}</span></a>`).join('')}
+    </div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">') +
+    `<p class="where" style="margin:18px 10px 0">New release? Add its folder to <code>marketing/releases</code> and rebuild.</p>`;
+}
+function jump(route) {
+  const opts = [['', 'All releases']];
+  for (const r of D.releases) {
+    opts.push([r.id, `${r.name}: overview`]);
+    for (const a of D.audiences) opts.push([`${r.id}-${a.id}`, `${r.name} › ${a.name}`]);
+    for (const [k, l] of OTHER) opts.push([`${r.id}-other-${k}`, `${r.name} › ${l}`]);
+  }
+  return opts.map(([v, l]) => `<option value="${v}" ${v === route ? 'selected' : ''}>${esc(l)}</option>`).join('');
+}
+document.getElementById('jump').addEventListener('change', e => { location.hash = e.target.value; });
+
+// ── Asset cards
+const dl = (src, name) => `<button type="button" class="btn dl" data-dl="${esc(src)}" data-name="${esc(name)}" hidden>Download</button>`;
+const copyBtn = (txt, label = 'Copy') => `<button type="button" class="mini cp" data-copy="${esc(txt)}">${label}</button>`;
+const where = a => `<div class="where"><a href="#${a.rel}${a.aud === 'other' ? '-other-' + a.sec : '-' + a.aud}">${esc(a.relName)} › ${esc(folderName(a))} › ${esc(secName(a))}</a></div>`;
+function card(a, showWhere) {
+  const w = showWhere ? where(a) : '';
+  const name = a.src ? a.src.split('/').pop() : '';
+  if (a.type === 'video') return `<div class="card">${w}<div class="frame ${a.ratio === '9:16' ? 'tall' : ''}"><video controls playsinline preload="none" src="${esc(a.src)}" poster="${esc(a.poster)}"></video></div>
+    <h4>${esc(a.title)}</h4><div class="meta"><span class="pill p-video">Video</span>${esc(a.length)} · ${esc(a.ratio)} · ${esc(a.size)}</div><div class="acts">${dl(a.src, name)}</div></div>`;
+  if (a.type === 'gif' || a.type === 'socialgif') return `<div class="card">${w}<div class="frame ${a.type === 'socialgif' ? 'sq' : ''}"><img loading="lazy" src="${esc(a.src)}" alt="${esc(a.title)}"></div>
+    <h4>${esc(a.title)}</h4><div class="meta"><span class="pill p-gif">GIF</span>${a.length ? esc(a.length) + ' · ' : ''}${esc(a.size)}</div>${a.summary ? `<div class="where">${esc(a.summary)}</div>` : ''}<div class="acts">${dl(a.src, name)}</div></div>`;
+  if (a.type === 'email') return `<div class="card">${w}<div class="meta"><span class="pill p-email">Email</span>${a.demo ? '<span class="pill p-demo">Book-demo link</span>' : ''}</div>
+    <div class="kv"><b>Subject</b><span>${esc(a.subject)}</span>${copyBtn(a.subject)}<b>Alt subject</b><span>${esc(a.alt)}</span>${copyBtn(a.alt)}<b>Preview</b><span>${esc(a.preview)}</span>${copyBtn(a.preview)}</div>
+    <div class="acts"><a class="btn pri" href="${esc(a.href)}">Open the email</a></div><div class="where">Opens the full email with its own Copy button for HubSpot or Gmail.</div></div>`;
+  if (a.type === 'whatsapp') return `<div class="card">${w}<div class="meta"><span class="pill p-whatsapp">WhatsApp</span>${a.attach ? `Attach <b>${esc(a.attach)}</b>` : ''}</div>
+    <div class="bubble">${esc(a.text)}</div><div class="acts"><button type="button" class="btn cp" data-copy="${esc(a.text)}">Copy message</button></div></div>`;
+  if (a.type === 'blog') return `<div class="card">${w}${a.thumb ? `<div class="frame sq" style="max-height:180px;aspect-ratio:auto"><img loading="lazy" src="${esc(a.thumb)}" alt="" style="height:180px;object-fit:cover"></div>` : ''}
+    <div class="meta"><span class="pill p-blog">Blog</span>/${esc(a.slug)}</div><h4>${esc(a.title)}</h4><div class="where">${esc(a.summary)}</div>
+    <div class="acts"><a class="btn pri" href="${esc(a.href)}">Read</a><button type="button" class="btn cp" data-copy="${esc(a.html)}">Copy HTML</button><button type="button" class="btn cp" data-copy="${esc(a.metaDesc)}">Copy meta</button></div></div>`;
+  if (a.type === 'newsletter') return `<div class="card">${w}<div class="meta"><span class="pill p-newsletter">LinkedIn newsletter</span></div><h4>${esc(a.title)}</h4><div class="where">${esc(a.summary)}</div>
+    <div class="acts"><a class="btn pri" href="#${a.rel}-other-newsletter">Read</a><button type="button" class="btn cp" data-copy="${esc(a.text)}">Copy text</button></div></div>`;
+  if (a.type === 'post') { const id = esc(a.id); return `<div class="card">${w}${a.gif ? `<div class="frame sq"><img loading="lazy" src="${esc(a.gif)}" alt=""></div>` : ''}<div class="meta"><span class="pill p-post">Social post</span></div><h4>${esc(a.title.replace(/^Post \d+ · /, ''))}</h4>
+    <div class="tabs" role="tablist">${['linkedin', 'instagram', 'facebook'].map((p, i) => `<button role="tab" data-post="${id}" data-p="${p}" aria-selected="${i === 0}">${p === 'linkedin' ? 'LinkedIn' : p === 'instagram' ? 'Instagram' : 'Facebook'}</button>`).join('')}</div>
+    ${['linkedin', 'instagram', 'facebook'].map((p, i) => `<div class="post" data-panel="${id}-${p}" ${i ? 'hidden' : ''}>${esc(a[p])}</div>`).join('')}
+    <div class="acts"><button type="button" class="btn cp" data-copy-post="${id}">Copy caption</button>${a.gif ? dl(a.gif, a.gif.split('/').pop()) : ''}</div></div>`; }
+  return '';
+}
+
+// ── Views
+const crumbs = parts => `<div class="crumbs"><a href="#">All releases</a>${parts.map(([h, l]) => ` › ${h ? `<a href="#${h}">${esc(l)}</a>` : esc(l)}`).join('')}</div>`;
+function home() {
+  return `<div class="head"><div><h2>Releases</h2><p class="lede">Open a release, then an audience, to grab its videos, GIFs, emails and WhatsApp messages. Or search everything at the top.</p></div></div>` +
+    D.releases.map(r => `<a class="rel-card" href="#${r.id}"><div><span class="pill p-email">${esc(r.date)}</span><h3 style="margin-top:8px">${esc(r.name)}</h3><p>${esc(r.summary)}</p></div>
+      <div class="stats">${[['video', 'Videos'], ['email', 'Emails'], ['whatsapp', 'WhatsApp'], ['other', 'Other assets']].map(([k, l]) => `<div><b>${k === 'other' ? r.assets.filter(a => a.aud === 'other').length : new Set(r.assets.filter(a => a.type === k).map(a => a.src || a.id)).size}</b>${l}</div>`).join('')}</div></a>`).join('');
+}
+function release(r) {
+  return crumbs([['', r.name]]) + `<div class="head"><div><h2>${esc(r.name)}</h2><p class="lede">${esc(r.summary)}</p></div>
+    <div class="rules"><dl><dt>Released</dt><dd>${esc(r.date)}</dd><dt>Rule</dt><dd>One message per feature. Smile Genius Go and Bulk Actions never share an email.</dd></dl></div></div>
+    <div class="aud-grid">${D.audiences.map(a => { const n = count(r.id, a.id); return `<a class="aud" href="#${r.id}-${a.id}"><h4><i class="dot" style="background:${DOT[a.id]}"></i>${esc(a.name)}</h4><p>${esc(a.who)}</p>
+      <div class="meta" style="font-size:13px;display:flex;gap:6px;flex-wrap:wrap">${n ? a.channels.map(c => `<span class="pill p-${c}">${c === 'email' ? 'Email' : 'WhatsApp'}</span>`).join('') + (a.demo ? '<span class="pill p-demo">Book demo</span>' : '') + `<span class="where">${n} assets</span>` : '<span class="where">Nothing this release</span>'}</div></a>`; }).join('')}
+      <a class="aud" href="#${r.id}-other-blogs"><h4><i class="dot" style="background:${DOT.other}"></i>Other assets</h4><p>Blogs, the LinkedIn newsletter and organic posts. Problem, solution, outcome. No product how-tos.</p><div class="where">${count(r.id, 'other')} assets</div></a></div>`;
+}
+function audience(r, a) {
+  const items = r.assets.filter(x => x.aud === a.id);
+  const secs = [...new Set(items.map(x => x.sec))];
+  const head = crumbs([[r.id, r.name], ['', a.name]]) + `<div class="head"><div><h2><i class="dot" style="background:${DOT[a.id]};width:14px;height:14px"></i>${esc(a.name)}</h2><p class="lede">${esc(a.who)}</p></div>
+    <div class="rules"><dl><dt>Tone</dt><dd>${esc(a.tone)}</dd><dt>Send by</dt><dd>${a.channels.map(c => `<span class="pill p-${c}">${c === 'email' ? 'Email' : 'WhatsApp'}</span>`).join(' ')}${a.demo ? ' <span class="pill p-demo">Book-demo link in every email</span>' : ''}</dd></dl></div></div>`;
+  if (!secs.length) return head + `<div class="empty">Nothing for ${esc(a.name.toLowerCase())} in this release.</div>`;
+  return head + secs.map(s => {
+    const it = items.filter(x => x.sec === s), media = it.filter(x => x.type === 'video' || x.type === 'gif'), comms = it.filter(x => x.type === 'email' || x.type === 'whatsapp');
+    const wide = media.some(x => x.ratio === '16:9');
+    return `<section class="feat"><h3>${esc(D.features[s])}</h3><p class="sub">Its own message. ${comms.map(c => TYPE_NAME[c.type]).join(' + ')}, with the video and GIF beside it.</p>
+      <div class="kit"><div class="media ${wide ? 'wide' : ''}">${media.map(x => card(x)).join('')}</div><div class="comms">${comms.map(x => card(x)).join('')}</div></div></section>`;
+  }).join('');
+}
+function md(t) {
+  const inline = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+  return t.split(/\n{2,}/).map(b => {
+    if (/^!\[\]\((social\/[\w.-]+)\)$/.test(b.trim())) return `<p><img src="${esc(b.trim().slice(4, -1))}" alt=""></p>`;
+    if (/^---+$/.test(b.trim())) return '<hr>';
+    const h = b.match(/^(#{1,3}) (.*)/); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
+    if (/^[-*] /.test(b)) return `<ul>${b.split('\n').map(l => `<li>${inline(l.replace(/^[-*] /, ''))}</li>`).join('')}</ul>`;
+    return `<p>${inline(b).replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+}
+function other(r, sec) {
+  const items = r.assets.filter(x => x.aud === 'other' && x.sec === sec);
+  const label = OTHER.find(o => o[0] === sec)[1];
+  const head = crumbs([[r.id, r.name], ['', 'Other assets'], ['', label]]) + `<div class="head"><div><h2>${label}</h2><p class="lede">${sec === 'blogs' ? 'Ready to paste into the website. Each opens as a page, with Copy HTML for the CMS.' : sec === 'newsletter' ? 'This release’s LinkedIn newsletter issue.' : 'Organic posts for LinkedIn, Instagram and Facebook, each with its GIF. Then the GIFs on their own.'}</p></div>
+    <div class="rules"><dl><dt>Rule</dt><dd>Problem, solution, outcome. Never show how a feature works.</dd><dt>Link</dt><dd><a href="https://www.smilegeniusdental.com/book-demo">smilegeniusdental.com/book-demo</a></dd></dl></div></div>`;
+  if (sec === 'newsletter') return head + items.map(n => `<div class="acts" style="margin-bottom:14px"><button type="button" class="btn pri cp" data-copy="${esc(n.text)}">Copy the newsletter text</button></div><article class="md card" style="padding:22px">${md(n.text)}</article>`).join('');
+  if (sec === 'social') return head + `<div class="grid">${items.filter(x => x.type === 'post').map(x => card(x)).join('')}</div><h3 style="margin:30px 0 12px;font-size:20px">Outcome GIFs</h3><div class="grid">${items.filter(x => x.type === 'socialgif').map(x => card(x)).join('')}</div>`;
+  return head + `<div class="grid">${items.map(x => card(x)).join('')}</div>`;
+}
+function results() {
+  let seen = new Set();
+  const hits = all.filter(a => (!type || typeKey(a.type) === type) && (!q || q.split(/\s+/).every(w => hay(a).includes(w))))
+    .filter(a => { const k = (a.type === 'video' || a.type === 'gif') ? a.src : a.id; if (seen.has(k)) return false; seen.add(k); return true; });
+  const label = [type && TYPES.find(t => t[0] === type)[1], q && `“${q}”`].filter(Boolean).join(' · ');
+  return `<div class="results-h"><h2 style="font-size:26px">${hits.length} result${hits.length === 1 ? '' : 's'} <span style="color:var(--mut);font-weight:500">${esc(label)}</span></h2><button class="btn" id="clear">Clear</button></div>` +
+    (hits.length ? `<div class="grid">${hits.map(a => card(a, true)).join('')}</div>` : `<div class="empty">Nothing matches. Try a feature (dispatch, order form, zip), an audience (clinics, nurture) or a channel (WhatsApp).</div>`);
+}
+
+let dlApi = null;
+function render() {
+  const route = location.hash.slice(1);
+  typesEl.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type));
+  document.getElementById('tree').innerHTML = tree(route);
+  document.getElementById('jump').innerHTML = jump(route);
+  const v = document.getElementById('view');
+  if (q || type) v.innerHTML = results();
+  else {
+    const r = D.releases.find(r => route === r.id || route.startsWith(r.id + '-'));
+    const rest = r ? route.slice(r.id.length + 1) : '';
+    v.innerHTML = !r ? home() : !rest ? release(r) : rest.startsWith('other-') && OTHER.some(o => o[0] === rest.slice(6)) ? other(r, rest.slice(6)) : AUD[rest] ? audience(r, AUD[rest]) : release(r);
+  }
+  const c = document.getElementById('clear'); if (c) c.onclick = () => { q = ''; type = ''; qEl.value = ''; render(); };
+  if (dlApi) v.querySelectorAll('.dl').forEach(b => { b.hidden = false; });
+}
+addEventListener('hashchange', () => { q = ''; type = ''; qEl.value = ''; render(); scrollTo(0, 0); });
+
+// ── Copy, tabs, downloads (one listener for the whole view)
+const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1500); };
+const copy = async (b, txt) => { try { await navigator.clipboard.writeText(txt); flash(b, 'Copied'); } catch (e) { flash(b, 'Select to copy'); } };
+document.getElementById('view').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.copy != null) return copy(t, t.dataset.copy);
+  if (t.dataset.copyPost) { const p = document.querySelector(`[data-post="${t.dataset.copyPost}"][aria-selected=true]`).dataset.p; return copy(t, document.querySelector(`[data-panel="${t.dataset.copyPost}-${p}"]`).textContent); }
+  if (t.dataset.post) { document.querySelectorAll(`[data-post="${t.dataset.post}"]`).forEach(x => x.setAttribute('aria-selected', x === t)); document.querySelectorAll(`[data-panel^="${t.dataset.post}-"]`).forEach(x => { x.hidden = x.dataset.panel !== `${t.dataset.post}-${t.dataset.p}`; }); return; }
+  if (t.dataset.dl && dlApi) {
+    t.disabled = true; const o = 'Download'; t.textContent = 'Preparing…';
+    const reset = ms => setTimeout(() => { t.textContent = o; t.disabled = false; }, ms);
+    try { const r = await fetch(t.dataset.dl); if (!r.ok) throw { code: 'fetch' }; await dlApi.save({ filename: t.dataset.name, data: await r.blob() }); t.textContent = 'Saved'; reset(2000); }
+    catch (err) { const c = err && err.code; if (c === 'declined') reset(0); else if (c === 'rate_limited') { t.textContent = 'Try again in a moment'; reset(2500); } else t.textContent = 'Can’t save here'; }
+  }
+});
+render();
+window.claude?.use?.('downloads').then(d => { if (d) { dlApi = d; render(); } }).catch(() => {});
+}
+</script>

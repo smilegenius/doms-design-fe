@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R1 Go: Clinics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#F6F7FB;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#030213}
+.top{max-width:600px;margin:0 auto;padding:32px 16px 8px}
+h1{margin:4px 0 6px;font-size:26px;line-height:34px}
+h2.sec{max-width:600px;margin:36px auto 10px;padding:0 16px;font-size:18px}
+.eyebrow{font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0}
+.top p{margin:0 0 14px;font-size:14px;line-height:22px;color:#5A5568}
+.wrap{max-width:600px;margin:0 auto;padding:8px 16px 16px}
+.meta{margin:0 0 12px;padding:14px 16px;background:#fff;border:1px solid #E0E0E6;border-radius:12px;font-size:13px;line-height:21px;color:#3A3646}
+.prev{margin-top:2px;color:#5A5568}
+.todo{margin:0 0 12px;padding:12px 16px;background:#FFF8E1;border:1px solid #FFE08A;border-radius:12px;font-size:12.5px;line-height:20px;color:#5D4300}
+.todo code{background:#fff;border-radius:4px;padding:0 4px}
+.cp{font:inherit;font-size:12px;font-weight:bold;cursor:pointer;border:1px solid #C8D8FC;background:#EEF4FF;color:#1565C0;border-radius:999px;padding:2px 10px}
+.cp.main{background:#1565C0;color:#fff;border-color:#1565C0;padding:7px 16px;font-size:13px}
+.ok{font-size:12px;color:#2E7D32;font-weight:bold}
+.wa{background:#E7FFDB;border-radius:12px 12px 12px 2px;padding:12px 14px;font-size:14px;line-height:21px;white-space:pre-wrap;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#111;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.wabox{background:#EFEAE2;border:1px solid #E0E0E6;border-radius:14px;padding:16px}
+.att{display:inline-block;font-size:12px;color:#5A5568;background:#fff;border:1px solid #E0E0E6;border-radius:8px;padding:4px 10px;margin-bottom:8px}
+@media (max-width:620px){.col{display:block!important;width:100%!important;padding:0 0 14px 0!important}}
+</style></head><body>
+<div class="top">
+<div class="eyebrow">Release 1 &middot; Smile Genius Go &middot; clinics</div>
+<h1>Smile Genius Go: clinics</h1>
+<p><b>Send to:</b> all clinics (practice managers, dentists, reception), by email and WhatsApp. Click <b>Copy email</b>, paste it into HubSpot or Gmail, then copy the subject.</p>
+</div>
+
+<div class="wrap">
+<div class="todo"><b>Before sending:</b> upload the video to YouTube and the GIF to HubSpot&rsquo;s file manager. Then replace <code>YOUTUBE_CLINIC_URL</code> and <code>HOSTED_CLINIC_GIF_URL</code> in this file. Until then, the copied email has placeholder links.</div>
+<div class="meta">
+<div><b>Subject:</b> <span id="subj">Your lab cases, on your phone</span> <button class="cp" data-t="subj">Copy</button></div>
+<div style="margin-top:4px"><b>Alt subject:</b> <span id="subj2">Create, track and dispatch lab cases from your phone</span> <button class="cp" data-t="subj2">Copy</button></div>
+<div class="prev"><b>Preview line:</b> <span id="pre">Install in a minute. Create cases, check status and dispatch, all from your phone.</span> <button class="cp" data-t="pre">Copy</button></div>
+<div style="margin-top:10px"><button class="cp main" data-h="em">Copy email</button> <span class="ok" id="okem"></span></div>
+</div>
+
+<table id="em" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #E0E0E6;border-radius:14px;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#3A3646;">
+<tr><td style="padding:22px 28px 6px 28px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td valign="middle" width="44" style="width:44px;"><img src="https://framerusercontent.com/images/7JUGPbPdEKu2IPOU9rA9xr9Bpw.jpg" width="34" height="34" alt="Smile Genius" style="display:block;width:34px;height:34px;border:0;border-radius:9px;"></td>
+    <td valign="middle" style="font-size:14px;font-weight:bold;color:#030213;">Smile Genius</td>
+  </tr></table>
+</td></tr>
+
+<tr><td style="padding:14px 28px 0 28px;font-size:15px;line-height:24px;color:#3A3646;">
+  <p style="margin:0 0 14px 0;">Hi {{contact.firstname}},</p>
+  <p style="margin:0 0 6px 0;">Smile Genius Go is here. Your lab cases, on your phone. Less time at the computer, fewer calls to the lab.</p>
+</td></tr>
+
+<tr><td style="padding:16px 28px 0 28px;">
+  <div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0;">New &middot; Smile Genius Go</div>
+  <h2 style="margin:4px 0 0 0;font-size:22px;line-height:30px;color:#030213;">Everything your team needs, nothing it doesn&rsquo;t</h2>
+</td></tr>
+
+<tr><td style="padding:16px 28px 0 28px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td class="col" valign="top" width="230" style="width:230px;padding-right:22px;" align="center">
+      <a href="YOUTUBE_CLINIC_URL" target="_blank" style="text-decoration:none;"><img src="../../gifs/go-clinic-preview.gif" data-email-src="HOSTED_CLINIC_GIF_URL" width="220" alt="Play the Smile Genius Go video for clinics" style="display:block;width:220px;max-width:100%;height:auto;border:0;border-radius:14px;"></a>
+      <a href="YOUTUBE_CLINIC_URL" target="_blank" style="display:inline-block;margin-top:8px;font-size:13px;font-weight:bold;color:#1565C0;text-decoration:none;">&#9654;&nbsp; Watch the short video</a>
+    </td>
+    <td class="col" valign="top" style="font-size:14.5px;line-height:23px;color:#3A3646;">
+      <p style="margin:0 0 8px 0;"><b style="color:#030213;">Step 1: install</b></p>
+      <p style="margin:0 0 4px 0;">1. Open <a href="https://go.smilegenius.app/install" style="color:#1565C0;">go.smilegenius.app/install</a> in Safari</p>
+      <p style="margin:0 0 4px 0;">2. Tap <b>Share</b>, then <b>Add to Home Screen</b></p>
+      <p style="margin:0 0 14px 0;">3. Sign in with your usual login</p>
+      <p style="margin:0 0 16px 0;">Your dashboard shows every case and where it is.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:10px;background-color:#1565C0;">
+        <a href="https://go.smilegenius.app/install" target="_blank" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:10px;">Install Smile Genius Go</a>
+      </td></tr></table>
+    </td>
+  </tr></table>
+</td></tr>
+
+<tr><td style="padding:22px 28px 0 28px;">
+  <div style="font-size:16px;font-weight:bold;color:#030213;margin:0 0 10px 0;">Step 2: get going</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-left:3px solid #C8D8FC;"><tr><td style="padding:2px 0 2px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td style="padding:0 0 12px 0;font-size:14px;line-height:22px;color:#3A3646;">
+      <div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0;">Dentists</div>
+      <b>Create a case</b> in seconds.<br><b>Add files</b> straight from your phone.<br><b>Check the status</b> without calling the lab.
+    </td></tr>
+    <tr><td style="padding:0;font-size:14px;line-height:22px;color:#3A3646;">
+      <div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0;">Reception</div>
+      <b>Search</b> any case.<br><b>Print the order form</b>.<br><b>Mark it dispatched</b> when it goes out.<br><b>Mark it received</b> when it comes back.
+    </td></tr>
+  </table>
+  </td></tr></table>
+</td></tr>
+
+<tr><td style="padding:26px 28px 26px 28px;font-size:14.5px;line-height:23px;color:#3A3646;">
+  <p style="margin:0 0 12px 0;">That&rsquo;s it. Questions? Just reply.</p>
+  <p style="margin:0;">The Smile Genius team</p>
+</td></tr>
+</table>
+</div>
+
+<h2 class="sec">WhatsApp message</h2>
+<div class="wrap">
+<div class="meta">Send with the clinic video attached: <b>go-clinic-whatsapp.mp4</b> (5.5 MB, 77 s, in <code>marketing/go-launch/dist</code>). Check it is under WhatsApp&rsquo;s 16 MB video limit.</div>
+
+<div class="wabox">
+<div class="att">&#128206; Attach: go-clinic-whatsapp.mp4</div>
+<div class="wa" id="wa1">Hi {name} 👋 *Smile Genius Go* is here: your lab cases, on your phone.
+
+*Install (1 minute, no app store)*
+1. Open go.smilegenius.app/install in Safari
+2. Tap Share → Add to Home Screen
+3. Sign in with your usual Smile Genius login
+
+*Dentists* 🦷
+➕ Create a case
+📎 Add files to it
+👀 Check its status
+
+*Reception* 🗂️
+🔍 Search any case
+🖨️ Print the order form
+📦 Mark it dispatched
+✅ Mark it received
+
+Your dashboard shows every case and where it is. Video above 👆</div>
+<div style="margin-top:8px"><button class="cp" data-t="wa1">Copy</button></div>
+</div>
+</div>
+<div style="height:40px"></div>
+
+<script>
+document.querySelectorAll('.cp').forEach(function(b){b.addEventListener('click',async function(){
+ if(b.dataset.t){var t=document.getElementById(b.dataset.t).innerText;try{await navigator.clipboard.writeText(t)}catch(e){};b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500);return}
+ var el=document.getElementById(b.dataset.h).cloneNode(true);el.removeAttribute('id');el.querySelectorAll('img[data-email-src]').forEach(function(i){i.src=i.getAttribute('data-email-src');i.removeAttribute('data-email-src')});var ok=document.getElementById('ok'+b.dataset.h);
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([el.outerHTML],{type:'text/html'}),'text/plain':new Blob([el.innerText],{type:'text/plain'})})]);ok.textContent='Copied. Paste into Gmail or HubSpot.'}
+ catch(e){var h=document.createElement('div');h.style.position='fixed';h.style.left='-9999px';h.appendChild(el);document.body.appendChild(h);var r=document.createRange();r.selectNode(el);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();h.remove();ok.textContent='Copied. Paste into Gmail or HubSpot.'}
+ setTimeout(function(){ok.textContent=''},2500)})});
+</script>
+</body></html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Email preview for Smile Genius Go, from real app screenshots (../screens):
+     cases list → open a case → Files & scans → zoom and turn the 3D scan. 400x720 CSS. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:400px;height:720px;overflow:hidden;background:#fff;font-family:Poppins,sans-serif}
+#cap{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:19px;font-weight:700;color:#030213;transition:opacity .3s}
+#cap b{color:#4D7CF0}
+#ph{position:absolute;left:50px;top:74px;width:300px;height:630px;border-radius:38px;overflow:hidden;background:#F5F6FA;box-shadow:0 0 0 7px #0d0d18,0 0 0 9px #3a3a4a,0 20px 40px -16px rgba(30,40,90,.35)}
+.scr{position:absolute;left:0;top:0;width:300px;transition:transform .5s cubic-bezier(.3,.9,.3,1),opacity .4s}
+#list{top:16px}
+#case{transform:translateX(100%)}
+#case.in{transform:none}
+#dim{position:absolute;inset:0;background:rgba(20,20,30,.45);opacity:0;transition:opacity .4s}
+#dim.on{opacity:1}
+#sh{position:absolute;left:0;top:44px;width:300px;transform:translateY(700px);transition:transform .55s cubic-bezier(.3,.9,.3,1)}
+#sh.up{transform:none}
+#sh>img:first-child{width:300px;display:block}
+.vw{position:absolute;left:17.5px;top:123.6px;width:265px;height:285.9px;overflow:hidden;background:#F8FAFD}
+.vw img{width:100%;height:100%;transition:transform 1s cubic-bezier(.4,0,.2,1)}
+.vb{position:absolute;left:243.4px;top:281.7px;width:37.7px}
+.nm{position:absolute;left:13px;top:37px;width:92px;height:15px;background:#fff;font-size:9.6px;color:#8b8a99;line-height:15px}
+#tap{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(77,142,247,.3);border:2.5px solid #fff;box-shadow:0 3px 12px rgba(21,101,192,.35);opacity:0;z-index:9;transition:left .45s,top .45s,opacity .2s}
+#tap.on{opacity:1}
+#tap.press{animation:pr .3s ease}
+@keyframes pr{50%{transform:scale(.7)}}
+</style></head><body>
+<div id="cap">Your cases, <b>on your phone</b></div>
+<div id="ph">
+  <img id="list" class="scr" src="/__asset/gif-list.png">
+  <img id="case" class="scr" src="/__asset/gif-case.png">
+  <div id="dim"></div>
+  <div id="sh"><img src="/__asset/sheet.png"><div class="nm">Jack</div>
+    <div class="vw"><img id="jaw" src="/__asset/jaw.png"></div><img class="vb" src="/__asset/vbtns.png"></div>
+  <div id="tap"></div>
+</div>
+<script>
+const W = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+async function tap(x, y) { const t = $('tap'); t.style.left = x + 'px'; t.style.top = y + 'px'; t.classList.add('on'); await W(500); t.classList.remove('press'); void t.offsetWidth; t.classList.add('press'); await W(300); }
+const cap = async h => { $('cap').style.opacity = 0; await W(280); $('cap').innerHTML = h; $('cap').style.opacity = 1; };
+window.play = async () => {
+  await W(1200);
+  await tap(150, 194);                          // the first case (Jack)
+  $('tap').classList.remove('on'); $('case').classList.add('in'); await W(600);
+  await cap('Open any case'); await W(900);
+  await tap(150, 401);                          // the 3D scan button
+  $('tap').classList.remove('on');
+  await cap('View the <b>3D scan</b>');
+  $('dim').classList.add('on'); $('sh').classList.add('up'); await W(1200);
+  await tap(261.5, 44 + 296.5);                 // zoom in
+  $('jaw').style.transform = 'scale(1.45)'; await W(1100);
+  await tap(261.5, 44 + 360.5);                 // turn it round
+  $('tap').classList.remove('on');
+  $('jaw').style.transform = 'perspective(600px) rotateX(24deg) rotate(-14deg) scale(1.5)'; await W(1200);
+  $('jaw').style.transform = 'perspective(600px) rotateX(8deg) rotate(10deg) scale(1.3)'; await W(1400);
+  window.done = true;
+};
+</script>
+</body></html>

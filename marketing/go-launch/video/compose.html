@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:600px;height:1067px;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#030213}
+body{background:#fff}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+#top{position:absolute;left:0;right:0;top:0;height:200px;padding:30px 36px 0;text-align:center}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#1565C0;letter-spacing:.2px}
+.brand img{width:34px}
+#cap{margin-top:14px;font-size:26px;line-height:1.28;font-weight:700;letter-spacing:-.3px;min-height:100px;transition:opacity .35s,transform .35s}
+#cap.out{opacity:0;transform:translateY(8px)}
+#cap b{background:linear-gradient(90deg,#4D8EF7,#8F7BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+#phone{position:absolute;left:105px;top:206px;width:390px;height:844px;border-radius:48px;overflow:hidden;background:#F6F7FB;
+  box-shadow:0 0 0 9px #0d0d18,0 0 0 11px #3a3a4a,0 30px 70px -24px rgba(30,40,90,.35)}
+/* Files & scans sheet, from the real app (screens/files-scans.jpg) */
+#scan{position:absolute;inset:0;z-index:30;pointer-events:none;visibility:hidden;transition:visibility 0s .6s}
+#scan.on{visibility:visible;transition:none}
+#scan .dimbg{position:absolute;inset:0;background:rgba(20,20,30,.45);opacity:0;transition:opacity .4s}
+#scan.on .dimbg{opacity:1}
+#scan .sh{position:absolute;left:0;top:60px;width:390px;transform:translateY(900px);transition:transform .55s cubic-bezier(.3,.9,.3,1)}
+#scan.on .sh{transform:none}
+#scan .sh>img:first-child{width:390px;display:block}
+#scan .vw{position:absolute;left:22.8px;top:160.7px;width:344.7px;height:371.7px;overflow:hidden;background:#F8FAFD}
+#scan .vw img{width:100%;height:100%;transform-origin:50% 50%;transition:transform 1.1s cubic-bezier(.4,0,.2,1)}
+#scan .vb{position:absolute;left:316.5px;top:366.3px;width:49px}
+#scan .nm{position:absolute;left:17px;top:48px;width:120px;height:19px;background:#fff;font-size:12.5px;color:#8b8a99;line-height:19px;padding-left:1px}
+#app{position:absolute;inset:0;width:390px;height:844px;border:0}
+.layer{position:absolute;inset:0;transition:opacity .45s, transform .45s}
+.hide{opacity:0;pointer-events:none}
+#tap{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(77,142,247,.28);border:3px solid rgba(255,255,255,.95);box-shadow:0 4px 18px rgba(21,101,192,.35);opacity:0;z-index:50;pointer-events:none;transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1),opacity .25s}
+#tap.on{opacity:1}
+#tap.press{animation:press .35s ease}
+@keyframes press{0%{transform:scale(1)}45%{transform:scale(.72);background:rgba(77,142,247,.55)}100%{transform:scale(1)}}
+/* iOS-ish mock UI */
+.ios{position:absolute;inset:0;background:#fff;font-family:-apple-system,'SF Pro Text',Poppins,sans-serif}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font-weight:600;font-size:15px}
+.island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:118px;height:33px;border-radius:20px;background:#000;z-index:5}
+.url{margin:4px 14px;height:40px;border-radius:12px;background:#EEEEF2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;color:#222}
+.sfbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:#F7F7F9;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding-top:14px;color:#1a73e8;font-size:22px}
+.page{padding:40px 28px;text-align:center}
+.appicon{width:84px;height:84px;border-radius:20px;background:linear-gradient(135deg,#4D8EF7,#A59DFF);display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 10px 24px rgba(77,142,247,.35)}
+.appicon img{width:56px;filter:brightness(0) invert(1)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#F2F2F7;border-radius:14px 14px 0 0;padding:14px 14px 30px;transform:translateY(105%);transition:transform .45s cubic-bezier(.3,.8,.3,1);z-index:6}
+.sheet.up{transform:none}
+.row{background:#fff;border-radius:12px;overflow:hidden}
+.row div{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid #e6e6ea;font-size:16px}
+.row div:last-child{border:0}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.25);opacity:0;transition:opacity .35s;z-index:5}
+.dim.on{opacity:1}
+.home{position:absolute;inset:0;background:linear-gradient(160deg,#5B7CF0,#9C8CFF 55%,#F0B4D8);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 0;padding:24px 18px}
+.gi{text-align:center;font-size:11.5px}
+.gi i{display:block;width:62px;height:62px;border-radius:15px;margin:0 auto 6px;background:rgba(255,255,255,.35)}
+.gi.sg i{background:linear-gradient(135deg,#4D8EF7,#A59DFF);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.gi.sg img{width:42px;filter:brightness(0) invert(1)}
+.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+#banner{position:absolute;left:10px;right:10px;top:-120px;z-index:40;background:rgba(250,250,252,.96);border-radius:22px;padding:12px 14px;display:flex;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);transition:top .5s cubic-bezier(.3,1.2,.4,1);font-family:-apple-system,Poppins,sans-serif}
+#banner.on{top:12px}
+#banner .appicon{width:38px;height:38px;border-radius:9px;margin:0;flex:none;box-shadow:none}
+#banner .appicon img{width:26px}
+#alert{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);opacity:0;transition:opacity .3s;pointer-events:none;font-family:-apple-system,Poppins,sans-serif}
+#alert.on{opacity:1}
+#alert .box{width:272px;background:rgba(242,242,247,.97);border-radius:14px;text-align:center;overflow:hidden}
+#alert .t{padding:18px 16px 14px;font-size:15px;line-height:1.35}
+#alert .b{display:flex;border-top:1px solid #ccc}
+#alert .b div{flex:1;padding:11px;color:#007AFF;font-size:16px}
+#alert .b div+div{border-left:1px solid #ccc;font-weight:600}
+#card{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;
+  background:#fff;transition:opacity .6s}
+#card .appicon{width:150px;height:150px;border-radius:36px}
+#card .appicon img{width:100px}
+#card h1{font-size:44px;margin:34px 0 8px;letter-spacing:-1px}
+#card p{font-size:24px;line-height:1.35;margin:0;color:#5A5568;font-weight:500}
+#card .url{background:#fff;border:1px solid #E0E0E6;margin:30px 0 0;padding:0 22px;height:56px;border-radius:999px;font-size:21px;font-weight:600;color:#1565C0}
+#card .qr{margin-top:26px;width:170px;height:170px;background:#fff;border-radius:18px;padding:12px;border:1px solid #E0E0E6}
+#card .small{font-size:15px;color:#717182;margin-top:10px}
+</style></head><body>
+<div id="top"><div class="brand"><img src="/favicon.svg" alt="">Smile Genius Go</div><div id="cap" class="out"></div></div>
+<div id="phone">
+  <iframe id="app"></iframe>
+  <div id="mock" class="layer hide"></div>
+  <div id="scan"><div class="dimbg"></div><div class="sh"><img src="/__asset/sheet.png"><div class="nm">Amelia Taylor</div>
+    <div class="vw"><img id="jaw" src="/__asset/jaw.png"></div><img class="vb" src="/__asset/vbtns.png"></div></div>
+  <div id="banner"><div class="appicon"><img src="/favicon.svg"></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;color:#666"><span style="font-weight:600;color:#111">SG GO</span><span>now</span></div><div id="bt" style="font-size:14.5px;font-weight:600;margin-top:1px"></div><div id="bb" style="font-size:14px;color:#333"></div></div></div>
+  <div id="alert"><div class="box"><div class="t"><b>“SG Go” Would Like to Send You Notifications</b><div style="font-size:13px;margin-top:4px">Notifications may include alerts, sounds and icon badges.</div></div><div class="b"><div>Don’t Allow</div><div id="allow">Allow</div></div></div></div>
+</div>
+<div id="tap"></div>
+<div id="card" class="hide"></div>
+</body></html>

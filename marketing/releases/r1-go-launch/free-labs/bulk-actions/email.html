@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R1 Bulk Actions: Free Labs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#F6F7FB;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#030213}
+.top{max-width:600px;margin:0 auto;padding:32px 16px 8px}
+h1{margin:4px 0 6px;font-size:26px;line-height:34px}
+h2.sec{max-width:600px;margin:36px auto 10px;padding:0 16px;font-size:18px}
+.eyebrow{font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0}
+.top p{margin:0 0 14px;font-size:14px;line-height:22px;color:#5A5568}
+.wrap{max-width:600px;margin:0 auto;padding:8px 16px 16px}
+.meta{margin:0 0 12px;padding:14px 16px;background:#fff;border:1px solid #E0E0E6;border-radius:12px;font-size:13px;line-height:21px;color:#3A3646}
+.prev{margin-top:2px;color:#5A5568}
+.todo{margin:0 0 12px;padding:12px 16px;background:#FFF8E1;border:1px solid #FFE08A;border-radius:12px;font-size:12.5px;line-height:20px;color:#5D4300}
+.todo code{background:#fff;border-radius:4px;padding:0 4px}
+.cp{font:inherit;font-size:12px;font-weight:bold;cursor:pointer;border:1px solid #C8D8FC;background:#EEF4FF;color:#1565C0;border-radius:999px;padding:2px 10px}
+.cp.main{background:#1565C0;color:#fff;border-color:#1565C0;padding:7px 16px;font-size:13px}
+.ok{font-size:12px;color:#2E7D32;font-weight:bold}
+.wa{background:#E7FFDB;border-radius:12px 12px 12px 2px;padding:12px 14px;font-size:14px;line-height:21px;white-space:pre-wrap;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#111;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.wabox{background:#EFEAE2;border:1px solid #E0E0E6;border-radius:14px;padding:16px}
+.att{display:inline-block;font-size:12px;color:#5A5568;background:#fff;border:1px solid #E0E0E6;border-radius:8px;padding:4px 10px;margin-bottom:8px}
+@media (max-width:620px){.col{display:block!important;width:100%!important;padding:0 0 14px 0!important}}
+</style></head><body>
+<div class="top">
+<div class="eyebrow">Release 1 &middot; Bulk Actions &middot; free labs</div>
+<h1>Bulk Actions: free labs</h1>
+<p><b>Send to:</b> free labs who have signed up on the platform. Email only, no WhatsApp. Smile Genius Go goes out separately: <a href="../go/email.html">free-lab Go email</a>. Click <b>Copy email</b>, paste it into HubSpot or Gmail, then copy the subject.</p>
+</div>
+
+<div class="wrap">
+<div class="todo"><b>Before sending:</b> upload the video to YouTube and the GIF to HubSpot&rsquo;s file manager. Then replace <code>YOUTUBE_BULK_URL</code> and <code>HOSTED_BULK_GIF_URL</code> in this file. Until then, the copied email has placeholder links.</div>
+<div class="meta">
+<div><b>Subject:</b> <span id="subj">All your case files, in one tidy download</span> <button class="cp" data-t="subj">Copy</button></div>
+<div style="margin-top:4px"><b>Alt subject:</b> <span id="subj2">Less clicking, more making</span> <button class="cp" data-t="subj2">Copy</button></div>
+<div class="prev"><b>Preview line:</b> <span id="pre">Pick your cases, get one zip with a folder for each. Your team starts sooner.</span> <button class="cp" data-t="pre">Copy</button></div>
+<div style="margin-top:10px"><button class="cp main" data-h="em">Copy email</button> <span class="ok" id="okem"></span></div>
+</div>
+
+<table id="em" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #E0E0E6;border-radius:14px;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#3A3646;">
+<tr><td style="padding:22px 28px 6px 28px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td valign="middle" width="44" style="width:44px;"><img src="https://framerusercontent.com/images/7JUGPbPdEKu2IPOU9rA9xr9Bpw.jpg" width="34" height="34" alt="Smile Genius" style="display:block;width:34px;height:34px;border:0;border-radius:9px;"></td>
+    <td valign="middle" style="font-size:14px;font-weight:bold;color:#030213;">Smile Genius</td>
+  </tr></table>
+</td></tr>
+
+<tr><td style="padding:14px 28px 0 28px;font-size:15px;line-height:24px;color:#3A3646;">
+  <p style="margin:0 0 14px 0;">Hi {{contact.firstname}},</p>
+  <p style="margin:0 0 6px 0;">Your team should spend its time making great work, not saving files one case at a time. Now it doesn&rsquo;t have to.</p>
+</td></tr>
+
+<tr><td style="padding:16px 28px 0 28px;">
+  <div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1565C0;">New &middot; Lab Portal</div>
+  <h2 style="margin:4px 0 0 0;font-size:22px;line-height:30px;color:#030213;">Every case file, in one tidy download</h2>
+</td></tr>
+
+<tr><td style="padding:16px 28px 0 28px;" align="center">
+  <a href="YOUTUBE_BULK_URL" target="_blank" style="text-decoration:none;"><img src="../../../../go-launch/dist/bulk-preview.gif" data-email-src="HOSTED_BULK_GIF_URL" width="544" alt="Play the Bulk Actions video (45 seconds)" style="display:block;width:544px;max-width:100%;height:auto;border:0;border-radius:12px;"></a>
+  <a href="YOUTUBE_BULK_URL" target="_blank" style="display:inline-block;margin-top:8px;font-size:13px;font-weight:bold;color:#1565C0;text-decoration:none;">&#9654;&nbsp; Watch it in 45 seconds</a>
+</td></tr>
+
+<tr><td style="padding:14px 28px 0 28px;font-size:14.5px;line-height:23px;color:#3A3646;">
+  <p style="margin:0 0 8px 0;">&#10003;&nbsp; <b>Start the day ready.</b> Pick your cases and get all their files at once</p>
+  <p style="margin:0 0 8px 0;">&#10003;&nbsp; <b>Everything in its place.</b> One zip, with a folder for each case</p>
+  <p style="margin:0 0 12px 0;">&#10003;&nbsp; <b>Nothing missed.</b> Scans, photos and order forms, every time</p>
+  <p style="margin:0;color:#5A5568;">Find it on the <b>Cases</b> page of your Lab Portal: tick the cases, then <b>Download files</b>. Nothing to set up.</p>
+</td></tr>
+
+<tr><td style="padding:26px 28px 26px 28px;font-size:14.5px;line-height:23px;color:#3A3646;">
+  <p style="margin:0 0 12px 0;">Any questions? Just reply to this email.</p>
+  <p style="margin:0;">The Smile Genius team</p>
+</td></tr>
+</table>
+</div>
+
+<div style="height:40px"></div>
+
+<script>
+document.querySelectorAll('.cp').forEach(function(b){b.addEventListener('click',async function(){
+ if(b.dataset.t){var t=document.getElementById(b.dataset.t).innerText;try{await navigator.clipboard.writeText(t)}catch(e){};b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500);return}
+ var el=document.getElementById(b.dataset.h).cloneNode(true);el.removeAttribute('id');el.querySelectorAll('img[data-email-src]').forEach(function(i){i.src=i.getAttribute('data-email-src');i.removeAttribute('data-email-src')});var ok=document.getElementById('ok'+b.dataset.h);
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([el.outerHTML],{type:'text/html'}),'text/plain':new Blob([el.innerText],{type:'text/plain'})})]);ok.textContent='Copied. Paste into Gmail or HubSpot.'}
+ catch(e){var h=document.createElement('div');h.style.position='fixed';h.style.left='-9999px';h.appendChild(el);document.body.appendChild(h);var r=document.createRange();r.selectNode(el);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();h.remove();ok.textContent='Copied. Paste into Gmail or HubSpot.'}
+ setTimeout(function(){ok.textContent=''},2500)})});
+</script>
+</body></html>

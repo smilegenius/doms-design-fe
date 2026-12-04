@@ -1,0 +1,176 @@
+{
+  "go": [
+    {
+      "id": "hook",
+      "text": "Introducing SmileGenius Go. Your whole lab, in your pocket."
+    },
+    {
+      "id": "install",
+      "text": "There's no app store. Just open go dot smilegenius dot app slash install, tap Share, then Add to Home Screen."
+    },
+    {
+      "id": "signin",
+      "text": "Sign in with your SmileGenius account, and switch on notifications."
+    },
+    {
+      "id": "home",
+      "text": "Your home screen shows what needs you today. New cases to accept, work to ship, and anything overdue."
+    },
+    {
+      "id": "notify",
+      "text": "When a practice sends you a case, you'll know straight away."
+    },
+    {
+      "id": "scan",
+      "text": "Open the 3D scan right on your phone. Zoom in, turn it round, and check every detail."
+    },
+    {
+      "id": "accept",
+      "text": "Happy with it? Accept in two taps, and the practice is told instantly."
+    },
+    {
+      "id": "ship",
+      "text": "When it's ready, add the courier and tracking number, so the practice knows exactly where their case is."
+    },
+    {
+      "id": "notes",
+      "text": "Message the practice from any case, and every change is logged in the activity."
+    },
+    {
+      "id": "cta",
+      "text": "SmileGenius Go. Free for every SmileGenius lab. Install it today."
+    }
+  ],
+  "bulk": [
+    {
+      "id": "hook",
+      "text": "Monday morning. A pile of new cases, waiting."
+    },
+    {
+      "id": "select",
+      "text": "With Bulk Actions in your Lab Portal, just tick the cases you want."
+    },
+    {
+      "id": "download",
+      "text": "One. Download files. Every scan, photo and order form is packed into one zip, with a folder for each case."
+    },
+    {
+      "id": "print",
+      "text": "Two. Print every order form in one go. Pick the form and the order, and save it for your whole lab."
+    },
+    {
+      "id": "accept",
+      "text": "Three. Accept them all at once, and every practice is notified."
+    },
+    {
+      "id": "cta",
+      "text": "Bulk Actions. Live now in your Smile Genius Lab Portal."
+    }
+  ],
+  "lab": [
+    {
+      "id": "hook",
+      "text": "SmileGenius Go! Every new case, right on your phone."
+    },
+    {
+      "id": "home",
+      "text": "Start on your dashboard. New cases, work due this week, and anything overdue, all at a glance."
+    },
+    {
+      "id": "list",
+      "text": "Tap New cases, and they're all in one list."
+    },
+    {
+      "id": "form",
+      "text": "Open the order form straight from the list. Teeth, shade, material and instructions, all in one place."
+    },
+    {
+      "id": "scan",
+      "text": "Tap the scan to see it in 3D. Zoom in, and turn it round."
+    },
+    {
+      "id": "accept",
+      "text": "Happy with it? Accept in one tap, and the clinic is notified straight away."
+    },
+    {
+      "id": "status",
+      "text": "As the work moves on, change the status in a couple of taps."
+    },
+    {
+      "id": "cta",
+      "text": "SmileGenius Go. Install it today, at go dot smilegenius dot app slash install."
+    }
+  ],
+  "clinic": [
+    {
+      "id": "hook",
+      "text": "SmileGenius Go! Your practice’s lab work, sorted from your phone."
+    },
+    {
+      "id": "install",
+      "text": "No app store. Open go dot smilegenius dot app slash install, and add it to your home screen."
+    },
+    {
+      "id": "signin",
+      "text": "Sign in with your SmileGenius account."
+    },
+    {
+      "id": "home",
+      "text": "Your home screen shows what needs doing today. Overdue work, cases to dispatch, and anything on hold."
+    },
+    {
+      "id": "create",
+      "text": "Dentists, snap the prescription. Go reads it and fills in the case for you. Check it, and it’s ready to dispatch."
+    },
+    {
+      "id": "files",
+      "text": "Missed a photo or a scan? Add it to the case at any time."
+    },
+    {
+      "id": "status",
+      "text": "And see exactly where every case is, from the lab to back in your surgery."
+    },
+    {
+      "id": "search",
+      "text": "Reception, search for any patient, and their case is right there."
+    },
+    {
+      "id": "print",
+      "text": "Print the order form in one tap."
+    },
+    {
+      "id": "dispatch",
+      "text": "Print the label and mark it dispatched. The lab knows it’s on its way."
+    },
+    {
+      "id": "received",
+      "text": "When the work arrives, mark it as received. Done."
+    },
+    {
+      "id": "cta",
+      "text": "SmileGenius Go. Install it today, at go dot smilegenius dot app slash install."
+    }
+  ],
+  "groups": [
+    {
+      "id": "hook",
+      "text": "Every practice. Every lab case. One clear picture."
+    },
+    {
+      "id": "send",
+      "text": "Dentists send cases in under a minute, straight from the prescription."
+    },
+    {
+      "id": "track",
+      "text": "Reception know what’s going out, what’s coming back, and what’s late."
+    },
+    {
+      "id": "calls",
+      "text": "No more calls to chase the lab. Every case is tracked, from the chair to the lab and back."
+    },
+    {
+      "id": "cta",
+      "text": "See what SmileGenius Go could do for your group. Book a demo with our team."
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "title": "Marketing Releases",
+  "audiences": [
+    {
+      "id": "paid-labs",
+      "name": "Paid labs",
+      "short": "Paid labs",
+      "who": "Paying customers who already want to adopt.",
+      "tone": "Show how each feature works, and what it does for the admin, the technicians and the owner.",
+      "channels": [
+        "email",
+        "whatsapp"
+      ],
+      "demo": false
+    },
+    {
+      "id": "free-labs",
+      "name": "Free labs",
+      "short": "Free labs",
+      "who": "Non-paying labs with low intent, who may not know us well. They support our dental groups.",
+      "tone": "Lead with outcomes, not features. Earn trust and come across as competent and best-in-class.",
+      "channels": [
+        "email"
+      ],
+      "demo": false
+    },
+    {
+      "id": "nurture-labs",
+      "name": "Nurture labs",
+      "short": "Nurture labs",
+      "who": "Labs that want to buy but have stalled.",
+      "tone": "Lead with outcomes and get them excited. Every email links to book a demo.",
+      "channels": [
+        "email"
+      ],
+      "demo": true
+    },
+    {
+      "id": "clinics",
+      "name": "Clinics",
+      "short": "Clinics",
+      "who": "Practice managers, who mostly like us, plus dentists and receptionists who want to do the bare minimum.",
+      "tone": "Straight to the point and outcome first. Step by step, short and snappy, without losing the detail.",
+      "channels": [
+        "email",
+        "whatsapp"
+      ],
+      "demo": false
+    },
+    {
+      "id": "nurture-groups",
+      "name": "Nurture groups",
+      "short": "Nurture groups",
+      "who": "Large, complex organisations or small groups that want to buy but have stalled.",
+      "tone": "High-level outcomes and benefits. Show very little of the product. Every email links to book a demo.",
+      "channels": [
+        "email"
+      ],
+      "demo": true
+    },
+    {
+      "id": "dental-groups",
+      "name": "Dental groups",
+      "short": "Dental groups",
+      "who": "Head office teams: ops managers, owners and finance.",
+      "tone": "How-to videos that stay outcome first, quick and snappy, like clinics.",
+      "channels": [
+        "email"
+      ],
+      "demo": false
+    }
+  ],
+  "features": {
+    "go": "Smile Genius Go",
+    "bulk-actions": "Bulk Actions"
+  },
+  "releases": [
+    {
+      "id": "r1",
+      "dir": "r1-go-launch",
+      "name": "Release 1: Go Launch",
+      "date": "December 2026",
+      "summary": "Smile Genius Go, the phone app for labs and practices, and Bulk Actions in the Lab Portal. Sent as two separate messages.",
+      "videos": {
+        "lab": {
+          "title": "Go: the lab app",
+          "src": "go-launch/dist/go-lab-app-whatsapp.mp4",
+          "poster": "go-lab-poster.jpg",
+          "length": "50 s",
+          "ratio": "9:16",
+          "tags": "dashboard new cases order form 3D scan accept status labs admin technician owner"
+        },
+        "tour": {
+          "title": "Go: the tour",
+          "src": "go-launch/dist/smile-genius-go-whatsapp.mp4",
+          "poster": "go-poster.jpg",
+          "length": "69 s",
+          "ratio": "9:16",
+          "tags": "install home screen notifications 3D scan accept ship courier tracking messages labs"
+        },
+        "bulk": {
+          "title": "Bulk Actions",
+          "src": "go-launch/dist/bulk-actions-whatsapp.mp4",
+          "poster": "bulk-poster.jpg",
+          "length": "46 s",
+          "ratio": "16:9",
+          "tags": "lab portal download zip files many cases one click end of day"
+        },
+        "clinic": {
+          "title": "Go for practices: dentists and reception",
+          "src": "go-launch/dist/go-clinic-whatsapp.mp4",
+          "poster": "go-clinic-poster.jpg",
+          "length": "77 s",
+          "ratio": "9:16",
+          "tags": "practices clinics dentists reception receptionist install dashboard create case prescription add files status search print order form dispatch label mark received"
+        },
+        "groups": {
+          "title": "Go for groups: the outcomes",
+          "src": "go-launch/dist/go-groups-outcomes.mp4",
+          "poster": "go-groups-poster.jpg",
+          "length": "30 s",
+          "ratio": "9:16",
+          "tags": "dental groups nurture outcomes chase lab tracked book demo"
+        }
+      },
+      "gifs": {
+        "lab": {
+          "title": "Lab app preview",
+          "src": "go-launch/dist/go-lab-preview.gif",
+          "length": "13 s",
+          "tags": "dashboard new cases order form 3D scan accept status labs admin technician owner"
+        },
+        "tour": {
+          "title": "Go tour preview",
+          "src": "go-launch/dist/go-preview.gif",
+          "length": "12 s",
+          "tags": "install home screen notifications 3D scan accept ship courier tracking messages labs"
+        },
+        "bulk": {
+          "title": "Bulk Actions preview",
+          "src": "go-launch/dist/bulk-preview.gif",
+          "length": "12 s",
+          "tags": "lab portal download zip files many cases one click end of day"
+        },
+        "clinic": {
+          "title": "Practices preview",
+          "src": "go-launch/dist/go-clinic-preview.gif",
+          "length": "14 s",
+          "tags": "practices clinics dentists reception receptionist install dashboard create case prescription add files status search print order form dispatch label mark received"
+        },
+        "groups": {
+          "title": "Groups preview",
+          "src": "go-launch/dist/go-groups-preview.gif",
+          "length": "13 s",
+          "tags": "dental groups nurture outcomes chase lab tracked book demo"
+        }
+      },
+      "kits": {
+        "paid-labs": [
+          {
+            "feature": "go",
+            "video": "lab",
+            "gif": "lab"
+          },
+          {
+            "feature": "bulk-actions",
+            "video": "bulk",
+            "gif": "bulk"
+          }
+        ],
+        "free-labs": [
+          {
+            "feature": "go",
+            "video": "tour",
+            "gif": "tour"
+          },
+          {
+            "feature": "bulk-actions",
+            "video": "bulk",
+            "gif": "bulk"
+          }
+        ],
+        "nurture-labs": [
+          {
+            "feature": "go",
+            "video": "tour",
+            "gif": "tour"
+          },
+          {
+            "feature": "bulk-actions",
+            "video": "bulk",
+            "gif": "bulk"
+          }
+        ],
+        "clinics": [
+          {
+            "feature": "go",
+            "video": "clinic",
+            "gif": "clinic"
+          }
+        ],
+        "nurture-groups": [
+          {
+            "feature": "go",
+            "video": "groups",
+            "gif": "groups"
+          }
+        ],
+        "dental-groups": []
+      },
+      "emails": "r1-go-launch/emails.json",
+      "other": "r1-go-launch/other-assets/other-assets.json"
+    }
+  ]
+}
