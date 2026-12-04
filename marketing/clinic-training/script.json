@@ -1,0 +1,557 @@
+{
+  "title": "Going paperless with Smile Genius: training for dentists and reception",
+  "voice": {
+    "id": "2mltbVQP21Fq8XgIfRQJ",
+    "name": "Axell - Energetic YouTube Personality",
+    "model": "eleven_multilingual_v2"
+  },
+  "music": {
+    "prompt": "Energetic video intro"
+  },
+  "chapters": [
+    {
+      "id": "hook",
+      "title": "Welcome",
+      "visual": "card",
+      "scenes": [
+        {
+          "id": "hook-1",
+          "card": "title",
+          "text": "Hey everyone, and welcome! From today, every single lab order in your practice goes digital, with Smile Genius."
+        },
+        {
+          "id": "hook-2",
+          "card": "title",
+          "text": "In the next fifteen minutes, we'll cover why we're doing this, what's in it for you, and exactly how to create, send, track and receive a case. Dentists first, then reception. Let's go!"
+        }
+      ]
+    },
+    {
+      "id": "why",
+      "title": "Why we're going paperless",
+      "visual": "onepager",
+      "scenes": [
+        {
+          "id": "why-1",
+          "show": "why",
+          "text": "So, step one: go paperless. Every lab order, for every patient, is recorded in Smile Genius. No more paper forms going missing, and no more guessing what was sent, or when."
+        },
+        {
+          "id": "why-2",
+          "show": "scans",
+          "text": "Let's start with digital scans. If you use an intraoral scanner and send the scan to the lab, that case comes into Smile Genius automatically. You don't re-enter a thing. No extra forms, no typing it all out again."
+        },
+        {
+          "id": "why-3",
+          "show": "scans",
+          "highlight": "mandatory",
+          "text": "Now, here's the one thing we need from you. Lots of practices share one scanner account between several dentists. So when you send a scan from a shared account, please put your name in the comment, or lab instructions, box on the scanner. Every time."
+        },
+        {
+          "id": "why-4",
+          "show": "scans",
+          "highlight": "mandatory",
+          "text": "Why does that matter? Because it's how we know which case, and which lab invoice, belongs to which dentist. Your name in that box means every invoice is split correctly, and the finance numbers are right. Your name, every case. That's it."
+        },
+        {
+          "id": "why-5",
+          "show": "impressions",
+          "text": "For physical impressions, it's just as simple. The case is created chairside, reception prints the label and order form, the lab ships it or picks it up, and reception marks it as received when it comes back. We'll walk through every one of those steps in a moment."
+        },
+        {
+          "id": "why-6",
+          "show": "golden",
+          "text": "And the golden rule. All clinical information is recorded at case level, inside each lab order. Scans, photos, X-rays, PDFs. If it's about the case, it lives in the case."
+        },
+        {
+          "id": "why-7",
+          "show": "benefitsHead",
+          "text": "So, what's in it for you? Quite a lot, actually."
+        },
+        {
+          "id": "why-8",
+          "show": "benefit1",
+          "text": "One. You'll know exactly what you're paying for. You get an itemised record of your lab costs every month, so you can see what's deducted from your payslip, and why."
+        },
+        {
+          "id": "why-9",
+          "show": "benefit2",
+          "text": "Two. Every case is fully digital. Your scanners connect to Smile Genius, and paper prescriptions are digitised too. Nothing to chase, and every case record is complete."
+        },
+        {
+          "id": "why-10",
+          "show": "benefit3",
+          "text": "Three. Your cases, any time, anywhere. Check where a case is, or message the lab, even outside clinic hours. No more ringing the lab for updates, and no more sending patient files over WhatsApp or WeTransfer."
+        },
+        {
+          "id": "why-11",
+          "show": "benefit4",
+          "text": "And four. There are over a hundred and fifty labs on Smile Genius. Keep working with the lab you already use, or try another one when you want a different speciality, or a better price."
+        },
+        {
+          "id": "why-12",
+          "show": "favour",
+          "text": "Last thing, and it's a favour. If you work with a lab that isn't on Smile Genius yet, just drop them an email, introduce us, and ask them to get in touch at support at smile genius dental dot com. We'll do all the heavy lifting from there."
+        }
+      ]
+    },
+    {
+      "id": "setup",
+      "title": "It's already set up for you",
+      "visual": "card",
+      "scenes": [
+        {
+          "id": "setup-1",
+          "card": "checklist",
+          "items": [
+            "Your login is ready: your practice manager has it",
+            "Your favourite labs are already added",
+            "Just create the case, pick your lab, and send"
+          ],
+          "text": "Good news before we start: it's all set up for you. Your practice manager already has your login, and we've already added the labs you use as your favourites."
+        },
+        {
+          "id": "setup-2",
+          "card": "checklist",
+          "items": [
+            "Your login is ready: your practice manager has it",
+            "Your favourite labs are already added",
+            "Just create the case, pick your lab, and send"
+          ],
+          "text": "So the first time you log in, there's nothing to configure. You create the case, pick your lab, and send it. Let's see it in action."
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "title": "Dentists: create a case",
+      "visual": "clip",
+      "clip": "02-create-case.mp4",
+      "scenes": [
+        {
+          "id": "create-1",
+          "text": "This is your Lab Work page, where every case you order lives. Hit Create Lab Work, then search for your patient and pick them.",
+          "cuts": [
+            [
+              6,
+              12
+            ]
+          ]
+        },
+        {
+          "id": "create-2",
+          "text": "Now pick your lab. The labs you already use are saved as your favourites, right at the top.",
+          "cuts": [
+            [
+              12,
+              18
+            ]
+          ]
+        },
+        {
+          "id": "create-3",
+          "text": "Then choose the dentist. That's you. It's how the case, and its invoice, end up against your name.",
+          "cuts": [
+            [
+              18,
+              24
+            ]
+          ]
+        },
+        {
+          "id": "create-4",
+          "text": "If the patient already has a case with this lab, Smile Genius spots it, and adds this as the next stage. Then set the order type.",
+          "cuts": [
+            [
+              24,
+              30
+            ]
+          ]
+        },
+        {
+          "id": "create-5",
+          "text": "Next, tell us how the case is getting to the lab. A physical impression going by post or pick-up? Choose impressions. Sent from your scanner? Choose via scanner, and the scan comes straight in. No re-typing.",
+          "cuts": [
+            [
+              30,
+              45
+            ]
+          ]
+        },
+        {
+          "id": "create-6",
+          "text": "You can attach anything else right here too. Photos, PDFs, or scan files. Drag them in, or browse, then upload. Every file sits inside the case, so the lab has everything in one place.",
+          "cuts": [
+            [
+              45,
+              50
+            ],
+            [
+              74,
+              86
+            ]
+          ]
+        },
+        {
+          "id": "create-7",
+          "text": "Now add the services. Pick from the list, for example a partial denture, then tap the teeth on the chart.",
+          "cuts": [
+            [
+              105,
+              117
+            ]
+          ]
+        },
+        {
+          "id": "create-8",
+          "text": "Choose the material and shade, then tick the stages you need, like special tray, bite registration or try-in, and set a requested delivery date for each one. Every stage becomes its own step the lab works through, so you always know where it's at.",
+          "cuts": [
+            [
+              120,
+              141
+            ]
+          ]
+        },
+        {
+          "id": "create-9",
+          "text": "Add any instructions for the lab, give it a quick check, and hit Ready for Dispatch. That's it. Your order's placed.",
+          "cuts": [
+            [
+              150,
+              165
+            ]
+          ]
+        },
+        {
+          "id": "create-10",
+          "text": "And here's the clever bit. It doesn't matter whether your lab is on Smile Genius yet. Pick any lab from your list. If they're still joining, you'll see a little note, and you carry on exactly the same way. Smile Genius handles the difference in the background.",
+          "cuts": [
+            [
+              267,
+              285
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "title": "Dentists: add clinical files",
+      "visual": "clip",
+      "clip": "03-clinical-files.mp4",
+      "scenes": [
+        {
+          "id": "files-1",
+          "text": "Now, clinical files. A CBCT or DICOM, a PDF, or patient photos you want the lab to see. Start by opening the case from your Lab Work list.",
+          "cuts": [
+            [
+              6,
+              12
+            ],
+            [
+              33,
+              39
+            ]
+          ]
+        },
+        {
+          "id": "files-2",
+          "text": "Go to the Order Timeline. This is the case's full history, with every update, from you and from the lab.",
+          "cuts": [
+            [
+              39,
+              48
+            ]
+          ]
+        },
+        {
+          "id": "files-3",
+          "text": "Click Comment, then drag your files in, or browse, and upload. Big scans are fine. You can add a note to go with them, too.",
+          "cuts": [
+            [
+              45,
+              50
+            ],
+            [
+              66,
+              76
+            ]
+          ]
+        },
+        {
+          "id": "files-4",
+          "text": "Post it, and the lab is notified straight away.",
+          "cuts": [
+            [
+              78,
+              84
+            ]
+          ]
+        },
+        {
+          "id": "files-5",
+          "text": "Here's the important bit. Adding clinical files to the order timeline is mandatory, even if you've also sent them on WhatsApp or by email. It's how we keep a proper record of every piece of patient information that leaves the practice, so we stay GDPR and HIPAA compliant.",
+          "cuts": [
+            [
+              84,
+              96
+            ]
+          ]
+        },
+        {
+          "id": "files-6",
+          "text": "And give your lab a nudge to check the timeline. They see everything you post there, and they can reply right in it, so the whole conversation stays with the case.",
+          "cuts": [
+            [
+              90,
+              99
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "title": "Reception: print and dispatch",
+      "visual": "clip",
+      "clip": "04-print-dispatch.mp4",
+      "scenes": [
+        {
+          "id": "dispatch-1",
+          "text": "Over to reception. When the dentist hits Ready for Dispatch chairside, the case appears in your Lab Work list, marked Ready for Dispatch.",
+          "cuts": [
+            [
+              12,
+              16
+            ],
+            [
+              22,
+              30
+            ]
+          ]
+        },
+        {
+          "id": "dispatch-2",
+          "text": "Open it, and you'll see the full order, exactly as the dentist created it.",
+          "cuts": [
+            [
+              33,
+              41
+            ]
+          ]
+        },
+        {
+          "id": "dispatch-3",
+          "text": "Now click Print. Smile Genius picks the right form for you. If the lab is on Smile Genius, you get a label with the case number and a QR code. Pop it in the bag with the impressions.",
+          "cuts": [
+            [
+              48,
+              69
+            ]
+          ]
+        },
+        {
+          "id": "dispatch-4",
+          "text": "If the lab isn't on Smile Genius yet, the same button gives you a full printed order form instead, with every detail the lab needs. Either way, you don't have to think about it. Just click Print.",
+          "cuts": [
+            [
+              289,
+              305
+            ]
+          ],
+          "clip": "02-create-case.mp4"
+        },
+        {
+          "id": "dispatch-5",
+          "text": "Then, the most important step. Click Mark as Dispatched, and choose how it's going: lab pick-up, or a courier like Royal Mail, DPD or UPS.",
+          "cuts": [
+            [
+              72,
+              86
+            ]
+          ]
+        },
+        {
+          "id": "dispatch-6",
+          "text": "Pick bag or box, check the date, and add a tracking number if you have one. That way the dentist and the lab can both see exactly where the case is.",
+          "cuts": [
+            [
+              96,
+              105
+            ],
+            [
+              111,
+              117
+            ]
+          ]
+        },
+        {
+          "id": "dispatch-7",
+          "text": "Hit Mark as Dispatched, and the case moves to Sent. Now, please don't skip this. If a case isn't marked as dispatched, it never reaches the lab's system, and the lab won't find it. No dispatch, no case.",
+          "cuts": [
+            [
+              117,
+              141
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "received",
+      "title": "Reception: mark as received",
+      "visual": "clip",
+      "clip": "05-received.mp4",
+      "scenes": [
+        {
+          "id": "received-1",
+          "text": "When the work comes back from the lab, find the case in your Lab Work list and open it.",
+          "cuts": [
+            [
+              15,
+              21
+            ],
+            [
+              26,
+              30
+            ]
+          ]
+        },
+        {
+          "id": "received-2",
+          "text": "Click Mark as Received, and confirm. The lab gets notified, and the case is marked as delivered.",
+          "cuts": [
+            [
+              29,
+              37
+            ]
+          ]
+        },
+        {
+          "id": "received-3",
+          "text": "Cases with several stages work the same way. Mark each stage as it arrives, or use Mark all as Received when everything's in.",
+          "cuts": [
+            [
+              47,
+              52
+            ],
+            [
+              60,
+              67
+            ]
+          ]
+        },
+        {
+          "id": "received-4",
+          "text": "Why does this matter? Because it's what lets finance match every piece of lab work to the invoices the labs send. Received in Smile Genius means it can be reconciled, and paid correctly.",
+          "cuts": [
+            [
+              67,
+              75
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "Chat with your lab",
+      "visual": "clip",
+      "clip": "06-chat.mp4",
+      "scenes": [
+        {
+          "id": "chat-1",
+          "text": "And finally, chat. Right on your dashboard, you can see any unread messages from your labs.",
+          "cuts": [
+            [
+              9,
+              18
+            ]
+          ]
+        },
+        {
+          "id": "chat-2",
+          "text": "Open Conversations to see every chat, and filter by unread, groups or labs.",
+          "cuts": [
+            [
+              19,
+              26
+            ]
+          ]
+        },
+        {
+          "id": "chat-3",
+          "text": "To start a new one, tap the plus, and pick the lab.",
+          "cuts": [
+            [
+              28,
+              34
+            ]
+          ]
+        },
+        {
+          "id": "chat-4",
+          "text": "Type your message and send. The lab sees it instantly, and can reply in real time. Quicker than a phone call, and no chasing.",
+          "cuts": [
+            [
+              38,
+              51
+            ]
+          ]
+        },
+        {
+          "id": "chat-5",
+          "text": "Got a question about a specific case, though? Keep that in the case's order timeline, so it stays with the patient record.",
+          "cuts": [
+            [
+              84,
+              93
+            ]
+          ],
+          "clip": "03-clinical-files.mp4"
+        }
+      ]
+    },
+    {
+      "id": "recap",
+      "title": "Your four must-dos",
+      "visual": "card",
+      "scenes": [
+        {
+          "id": "recap-1",
+          "card": "recap",
+          "text": "Right, let's wrap up with your four must-dos."
+        },
+        {
+          "id": "recap-2",
+          "card": "recap",
+          "step": 1,
+          "text": "One. Digital scan from a shared account? Put your name in the comment box. Every time."
+        },
+        {
+          "id": "recap-3",
+          "card": "recap",
+          "step": 2,
+          "text": "Two. Clinical files, like photos, X-rays and PDFs, always go in the order timeline, even if you've sent them another way too."
+        },
+        {
+          "id": "recap-4",
+          "card": "recap",
+          "step": 3,
+          "text": "Three. Reception: print the order form, and mark the case as dispatched. No dispatch, no case for the lab."
+        },
+        {
+          "id": "recap-5",
+          "card": "recap",
+          "step": 4,
+          "text": "And four. When the work comes back, mark it as received."
+        },
+        {
+          "id": "recap-6",
+          "card": "end",
+          "text": "And if your lab isn't on Smile Genius yet, introduce us at support at smile genius dental dot com. Thanks for watching, and welcome to paperless!"
+        }
+      ]
+    }
+  ]
+}
