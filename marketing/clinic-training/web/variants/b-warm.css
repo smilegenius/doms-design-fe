@@ -1,0 +1,42 @@
+/* Design B · Warm: soft light hero, centred welcome, connected steps, rounded borderless cards */
+body{background:#FBFBFF}
+.wrap{max-width:1120px}
+.top{background:radial-gradient(90% 120% at 50% 0%,#E6EEFF 0%,#F1EEFF 45%,#FBFBFF 100%);color:var(--ink);text-align:center;padding-top:clamp(22px,3vw,32px);padding-bottom:clamp(100px,11vw,140px)}
+.brand svg path[fill="#FFFFFF"]{fill:var(--navy)}
+.logos .x{background:rgba(0,12,40,.15)}
+.pill{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 10px rgba(0,12,40,.06)}
+h1{font-weight:700;letter-spacing:-.025em;font-size:clamp(32px,4.4vw,52px);margin:clamp(40px,6vw,72px) auto 12px;max-width:20ch}
+.sub{color:var(--body);font-weight:500;margin:0 auto}
+
+.how{margin-top:calc(-1 * clamp(64px,7vw,92px))}
+.howcard{border:0;border-radius:24px;box-shadow:0 12px 40px rgba(50,80,160,.10);padding:clamp(24px,3.4vw,44px);text-align:center}
+.sec2 h2,.how h2,.benefits h2{font-weight:700;font-size:clamp(22px,2.2vw,28px)}
+.howcard>p{margin:0 auto clamp(26px,3vw,36px)}
+.howcard .grid{position:relative;gap:clamp(16px,2.4vw,32px)}
+.howcard .grid::before{content:"";position:absolute;top:22px;left:12.5%;right:12.5%;height:2px;background:linear-gradient(90deg,#CFE1FF,#DCD8FF)}
+.howcard .card{background:none;border:0;padding:0;position:relative}
+.n{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--blue);border:2px solid #CFE1FF;box-shadow:0 0 0 6px #fff;margin-bottom:14px}
+.howcard .card:first-child .n{background:var(--grad);color:#fff;border-color:transparent}
+.card h3{font-weight:700}
+
+.stage{margin-top:clamp(36px,5vw,56px)}
+.player{border-radius:20px;box-shadow:0 12px 40px rgba(0,12,40,.14)}
+.panel{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07)}
+
+.benefits{margin-top:clamp(56px,7vw,88px);text-align:center}
+.benefits>p{margin:0 auto clamp(24px,3vw,36px)}
+.benefits .grid{text-align:left}
+.benefits .card{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07);padding:24px}
+.ic{width:44px;height:44px;border-radius:50%;background:linear-gradient(120deg,rgba(50,145,255,.12),rgba(165,157,255,.18))}
+
+.favour{margin-top:clamp(28px,3vw,40px);text-align:left;border:0;border-radius:20px;background:linear-gradient(120deg,#EAF2FF,#F1EEFF);padding:22px 24px;align-items:center}
+.fic{border-radius:50%}
+.favour b{font-weight:700}
+
+.qcard,.certcard{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07)}
+footer{border-top:0;text-align:center}
+@media(max-width:900px){.howcard .grid::before{display:none}}
+@media(max-width:560px){.top{padding-bottom:84px}.how{margin-top:-60px}.howcard{text-align:left}.howcard .card{display:grid;grid-template-columns:46px 1fr;column-gap:14px}.howcard .card .n{grid-row:span 2;margin:0}.benefits{text-align:left}}
+.gate{background:linear-gradient(135deg,#EAF2FF,#F1EEFF)}
+.player.locked{box-shadow:0 6px 24px rgba(50,80,160,.07);background:#F1EEFF}
+.gcard{border-radius:18px;box-shadow:0 10px 30px rgba(50,80,160,.12)}

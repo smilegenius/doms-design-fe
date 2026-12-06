@@ -1,0 +1,477 @@
+// @ts-nocheck
+// Generated from marketing/clinic-training/web/page.src.html by web/framer/build-component.mjs.
+// Edit the page source and regenerate rather than editing this file by hand.
+import { useEffect, useRef } from "react"
+import { addPropertyControls, ControlType } from "framer"
+
+const CSS = ".sgt{color-scheme:light;--bg:#F8F9FC;--card:#FFFFFF;--ink:#030213;--body:#5A5568;--muted:#717182;--line:#E0E0E6;--soft:#F4F6FD;--blue:#3291FF;--lilac:#A59DFF;--navy:#000C28;--err:#C62828;--ok:#1B7F4B;--grad:linear-gradient(120deg,#3291FF 0.92%,#A59DFF 103.39%)}.sgt,.sgt *{box-sizing:border-box;min-width:0}.sgt{background:var(--bg);color:var(--ink);font:500 16px/1.55 Poppins,system-ui,-apple-system,\"Segoe UI\",sans-serif;overflow-x:clip}.sgt .wrap{max-width:1240px;margin:0 auto}.sgt .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.sgt .top{background:var(--navy);color:#fff;padding-top:clamp(22px,3vw,36px);padding-bottom:clamp(96px,11vw,150px)}.sgt .brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.sgt .logos{display:flex;align-items:center;gap:clamp(14px,2vw,22px)}.sgt .brand svg{width:150px;height:auto;display:block}.sgt .logos .x{width:1px;align-self:stretch;min-height:44px;background:rgba(255,255,255,.28)}.sgt .logos .scg{width:clamp(100px,10vw,118px);height:auto;display:block}.sgt .pill{font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#DCE6FF;white-space:nowrap}.sgt .pill i{font-style:normal;display:inline-block;width:7px;height:7px;border-radius:50%;background:#FFB547;margin-right:8px;vertical-align:1px}.sgt h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:clamp(22px,3vw,34px) 0 6px;text-wrap:balance}.sgt .sub{margin:0;font-size:clamp(17px,1.8vw,21px);font-weight:600;color:#C9D2EE;max-width:60ch}.sgt .stage{margin-top:clamp(28px,4vw,44px);display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:20px;align-items:start}.sgt .player{position:relative;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,12,40,.28);aspect-ratio:16/9}.sgt video{display:block;width:100%;height:100%;background:#000}.sgt .gate{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(120% 120% at 0% 0%,#14224F 0%,#000C28 60%)}.sgt .gate[hidden]{display:none}.sgt .gcard{width:min(460px,100%);background:var(--card);color:var(--ink);border-radius:14px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.sgt .gcard h2{font-size:20px;line-height:1.25;margin:0 0 4px;font-weight:800}.sgt .gcard>p{margin:0 0 14px;font-size:14px;color:var(--body)}.sgt .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sgt label{display:block;font-size:13px;font-weight:600;margin:0 0 10px}.sgt input{display:block;width:100%;margin-top:4px;font:500 15px Poppins,sans-serif;color:var(--ink);background:#fff;border:1.6px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}.sgt select{display:block;width:100%;margin-top:4px;font:500 15px Poppins,sans-serif;color:var(--ink);background:#fff;border:1.6px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}.sgt select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(50,145,255,.18)}.sgt select[aria-invalid=true]{border-color:var(--err)}.sgt label[hidden]{display:none}.sgt input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(50,145,255,.18)}.sgt input[aria-invalid=true]{border-color:var(--err)}.sgt .gerr{color:var(--err);font-size:13px;min-height:1.3em;margin:2px 0 6px}.sgt .fine{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.45}.sgt .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 14px 12px}.sgt .panel h2{font-size:18px;margin:0 6px 8px;font-weight:700}.sgt .chap{list-style:none;margin:0;padding:0;position:relative}.sgt .chap::before{content:\"\";position:absolute;left:24px;top:14px;bottom:14px;width:2px;background:var(--line)}.sgt .chap button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:44px;padding:7px 10px 7px 15px;border-radius:10px;position:relative}.sgt .chap button:hover{background:var(--soft)}.sgt .chap button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}.sgt .chap button[aria-disabled=true]{cursor:default}.sgt .chap button[aria-disabled=true]:hover{background:none}.sgt .lock{display:flex;gap:8px;align-items:flex-start;margin:0 6px 10px;padding:9px 11px;border-radius:10px;background:var(--soft);font-size:13px;line-height:1.4;color:var(--body)}.sgt .lock svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--blue)}.sgt .lock[hidden]{display:none}.sgt .dot{width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--muted);justify-self:center}.sgt .chap .t{font-size:15px;font-weight:600;line-height:1.3}.sgt .chap .who{display:block;font-size:13px;font-weight:500;color:var(--muted)}.sgt .chap time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.sgt .chap .done .dot{background:var(--blue);border-color:var(--blue)}.sgt .chap .now{background:var(--soft)}.sgt .chap .now .dot{background:var(--card);border:4px solid var(--blue)}.sgt .chap .now .t{color:var(--blue)}.sgt .prog{margin:12px 6px 4px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--body)}.sgt .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:6px}.sgt .bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .4s}.sgt .prog b{color:var(--ink)}.sgt .prog .ok{color:var(--ok);font-weight:700}.sgt .prog button,.sgt .gap button{all:unset;cursor:pointer;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px}.sgt .dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}.sgt .dl[hidden]{display:none}.sgt .btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 22px;border-radius:12px;font-weight:600;font-size:15px;line-height:1;text-decoration:none}.sgt .btn svg{width:18px;height:18px;flex:none}.sgt .btn.pri{background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}.sgt .btn.pri:hover{filter:brightness(1.06)}.sgt .btn.sec{background:var(--card);color:var(--ink);border:1.6px solid var(--line)}.sgt .btn.sec:hover{border-color:var(--blue)}.sgt .btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.sgt .btn[disabled]{opacity:.6;cursor:progress}.sgt .gcard .btn{width:100%;margin-top:4px}.sgt .who-line{font-size:14px;color:var(--body)}.sgt .who-line button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:2px}.sgt .gap{margin-top:10px;font-size:14px;color:var(--body)}.sgt .gap[hidden]{display:none}.sgt .kicker{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:6px}.sgt .sec2{margin-top:clamp(28px,4vw,44px)}.sgt .sec2[hidden]{display:none}.sgt .sec2 h2,.sgt .how h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em;line-height:1.15;margin:0 0 6px;font-weight:800}.sgt .sec2 .intro,.sgt .howcard>p{margin:0 0 20px;color:var(--body);max-width:70ch}.sgt .how{margin-top:calc(-1 * clamp(78px,9vw,126px))}.sgt .howcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,2.6vw,30px);box-shadow:0 18px 50px rgba(0,12,40,.16)}.sgt .howcard .card{background:var(--soft);border-color:transparent}.sgt .benefits{margin-top:clamp(40px,5vw,64px);padding-bottom:clamp(36px,5vw,64px)}.sgt .benefits h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em;line-height:1.15;margin:0 0 6px;font-weight:800}.sgt .benefits>p{margin:0 0 20px;color:var(--body);max-width:70ch}.sgt .ic{display:inline-flex;width:40px;height:40px;border-radius:10px;align-items:center;justify-content:center;background:var(--soft);color:var(--blue);margin-bottom:12px}.sgt .ic svg{width:20px;height:20px}.sgt .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.sgt .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 20px 22px}.sgt .n{display:inline-flex;width:36px;height:36px;border-radius:10px;align-items:center;justify-content:center;background:var(--grad);color:#fff;font-weight:800;margin-bottom:12px}.sgt .card h3{font-size:17px;line-height:1.3;margin:0 0 6px;font-weight:700}.sgt .card p{margin:0;font-size:15px;color:var(--body)}.sgt .favour{margin-top:18px;display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border-radius:14px;background:linear-gradient(120deg,rgba(50,145,255,.09),rgba(165,157,255,.14));border:1.6px solid rgba(50,145,255,.35)}.sgt .fic{flex:none;display:inline-flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;background:var(--grad);color:#fff}.sgt .fic svg{width:20px;height:20px}.sgt .favour b{display:block;font-size:17px;font-weight:800;color:var(--ink);margin-bottom:2px}.sgt .favour p{margin:0;font-size:15px;color:var(--body)}.sgt .favour a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.sgt .qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,28px)}.sgt .qlist{list-style:none;margin:0;padding:0;display:grid;gap:22px}.sgt .qlist fieldset{border:0;margin:0;padding:0}.sgt .qlist legend{padding:0;font-size:16px;font-weight:700;line-height:1.4;margin-bottom:10px}.sgt .qlist legend span{color:var(--blue);margin-right:6px}.sgt .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sgt .opt{display:flex;gap:10px;align-items:flex-start;margin:0;padding:11px 13px;border:1.6px solid var(--line);border-radius:10px;font-size:15px;font-weight:500;line-height:1.4;cursor:pointer;background:#fff}.sgt .opt input{display:inline-block;width:18px;height:18px;min-height:0;margin:1px 0 0;padding:0;flex:none;accent-color:var(--blue);box-shadow:none}.sgt .opt:hover{border-color:#B9CFF5}.sgt .opt:has(input:checked){border-color:var(--blue);background:var(--soft)}.sgt .opt:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:1px}.sgt .qlist .done .opt{cursor:default}.sgt .qlist .done .opt:hover{border-color:var(--line)}.sgt .qlist .done .opt.right{border-color:var(--ok);background:#EAF6EF}.sgt .qlist .done .opt.wrong{border-color:var(--err);background:#FDEDED}.sgt .fb{margin-top:8px;font-size:14px;color:var(--body)}.sgt .fb b{font-weight:700}.sgt .fb .y{color:var(--ok)}.sgt .fb .no{color:var(--err)}.sgt .fb button{all:unset;cursor:pointer;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px;margin-left:4px}.sgt .qfoot{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:22px}.sgt .qfoot .gerr{margin:0}.sgt .qfoot[hidden]{display:none}.sgt .score{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 22px;padding:16px 18px;border-radius:12px;background:var(--soft)}.sgt .score b{font-size:28px;font-weight:800;color:var(--ink)}.sgt .score[hidden]{display:none}.sgt .certcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(18px,3vw,36px);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,28px)}.sgt .certcard canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,12,40,.10)}.sgt .certbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.sgt .certcard p{margin:0;color:var(--body)}.sgt footer{border-top:1px solid var(--line);padding-top:18px;padding-bottom:28px;font-size:14px;color:var(--muted)}@media(max-width:900px){.sgt .stage{grid-template-columns:minmax(0,1fr)}.sgt .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sgt .certcard{grid-template-columns:minmax(0,1fr)}}.sgt .player.locked{aspect-ratio:auto;min-height:clamp(300px,30vw,420px);display:grid}.sgt .player.locked video{display:none}.sgt .player.locked .gate{position:static;padding:clamp(20px,3vw,40px) 14px}@media(max-width:560px){.sgt .grid{grid-template-columns:minmax(0,1fr)}.sgt .opts{grid-template-columns:1fr}.sgt .certbtns .btn,.sgt .qfoot .btn{width:100%}.sgt .logos .x{min-height:36px}.sgt .brand svg{width:124px}.sgt .logos .scg{width:96px}.sgt .top{padding-bottom:96px}.sgt .how{margin-top:-78px}.sgt .row{grid-template-columns:1fr}}.sgt{background:#FBFBFF}.sgt .wrap{max-width:1120px}.sgt .top{background:radial-gradient(90% 120% at 50% 0%,#E6EEFF 0%,#F1EEFF 45%,#FBFBFF 100%);color:var(--ink);text-align:center;padding-top:clamp(22px,3vw,32px);padding-bottom:clamp(100px,11vw,140px)}.sgt .brand svg path[fill=\"#FFFFFF\"]{fill:var(--navy)}.sgt .logos .x{background:rgba(0,12,40,.15)}.sgt .pill{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 10px rgba(0,12,40,.06)}.sgt h1{font-weight:700;letter-spacing:-.025em;font-size:clamp(32px,4.4vw,52px);margin:clamp(40px,6vw,72px) auto 12px;max-width:20ch}.sgt .sub{color:var(--body);font-weight:500;margin:0 auto}.sgt .how{margin-top:calc(-1 * clamp(64px,7vw,92px))}.sgt .howcard{border:0;border-radius:24px;box-shadow:0 12px 40px rgba(50,80,160,.10);padding:clamp(24px,3.4vw,44px);text-align:center}.sgt .sec2 h2,.sgt .how h2,.sgt .benefits h2{font-weight:700;font-size:clamp(22px,2.2vw,28px)}.sgt .howcard>p{margin:0 auto clamp(26px,3vw,36px)}.sgt .howcard .grid{position:relative;gap:clamp(16px,2.4vw,32px)}.sgt .howcard .grid::before{content:\"\";position:absolute;top:22px;left:12.5%;right:12.5%;height:2px;background:linear-gradient(90deg,#CFE1FF,#DCD8FF)}.sgt .howcard .card{background:none;border:0;padding:0;position:relative}.sgt .n{width:46px;height:46px;border-radius:50%;background:var(--grad);color:#fff;border:0;box-shadow:0 0 0 6px #fff;margin-bottom:14px}.sgt .card h3{font-weight:700}.sgt .stage{margin-top:clamp(36px,5vw,56px)}.sgt .player{border-radius:20px;box-shadow:0 12px 40px rgba(0,12,40,.14)}.sgt .panel{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07)}.sgt .benefits{margin-top:clamp(56px,7vw,88px);text-align:center}.sgt .benefits>p{margin:0 auto clamp(24px,3vw,36px)}.sgt .benefits .grid{text-align:left}.sgt .benefits .card{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07);padding:24px}.sgt .ic{width:44px;height:44px;border-radius:50%;background:linear-gradient(120deg,rgba(50,145,255,.12),rgba(165,157,255,.18))}.sgt .favour{margin-top:clamp(28px,3vw,40px);text-align:left;border:0;border-radius:20px;background:linear-gradient(120deg,#EAF2FF,#F1EEFF);padding:22px 24px;align-items:center}.sgt .fic{border-radius:50%}.sgt .favour b{font-weight:700}.sgt .qcard,.sgt .certcard{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(50,80,160,.07)}.sgt footer{border-top:0;text-align:center}@media(max-width:900px){.sgt .howcard .grid::before{display:none}}@media(max-width:560px){.sgt .top{padding-bottom:84px}.sgt .how{margin-top:-60px}.sgt .howcard{text-align:left}.sgt .howcard .card{display:grid;grid-template-columns:46px 1fr;column-gap:14px}.sgt .howcard .card .n{grid-row:span 2;margin:0}.sgt .benefits{text-align:left}}.sgt .gate{background:linear-gradient(135deg,#EAF2FF,#F1EEFF)}.sgt .player.locked{box-shadow:0 6px 24px rgba(50,80,160,.07);background:#F1EEFF}.sgt .gcard{border-radius:18px;box-shadow:0 10px 30px rgba(50,80,160,.12)}.sgt .stage{grid-template-columns:minmax(0,1fr);gap:16px}.sgt .player.locked{min-height:clamp(320px,36vw,480px)}.sgt .panel{padding:20px 18px 14px}.sgt .panel h2{margin-bottom:10px}.sgt .chap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.sgt .chap::before{display:none}.sgt .chap button{grid-template-columns:16px minmax(0,1fr) auto;padding:8px 10px}.sgt .dl{justify-content:space-between;margin-top:14px}.sgt .cc{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:999px;background:#fff;font-size:14px;font-weight:600;color:var(--ink);box-shadow:0 2px 10px rgba(0,12,40,.08)}.sgt .cc svg{width:18px;height:18px;color:var(--blue)}.sgt .cc[aria-pressed=false]{color:var(--muted)}.sgt .cc[aria-pressed=false] svg{color:var(--muted)}.sgt .cc:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.sgt video::cue{background:rgba(0,12,40,.82);color:#fff;font-family:Poppins,system-ui,sans-serif;font-size:clamp(14px,1.9vw,22px);line-height:1.35}@media(max-width:900px){.sgt .chap{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.sgt .chap{grid-template-columns:minmax(0,1fr)}.sgt .dl{flex-direction:column;align-items:flex-start}.sgt .player:not(.locked){margin:0 -16px;border-radius:0}}.sgt .wrap{max-width:1240px}.sgt h1{max-width:none}.sgt h1 .l2{display:block}.sgt .stage{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:20px}.sgt .panel{padding:18px 14px 12px}.sgt .chap{display:block}.sgt .chap::before{display:block}.sgt .chap button{grid-template-columns:20px minmax(0,1fr) auto;padding:7px 10px 7px 15px}@media(max-width:900px){.sgt .stage{grid-template-columns:minmax(0,1fr)}.sgt .chap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sgt .chap::before{display:none}}@media(max-width:560px){.sgt .chap{grid-template-columns:minmax(0,1fr)}}.sgt{min-height:100%}.sgt .brand img.sgl{width:150px;height:auto;display:block}"
+
+const HTML = "<header class=\"top band\"><div class=\"wrap\"><div class=\"brand\"><div class=\"logos\"><img class=\"sgl\" src=\"__LOGO__\" alt=\"Smile Genius\" width=\"150\" height=\"35\"><span class=\"x\" aria-hidden=\"true\"></span><img class=\"scg\" src=\"https://framerusercontent.com/images/4bw4xLRjVJsZGMArIxk5iSEc9g0.png\" alt=\"Smile Clinic Group\" width=\"118\" height=\"45\"></div><span class=\"pill\"><i aria-hidden=\"true\"></i>Mandatory training · Smile Clinic Group</span></div><h1>Lab ordering is going paperless <span class=\"l2\">with Smile Genius</span></h1><p class=\"sub\">This is mandatory training for all staff members in Smile Clinic Group.</p></div></header><main class=\"band\"><div class=\"wrap\"><section class=\"how\" aria-labelledby=\"hh\"><div class=\"howcard\"><h2 id=\"hh\">How to complete your training</h2><p>Everyone at the practice takes it: dentists, nurses, reception and practice managers. About ten minutes from start to finish.</p><div class=\"grid\"><div class=\"card\"><span class=\"n\">1</span><h3>Sign in</h3><p>Your name, role and practice, so we can record that you've done it.</p></div><div class=\"card\"><span class=\"n\">2</span><h3>Watch the whole video</h3><p>No skipping ahead the first time. Once you've seen it all, the chapters unlock so you can go back to any part.</p></div><div class=\"card\"><span class=\"n\">3</span><h3>Answer 10 quick questions</h3><p>A short check on the key steps. You'll see the right answers straight after.</p></div><div class=\"card\"><span class=\"n\">4</span><h3>Download your certificate</h3><p>With your name, role, practice and completion date. Send it to your practice manager.</p></div></div></div></section><section class=\"stage\" aria-label=\"Training video\"><div><div class=\"player locked\" id=\"player\"><video id=\"v\" controls playsinline preload=\"none\" controlslist=\"nodownload\"></video><div class=\"gate\" id=\"gate\"><form class=\"gcard\" id=\"signin\" novalidate><h2>Sign in to start your training</h2><p>Mandatory for all Smile Clinic Group practice staff. We record your progress so your practice manager can see who has completed it.</p><div class=\"row\"><label>First name<input name=\"firstname\" autocomplete=\"given-name\" required></label><label>Last name<input name=\"lastname\" autocomplete=\"family-name\" required></label></div><label>Your role<select name=\"role\" required><option value=\"\">Choose your role</option><option>Dentist</option><option>Practice manager</option><option>Receptionist</option><option>Nurse</option><option>Other</option></select></label><label id=\"otherWrap\" hidden>Describe your role<input name=\"roleOther\" autocomplete=\"organization-title\" placeholder=\"For example, treatment coordinator\"></label><label>Practice name<input name=\"company\" autocomplete=\"organization\" required></label><label>Work email<input name=\"email\" type=\"email\" autocomplete=\"email\" inputmode=\"email\" required></label><div class=\"gerr\" id=\"gerr\" role=\"alert\"></div><button class=\"btn pri\" type=\"submit\" id=\"go\">Start the training</button><p class=\"fine\">We use these details only to record who has completed this training, and how much of the video they watched. Questions? support@smilegeniusdental.com</p></form></div></div><div class=\"dl\" id=\"dl\" hidden><span class=\"who-line\" id=\"whoLine\"></span><button class=\"cc\" type=\"button\" id=\"ccBtn\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3\"/></svg><span id=\"ccText\">Captions on</span></button></div><div class=\"gap\" id=\"gap\" hidden></div></div><aside class=\"panel\" aria-label=\"Chapters\"><h2>Chapters</h2><p class=\"lock\" id=\"lockNote\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg><span>What's coming up. Chapters unlock once you've watched the whole video.</span></p><ol class=\"chap\" id=\"chap\"></ol><div class=\"prog\" id=\"prog\" hidden><div id=\"progText\">You've watched <b>0%</b> of the training</div><div class=\"bar\"><i id=\"progBar\"></i></div></div></aside></section><section class=\"sec2\" id=\"quiz\" hidden aria-labelledby=\"qh\"><span class=\"kicker\">Step 3 of 4</span><h2 id=\"qh\">10 quick questions</h2><p class=\"intro\">You've watched the whole video. Answer every question, then submit. There's no pass mark: you'll see the right answers straight after, with a link to rewatch any chapter.</p><div class=\"qcard\"><div class=\"score\" id=\"score\" hidden></div><form id=\"quizForm\" novalidate><ol class=\"qlist\" id=\"qlist\"></ol><div class=\"qfoot\" id=\"qfoot\"><button class=\"btn pri\" type=\"submit\" id=\"qgo\">Submit answers</button><div class=\"gerr\" id=\"qerr\" role=\"alert\"></div></div></form></div></section><section class=\"sec2\" id=\"cert\" hidden aria-labelledby=\"ch\"><div class=\"certcard\"><div><span class=\"kicker\">Step 4 of 4 · Training complete</span><h2 id=\"ch\">Your certificate is ready</h2><p>Download your certificate and send it to your practice manager. It shows your name, role, practice and the date you completed the training.</p><div class=\"certbtns\"><button class=\"btn pri\" type=\"button\" id=\"certPdf\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12M7 10l5 5 5-5M5 21h14\"/></svg>Download PDF</button><button class=\"btn sec\" type=\"button\" id=\"certPng\">Download image</button></div></div><canvas id=\"certCanvas\" width=\"3508\" height=\"2480\" role=\"img\" aria-label=\"Your certificate of completion\"></canvas></div><img id=\"sgDark\" src=\"https://framerusercontent.com/images/D3ojnsfk5MjBGryikBQTSBL6oY.svg\" alt=\"\" hidden><img id=\"scgLogo\" src=\"https://framerusercontent.com/images/YwJsJ8vN3NBApyEfNi1fBMAyEM.png\" alt=\"\" hidden></section><section class=\"benefits\" aria-labelledby=\"bh\"><h2 id=\"bh\">The benefits of going paperless</h2><p>Why every lab order now goes through Smile Genius, for you and for the practice.</p><div class=\"grid\"><div class=\"card\"><span class=\"ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4h16v16H4z\"/><path d=\"M8 9h8M8 13h8M8 17h5\"/></svg></span><h3>Know what you're paying for</h3><p>An itemised record of lab costs every month, so you can see what's charged and why.</p></div><div class=\"card\"><span class=\"ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/></svg></span><h3>Every case fully digital</h3><p>Scanners connect straight in and paper prescriptions are digitised. Nothing to chase, nothing goes missing.</p></div><div class=\"card\"><span class=\"ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg></span><h3>Your cases, any time</h3><p>Check where a case is or message the lab, even outside clinic hours. No more patient files over WhatsApp or WeTransfer.</p></div><div class=\"card\"><span class=\"ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6\"/></svg></span><h3>150+ labs to choose from</h3><p>Keep working with the lab you use now, or try another for a speciality or a better price.</p></div></div><div class=\"favour\"><span class=\"fic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z\"/></svg></span><div><b>One favour</b><p>If your lab isn't on Smile Genius yet, introduce us. It's free for the lab to join. Ask them to get in touch at <a href=\"mailto:support@smilegeniusdental.com\">support@smilegeniusdental.com</a></p></div></div></section></div></main><footer class=\"band\"><div class=\"wrap\">Smile Genius for Smile Clinic Group · Mandatory clinic training</div></footer>"
+
+function run(root, CONFIG) {
+var CH = [
+  [0, 'Welcome', ''],
+  [22, "Why we're going paperless", 'Everyone'],
+  [92.9, "It's already set up for you", 'Everyone'],
+  [110.2, 'Create a case', 'Dentists'],
+  [216.3, 'Add clinical files', 'Dentists'],
+  [294.8, 'Print and dispatch', 'Reception'],
+  [360.9, 'Mark as received', 'Reception'],
+  [399.8, 'Chat with your lab', 'Everyone'],
+  [437.6, 'Your four must-dos', 'Everyone']
+];
+var MILESTONES = [10, 20, 30, 40, 50, 60, 70, 80, 100]; // 100 is sent once the whole film has really been played
+var COMPLETE_AT = 0.98; // share of seconds really played that counts as the whole film (allows for a dropped second or two)
+
+// [question, options, index of the right option, chapter to rewatch]
+var QUIZ = [
+  ["You're sending a scan from a scanner account that several dentists share. What must you do?",
+    ['Nothing. Smile Genius works out who sent it', "Put your name in the scanner's comment or lab-instructions box", 'Email the lab to say the case is yours', 'Create the case again by hand in Smile Genius'], 1, 1],
+  ['Why does your name on a shared-account scan matter?',
+    ['So each lab invoice is put against the right dentist', 'So the lab can phone you about the case', "The scan won't send without it", 'So the patient gets a copy of the scan'], 0, 1],
+  ['Where do clinical files like CBCT scans, X-rays, photos and PDFs go?',
+    ['WhatsApp or email to the lab is enough', "Only in the patient's notes in the practice software", "In the case's order timeline, even if you've also sent them another way", 'In a general chat with the lab'], 2, 4],
+  ['Why is adding clinical files to the order timeline mandatory?',
+    ['It makes the files smaller', "The lab can't open files sent any other way", "It's only needed for very large scans", 'It keeps a record of patient information leaving the practice, for GDPR and HIPAA'], 3, 4],
+  ['A dentist sends a case from their intraoral scanner. What happens in Smile Genius?',
+    ['The case comes in automatically, with nothing to re-type', 'Reception re-enters the case details by hand', 'The scan has to be downloaded and uploaded again', 'A paper order form has to go with it'], 0, 1],
+  ['What do you need to set up before your first login?',
+    ['Add each of your labs yourself', 'Nothing. Your login and your usual labs are already set up', 'Create an account for every dentist', 'Install software on every computer'], 1, 2],
+  ['Reception is sending an impression to the lab. How should you print?',
+    ["Fill in the lab's paper form by hand", 'Print the page from your browser', 'Use the Print button on the case. It picks the label or order form for you', 'Ask the dentist to print it chairside'], 2, 5],
+  ["What happens if a case isn't marked as dispatched?",
+    ["It never reaches the lab's system, so the lab won't find it", 'Nothing. The lab sees it anyway', "It's sent automatically the next day", "The patient is told it's delayed"], 0, 5],
+  ['Work comes back from the lab. What should reception do?',
+    ['Nothing until the patient comes in', 'Phone the lab to confirm it arrived', 'Email the dentist', "Mark it as received, so finance can match it to the lab's invoice"], 3, 6],
+  ['You have a question about one specific case. Where should you ask it?',
+    ['In a new general chat with the lab', "In that case's order timeline, so it stays with the patient record", 'By phone, to save time', 'On WhatsApp'], 1, 7]
+];
+
+var $ = function (id) { return root.querySelector('#' + id); };
+var v = $('v'), player = $('player'), gate = $('gate'), form = $('signin'), gerr = $('gerr'), go = $('go');
+var list = $('chap'), prog = $('prog'), progText = $('progText'), progBar = $('progBar'), lockNote = $('lockNote'), gapBox = $('gap');
+
+var store = {
+  get: function (k) { try { return JSON.parse(localStorage.getItem('sg-training:' + k)); } catch (e) { return null; } },
+  set: function (k, val) { try { localStorage.setItem('sg-training:' + k, JSON.stringify(val)); } catch (e) {} }
+};
+// Apps Script doesn't send CORS headers, so post as plain text without reading the reply.
+function submit(data) {
+  if (!CONFIG.sheetUrl) return Promise.reject(new Error('attendance script URL not set'));
+  return fetch(CONFIG.sheetUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data), keepalive: true });
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+
+// ── Chapters: a read-only list of what's coming until the whole film has been watched once
+function mmss(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+list.innerHTML = CH.map(function (c, i) {
+  return '<li><button type="button" data-i="' + i + '" aria-disabled="true"><span class="dot"></span><span><span class="t">' + c[1] + '</span>' +
+    (c[2] ? '<span class="who">' + c[2] + '</span>' : '') + '</span><time>' + mmss(c[0]) + '</time></button></li>';
+}).join('');
+var btns = Array.prototype.slice.call(list.querySelectorAll('button'));
+function jumpTo(i) {
+  v.currentTime = CH[i][0] + 0.05;
+  player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  play();
+}
+btns.forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (!me) { form.querySelector('input').focus(); return; }
+    if (!full) return;
+    jumpTo(+b.dataset.i);
+  });
+});
+function mark() {
+  var cur = 0;
+  CH.forEach(function (c, i) { if (v.currentTime + 0.2 >= c[0]) cur = i; });
+  btns.forEach(function (b, i) {
+    b.classList.toggle('now', i === cur && (v.currentTime > 0 || !v.paused));
+    b.classList.toggle('done', i < cur);
+    if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+}
+v.addEventListener('timeupdate', mark);
+v.addEventListener('seeked', mark);
+function setChapters() {
+  btns.forEach(function (b) { if (full) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); });
+  lockNote.hidden = full;
+}
+
+// ── Captions: a text track, so viewers can turn them off (the button, or the player's own CC menu)
+var VTT = "WEBVTT\n\n00:00:01.750 --> 00:00:03.805\nHey everyone, and welcome!\n\n00:00:03.805 --> 00:00:06.139\nFrom today, every single lab order in your\n\n00:00:06.139 --> 00:00:09.988\npractice goes digital, with Smile Genius.\n\n00:00:10.488 --> 00:00:12.938\nIn the next few minutes, we'll cover why we're doing this,\n\n00:00:12.938 --> 00:00:17.373\nand exactly how to create, send, track and receive a case.\n\n00:00:17.373 --> 00:00:19.834\nDentists first, then reception.\n\n00:00:19.834 --> 00:00:21.744\nLet's go!\n\n00:00:25.444 --> 00:00:26.651\nSo, why paperless?\n\n00:00:26.651 --> 00:00:31.412\nEvery lab order, for every patient, is now recorded in Smile Genius.\n\n00:00:31.412 --> 00:00:35.539\nNo lost forms, and no guessing what was sent, or when.\n\n00:00:36.039 --> 00:00:39.429\nDigital scans come into Smile Genius automatically,\n\n00:00:39.429 --> 00:00:41.322\nso you don't re-enter a thing.\n\n00:00:41.322 --> 00:00:44.851\nJust one ask: on a shared scanner account,\n\n00:00:44.851 --> 00:00:48.787\nput your name in the scanner's comment box, every time.\n\n00:00:48.787 --> 00:00:53.843\nThat's how each case, and each lab invoice, is matched to the right dentist.\n\n00:00:54.343 --> 00:00:56.874\nPhysical impressions are just as simple.\n\n00:00:56.874 --> 00:01:02.853\nThe case is created chairside, reception prints the label or order form and dispatches it,\n\n00:01:02.853 --> 00:01:05.785\nthen marks it received when it comes back.\n\n00:01:06.285 --> 00:01:07.876\nWhat's in it for you?\n\n00:01:07.876 --> 00:01:11.753\nA clear record of your lab costs, complete digital case records,\n\n00:01:11.753 --> 00:01:14.540\nupdates on any case without ringing the lab,\n\n00:01:14.540 --> 00:01:17.124\nand over a hundred and fifty labs to choose from.\n\n00:01:17.624 --> 00:01:18.889 line:6%\nAnd one favour.\n\n00:01:18.889 --> 00:01:21.687 line:6%\nIf a lab you use isn't on Smile Genius yet,\n\n00:01:21.687 --> 00:01:26.157 line:6%\nintroduce us at support@smilegeniusdental.com.\n\n00:01:26.157 --> 00:01:28.224 line:6%\nIt's completely free for the lab to join,\n\n00:01:28.224 --> 00:01:32.595 line:6%\nand it only makes communication between you and your lab better.\n\n00:01:33.095 --> 00:01:36.079\nGood news before we start: it's all set up for you.\n\n00:01:36.079 --> 00:01:38.389\nYour practice manager already has your login,\n\n00:01:38.389 --> 00:01:41.379\nand we've already added the labs you use as your favourites.\n\n00:01:41.879 --> 00:01:44.712\nSo the first time you log in, there's nothing to configure.\n\n00:01:44.712 --> 00:01:48.137\nYou create the case, pick your lab, and send it.\n\n00:01:48.137 --> 00:01:49.838\nLet's see it in action.\n\n00:01:53.538 --> 00:01:57.660\nThis is your Lab Work page, where every case you order lives.\n\n00:01:57.660 --> 00:02:02.287\nHit Create Lab Work, then search for your patient and pick them.\n\n00:02:02.787 --> 00:02:04.099\nNow pick your lab.\n\n00:02:04.099 --> 00:02:08.377\nThe labs you already use are saved as your favourites, right at the top.\n\n00:02:08.877 --> 00:02:10.433\nThen the dentist.\n\n00:02:10.433 --> 00:02:12.917\nIn your practice, your name will already be picked for you.\n\n00:02:12.917 --> 00:02:16.691\nThis is a demo account, which is why we're choosing from the list here.\n\n00:02:16.691 --> 00:02:19.158\nThat's one step you can skip.\n\n00:02:19.658 --> 00:02:22.259\nIf the patient already has a case with this lab,\n\n00:02:22.259 --> 00:02:26.113\nSmile Genius spots it, and adds this as the next stage.\n\n00:02:26.113 --> 00:02:28.082\nThen set the order type.\n\n00:02:28.582 --> 00:02:31.159\nNext, tell us how the case is getting to the lab.\n\n00:02:31.159 --> 00:02:34.248\nA physical impression going by post or pick-up?\n\n00:02:34.248 --> 00:02:35.443\nChoose impressions.\n\n00:02:35.443 --> 00:02:38.811\nAnd remember, scans sent from your scanner come in on their own,\n\n00:02:38.811 --> 00:02:40.860\nso you don't need to create those here.\n\n00:02:41.360 --> 00:02:43.891\nYou can attach anything else right here too.\n\n00:02:43.891 --> 00:02:46.643\nPhotos, PDFs, or scan files.\n\n00:02:46.643 --> 00:02:49.162\nDrag them in, or browse, then upload.\n\n00:02:49.162 --> 00:02:53.777\nEvery file sits inside the case, so the lab has everything in one place.\n\n00:02:54.437 --> 00:02:55.853\nNow add the services.\n\n00:02:55.853 --> 00:02:58.454\nPick from the list, for example a partial denture,\n\n00:02:58.454 --> 00:03:00.817\nthen click the teeth on the chart.\n\n00:03:03.668 --> 00:03:08.149\nChoose the material and shade, then tick the stages you need, like special tray,\n\n00:03:08.149 --> 00:03:12.677\nbite registration or try-in, with a requested delivery date for each.\n\n00:03:12.677 --> 00:03:15.476\nDentures make up most of our physical impressions,\n\n00:03:15.476 --> 00:03:17.879\nand you don't have to wait for a brand new case.\n\n00:03:17.879 --> 00:03:21.408\nStart one from wherever the patient is in treatment today,\n\n00:03:21.408 --> 00:03:24.398\nand add more stages as each appointment comes up.\n\n00:03:24.898 --> 00:03:26.639\nAdd any instructions for the lab,\n\n00:03:26.639 --> 00:03:29.855\ngive it a quick check, and hit Ready for Dispatch.\n\n00:03:29.855 --> 00:03:30.819\nThat's it.\n\n00:03:30.819 --> 00:03:32.485\nYour order's placed.\n\n00:03:39.636 --> 00:03:41.331\nNow, clinical files.\n\n00:03:41.331 --> 00:03:46.614\nA CBCT or DICOM, a PDF, or patient photos you want the lab to see.\n\n00:03:46.614 --> 00:03:49.685\nStart by opening the case from your Lab Work list.\n\n00:03:50.185 --> 00:03:51.625\nGo to the Order Timeline.\n\n00:03:51.625 --> 00:03:56.936\nThis is the case's full history, with every update, from you and from the lab.\n\n00:03:57.436 --> 00:04:01.476\nClick Comment, then drag your files in, or browse, and upload.\n\n00:04:01.476 --> 00:04:02.777\nBig scans are fine.\n\n00:04:02.777 --> 00:04:04.838\nYou can add a note to go with them, too.\n\n00:04:08.975 --> 00:04:12.243\nPost it, and the lab is notified straight away.\n\n00:04:13.590 --> 00:04:14.890\nHere's the important bit.\n\n00:04:14.890 --> 00:04:18.164\nAdding clinical files to the order timeline is mandatory,\n\n00:04:18.164 --> 00:04:21.450\neven if you've also sent them on WhatsApp or by email.\n\n00:04:21.450 --> 00:04:26.396\nIt's how we keep a proper record of every piece of patient information that leaves the practice,\n\n00:04:26.396 --> 00:04:29.258\nso we stay GDPR and HIPAA compliant.\n\n00:04:29.758 --> 00:04:32.184\nAnd give your lab a nudge to check the timeline.\n\n00:04:32.184 --> 00:04:35.505\nThey see everything you post there, and they can reply right in it,\n\n00:04:35.505 --> 00:04:38.553\nso the whole conversation stays with the case.\n\n00:04:39.053 --> 00:04:40.179\nOne more thing.\n\n00:04:40.179 --> 00:04:43.093\nSome labs haven't joined Smile Genius yet.\n\n00:04:43.093 --> 00:04:46.576\nWhen that's the case, you'll see a note like this one.\n\n00:04:46.576 --> 00:04:51.243\nIt means the lab can't see the timeline yet, so send your files the way you normally would,\n\n00:04:51.243 --> 00:04:54.443\nand still add them here, so the record is complete.\n\n00:04:58.143 --> 00:04:59.617\nOver to reception.\n\n00:04:59.617 --> 00:05:02.520\nWhen the dentist hits Ready for Dispatch chairside,\n\n00:05:02.520 --> 00:05:06.566\nthe case appears in your Lab Work list, marked Ready for Dispatch.\n\n00:05:07.066 --> 00:05:09.794\nOpen it, and everything you need is right at the top:\n\n00:05:09.794 --> 00:05:12.332\nPrint, and Mark as Dispatched.\n\n00:05:12.832 --> 00:05:15.816\nAlways print from this button at the top.\n\n00:05:15.816 --> 00:05:21.052\nSmile Genius knows which lab the case is going to, so it gives you the right thing to print:\n\n00:05:21.052 --> 00:05:24.291\na label with a QR code if the lab is on Smile Genius,\n\n00:05:24.291 --> 00:05:26.555\nor a full order form if it isn't.\n\n00:05:26.555 --> 00:05:28.964\nPop it in the bag with the impressions.\n\n00:05:29.464 --> 00:05:33.005\nThen, the most important step: Mark as Dispatched.\n\n00:05:33.005 --> 00:05:34.538\nPlease don't skip this.\n\n00:05:34.538 --> 00:05:36.720\nUntil a case is marked as dispatched,\n\n00:05:36.720 --> 00:05:40.424\nit doesn't reach the lab's system, and the lab won't find it.\n\n00:05:40.424 --> 00:05:43.228\nNo dispatch, no case.\n\n00:05:43.728 --> 00:05:45.133\nChoose how it's going,\n\n00:05:45.133 --> 00:05:49.707\nlab pick-up or a courier like Royal Mail or DPD, then bag or box.\n\n00:05:49.707 --> 00:05:52.569\nCheck the date, and add a tracking number if you have one.\n\n00:05:53.069 --> 00:05:55.855\nHit Mark as Dispatched, and that's it.\n\n00:05:55.855 --> 00:06:00.564\nThe case moves to Sent, and the lab can see it on their side straight away.\n\n00:06:04.264 --> 00:06:06.342\nWhen the work comes back from the lab,\n\n00:06:06.342 --> 00:06:09.204\nfind the case in your Lab Work list and open it.\n\n00:06:11.956 --> 00:06:14.696\nClick Mark as Received, and confirm.\n\n00:06:14.696 --> 00:06:18.336\nThe lab gets notified, and the case is marked as delivered.\n\n00:06:18.836 --> 00:06:21.518\nCases with several stages work the same way.\n\n00:06:21.518 --> 00:06:23.689\nMark each stage as it arrives,\n\n00:06:23.689 --> 00:06:26.703\nor use Mark all as Received when everything's in.\n\n00:06:28.067 --> 00:06:29.658\nWhy does this matter?\n\n00:06:29.658 --> 00:06:31.538\nBecause it's what lets finance match every\n\n00:06:31.538 --> 00:06:34.673\npiece of lab work to the invoices the labs send.\n\n00:06:34.673 --> 00:06:39.416\nReceived in Smile Genius means it can be reconciled, and paid correctly.\n\n00:06:43.116 --> 00:06:44.741\nAnd finally, chat.\n\n00:06:44.741 --> 00:06:48.986\nRight on your dashboard, you can see any unread messages from your labs.\n\n00:06:50.039 --> 00:06:55.630\nOpen Conversations to see every chat, and filter by unread, groups or labs.\n\n00:06:56.130 --> 00:07:00.327\nTo start a new one, click the plus, and pick the lab.\n\n00:07:00.827 --> 00:07:02.917\nType your message and send.\n\n00:07:02.917 --> 00:07:06.481\nThe lab sees it instantly, and can reply in real time.\n\n00:07:06.481 --> 00:07:09.576\nQuicker than a phone call, and no chasing.\n\n00:07:10.827 --> 00:07:13.010\nGot a question about a specific case, though?\n\n00:07:13.010 --> 00:07:17.068\nKeep that in the case's order timeline, so it stays with the patient record.\n\n00:07:20.950 --> 00:07:23.708\nRight, let's wrap up with your four must-dos.\n\n00:07:24.208 --> 00:07:24.847\nOne.\n\n00:07:24.847 --> 00:07:27.099\nDigital scan from a shared account?\n\n00:07:27.099 --> 00:07:29.015\nPut your name in the scanner's comment box.\n\n00:07:29.015 --> 00:07:30.542\nEvery time.\n\n00:07:31.042 --> 00:07:31.831\nTwo.\n\n00:07:31.831 --> 00:07:35.303\nClinical files, like photos, X-rays and PDFs,\n\n00:07:35.303 --> 00:07:40.069\nalways go in the order timeline, even if you've sent them another way too.\n\n00:07:40.569 --> 00:07:41.486\nThree.\n\n00:07:41.486 --> 00:07:46.746\nReception: print the label or order form, and mark the case as dispatched.\n\n00:07:46.746 --> 00:07:50.618\nNo dispatch, no case for the lab.\n\n00:07:51.118 --> 00:07:52.105\nAnd four.\n\n00:07:52.105 --> 00:07:55.222\nWhen the work comes back, mark it as received.\n\n00:07:55.722 --> 00:07:57.893 line:62%\nAnd if your lab isn't on Smile Genius yet,\n\n00:07:57.893 --> 00:08:02.502 line:62%\nintroduce us at support@smilegeniusdental.com.\n\n00:08:02.502 --> 00:08:04.035 line:62%\nIt's free for them to join.\n\n00:08:04.035 --> 00:08:06.979 line:62%\nThanks for watching, and welcome to paperless!\n";
+var ccBtn = $('ccBtn');
+function ccTrack() { return v.textTracks && v.textTracks[0]; }
+function setCaptions(on) {
+  var t = ccTrack();
+  if (t) t.mode = on ? 'showing' : 'hidden';
+  ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('ccText').textContent = on ? 'Captions on' : 'Captions off';
+}
+function addCaptions() {
+  if (v.querySelector('track')) return;
+  var tr = document.createElement('track');
+  tr.kind = 'captions'; tr.label = 'English'; tr.srclang = 'en';
+  tr.src = URL.createObjectURL(new Blob([VTT], { type: 'text/vtt' }));
+  v.appendChild(tr);
+  setCaptions(store.get('cc') !== false);
+}
+ccBtn.addEventListener('click', function () {
+  var on = ccBtn.getAttribute('aria-pressed') !== 'true';
+  store.set('cc', on); setCaptions(on);
+});
+// keep the button in step if someone uses the player's own captions menu
+if (v.textTracks) v.textTracks.addEventListener('change', function () {
+  var t = ccTrack(); if (!t) return;
+  var on = t.mode === 'showing';
+  ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('ccText').textContent = on ? 'Captions on' : 'Captions off';
+});
+
+// ── Sign-in
+var me = store.get('me');
+var full = false; // whole film watched once
+function unlock() {
+  player.classList.remove('locked');
+  gate.hidden = true;
+  if (!v.src) v.src = CONFIG.videoUrl;
+  v.preload = 'metadata';
+  addCaptions();
+  $('dl').hidden = false;
+  var who = $('whoLine');
+  who.textContent = 'Signed in as ' + me.firstname + ' ' + me.lastname + ' (' + me.role + '), ' + me.company + '. ';
+  var out = document.createElement('button');
+  out.type = 'button'; out.textContent = 'Not you?';
+  out.addEventListener('click', function () { store.set('me', null); location.reload(); });
+  who.appendChild(out);
+  watched = loadWatched();
+  furthest = Object.keys(watched).reduce(function (m, s) { return Math.max(m, +s + 1); }, 0);
+  full = !!store.get('full:' + me.email);
+  quiz = store.get('quiz:' + me.email);
+  prog.hidden = false;
+  setChapters();
+  render();
+  if (full) showNext(false);
+  if (quiz && !quiz.sent) sendQuiz();
+}
+
+var otherWrap = $('otherWrap');
+form.elements.role.addEventListener('change', function () {
+  otherWrap.hidden = this.value !== 'Other';
+  if (!otherWrap.hidden) form.elements.roleOther.focus();
+});
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var data = {}, bad = null;
+  var need = ['firstname', 'lastname', 'role', 'company', 'email'];
+  if (form.elements.role.value === 'Other') need.splice(3, 0, 'roleOther');
+  need.forEach(function (k) {
+    var el = form.elements[k], val = el.value.trim();
+    var ok = val && (k !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val));
+    el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    if (!ok && !bad) bad = el;
+    data[k] = val;
+  });
+  if (bad) {
+    gerr.textContent = bad.name === 'email' && bad.value.trim() ? 'Please enter a valid email address.'
+      : bad.name === 'roleOther' ? 'Please describe your role.' : 'Please fill in every field.';
+    bad.focus();
+    return;
+  }
+  if (data.role === 'Other') data.role = 'Other: ' + data.roleOther;
+  delete data.roleOther;
+  data.email = data.email.toLowerCase();
+  gerr.textContent = '';
+  go.disabled = true; go.textContent = 'Signing in…';
+  submit(Object.assign({ type: 'signin' }, data)).then(function () {
+    me = data; store.set('me', me); unlock();
+    play();
+  }).catch(function () {
+    gerr.textContent = "We couldn't sign you in. Check your connection and try again.";
+  }).then(function () { go.disabled = false; go.textContent = 'Start the training'; });
+});
+
+// ── Watch tracking: count each second of the film only when it is actually played,
+// so skipping ahead or dragging to the end doesn't count as watching.
+var watched = {}, last = null, sent = 0, furthest = 0;
+function key() { return 'watched:' + (me ? me.email : ''); }
+function loadWatched() { sent = store.get('sent:' + me.email) || 0; return store.get(key()) || {}; }
+function total() { return isFinite(v.duration) && v.duration > 0 ? Math.floor(v.duration) : 490; }
+function pct() { return Object.keys(watched).length / total(); }
+function firstGap() { for (var s = 0; s < total(); s++) if (!watched[s]) return s; return -1; }
+var saveT = null;
+function persist() { clearTimeout(saveT); saveT = setTimeout(function () { store.set(key(), watched); }, 1500); }
+function render() {
+  var p = Math.min(1, pct());
+  var shown = full ? 100 : Math.min(99, Math.floor(p * 100));
+  progBar.style.width = shown + '%';
+  if (quiz) progText.innerHTML = '<span class="ok">Training complete.</span> Your certificate is ready below.';
+  else if (full) {
+    progText.innerHTML = '<span class="ok">Video watched in full.</span> ';
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Answer the 10 questions';
+    b.addEventListener('click', function () { $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    progText.appendChild(b);
+  } else progText.innerHTML = "You've watched <b>" + shown + '%</b> of the training';
+}
+function report() {
+  var p = pct();
+  var reached = 0;
+  MILESTONES.forEach(function (m) { if (m === 100 ? full : p * 100 >= m) reached = m; });
+  if (reached > sent && me) {
+    var was = sent; sent = reached;
+    store.set('sent:' + me.email, sent);
+    submit({ type: 'progress', email: me.email, pct: reached }).catch(function () { sent = was; store.set('sent:' + me.email, was); });
+  }
+}
+v.addEventListener('timeupdate', function () {
+  if (!me) return;
+  var t = v.currentTime;
+  if (last !== null && !v.seeking && !v.paused && t > last && t - last < 1.5) {
+    for (var s = Math.floor(last); s <= Math.floor(t); s++) watched[s] = 1;
+    furthest = Math.max(furthest, t);
+    persist(); render(); report();
+  }
+  last = t;
+});
+// First time through, the viewer can go back but not ahead of what they've watched.
+v.addEventListener('seeking', function () {
+  last = null;
+  if (me && !full && v.currentTime > furthest + 2) v.currentTime = Math.max(0, furthest - 0.5);
+});
+v.addEventListener('pause', function () { last = null; store.set(key(), watched); });
+v.addEventListener('ended', function () {
+  store.set(key(), watched);
+  if (!me || full) return;
+  if (pct() >= COMPLETE_AT) { finishWatch(); return; }
+  // A few seconds didn't play (for example a slow connection): send them back to the first gap.
+  var g = firstGap();
+  gapBox.hidden = false;
+  gapBox.innerHTML = 'Almost there: a few seconds of the video didn\'t play. ';
+  var b = document.createElement('button');
+  b.type = 'button'; b.textContent = 'Play from ' + mmss(Math.max(0, g - 2));
+  b.addEventListener('click', function () { gapBox.hidden = true; v.currentTime = Math.max(0, g - 2); play(); });
+  gapBox.appendChild(b);
+  render();
+});
+v.addEventListener('loadedmetadata', render);
+function finishWatch() {
+  full = true;
+  store.set('full:' + me.email, true);
+  gapBox.hidden = true;
+  setChapters(); render(); report();
+  showNext(true);
+}
+
+// ── Quiz: shown once the film has been watched in full. No pass mark; finishing it completes the training.
+var quiz = null;
+var qlist = $('qlist'), qform = $('quizForm'), qerr = $('qerr'), scoreBox = $('score');
+qlist.innerHTML = QUIZ.map(function (q, i) {
+  return '<li><fieldset id="q' + i + '"><legend><span>' + (i + 1) + '.</span>' + esc(q[0]) + '</legend><div class="opts">' +
+    q[1].map(function (o, j) { return '<label class="opt"><input type="radio" name="q' + i + '" value="' + j + '"><span>' + esc(o) + '</span></label>'; }).join('') +
+    '</div><div class="fb" hidden></div></fieldset></li>';
+}).join('');
+qform.addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (quiz) return;
+  var answers = [], missing = -1;
+  QUIZ.forEach(function (q, i) {
+    var c = qform.querySelector('input[name="q' + i + '"]:checked');
+    answers.push(c ? +c.value : -1);
+    if (!c && missing < 0) missing = i;
+  });
+  if (missing >= 0) {
+    qerr.textContent = 'Please answer every question. Question ' + (missing + 1) + ' still needs an answer.';
+    $('q' + missing).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  qerr.textContent = '';
+  var score = answers.filter(function (a, i) { return a === QUIZ[i][2]; }).length;
+  var now = new Date();
+  quiz = { answers: answers, score: score, date: now.toISOString(), id: certId(me.email, now), sent: false };
+  store.set('quiz:' + me.email, quiz);
+  sendQuiz();
+  showReview();
+  render();
+  showCert();
+  scoreBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+function sendQuiz() {
+  submit({ type: 'quiz', email: me.email, score: quiz.score, total: QUIZ.length, certId: quiz.id }).then(function () {
+    quiz.sent = true; store.set('quiz:' + me.email, quiz);
+  }).catch(function () {});
+}
+function showReview() {
+  QUIZ.forEach(function (q, i) {
+    var fs = $('q' + i), mine = quiz.answers[i];
+    fs.classList.add('done');
+    Array.prototype.forEach.call(fs.querySelectorAll('input'), function (inp, j) {
+      inp.checked = j === mine; inp.disabled = true;
+      var lab = inp.parentNode;
+      lab.classList.toggle('right', j === q[2]);
+      lab.classList.toggle('wrong', j === mine && j !== q[2]);
+    });
+    var fb = fs.querySelector('.fb');
+    fb.hidden = false;
+    fb.innerHTML = mine === q[2] ? '<b class="y">Correct.</b>' : '<b class="no">Not quite.</b> The right answer is highlighted in green.';
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Rewatch: ' + CH[q[3]][1];
+    b.addEventListener('click', function () { jumpTo(q[3]); });
+    fb.appendChild(b);
+  });
+  $('qfoot').hidden = true;
+  scoreBox.hidden = false;
+  scoreBox.innerHTML = '<b>' + quiz.score + '/' + QUIZ.length + '</b><span>Thanks for completing the questions. Check any you missed below, then download your certificate.</span>';
+}
+function showNext(scroll) {
+  var qsec = $('quiz');
+  qsec.hidden = false;
+  if (quiz) { showReview(); showCert(); }
+  if (scroll) qsec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Certificate: drawn on a canvas, downloadable as PNG or as a one-page A4 PDF
+function certId(email, d) {
+  var s = email + '|' + d.toISOString().slice(0, 10), h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return 'SG-' + h.toString(36).toUpperCase().slice(0, 6);
+}
+function longDate(iso) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+function loadImg(src) {
+  return new Promise(function (res) { var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+}
+var drawn = null;
+function showCert() {
+  $('cert').hidden = false;
+  if (!drawn) drawn = drawCert();
+}
+function drawCert() {
+  var cv = $('certCanvas'), x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  var fam = getComputedStyle($('cert')).fontFamily || 'sans-serif';
+  var fonts = document.fonts ? Promise.all(['500', '600', '800'].map(function (w) { return document.fonts.load(w + ' 80px ' + fam); })).catch(function () {}) : Promise.resolve();
+  return Promise.all([loadImg($('sgDark').src), loadImg($('scgLogo').src), fonts]).then(function (r) {
+    var sg = r[0], scg = r[1];
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+    // frame
+    var g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#3291FF'); g.addColorStop(1, '#A59DFF');
+    x.fillStyle = g; x.fillRect(0, 0, W, 34); x.fillRect(0, H - 34, W, 34);
+    x.strokeStyle = '#E0E0E6'; x.lineWidth = 6; x.strokeRect(120, 150, W - 240, H - 300);
+    // logos
+    var lh = 300, top = 300;
+    var sw = 171 * 4, sh = 40 * 4;
+    if (sg) x.drawImage(sg, W / 2 - 110 - sw, top + (lh - sh) / 2, sw, sh);
+    if (scg) x.drawImage(scg, W / 2 + 110, top, lh, lh);
+    x.fillStyle = '#E0E0E6'; x.fillRect(W / 2 - 2, top + 40, 4, lh - 80);
+    function text(s, y, size, weight, color, spacing) {
+      x.font = weight + ' ' + size + 'px ' + fam;
+      if ('letterSpacing' in x) x.letterSpacing = (spacing || 0) + 'px';
+      var sz = size;
+      while (x.measureText(s).width > W - 640 && sz > 40) { sz -= 4; x.font = weight + ' ' + sz + 'px ' + fam; }
+      x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillText(s, W / 2, y);
+    }
+    text('CERTIFICATE OF COMPLETION', 840, 62, '800', '#3291FF', 14);
+    text('This certifies that', 990, 66, '500', '#5A5568');
+    text(me.firstname + ' ' + me.lastname, 1210, 190, '800', '#000C28');
+    x.fillStyle = g; x.fillRect(W / 2 - 260, 1275, 520, 10);
+    text(me.role + ' · ' + me.company, 1420, 74, '600', '#030213');
+    text('has completed the mandatory training', 1590, 64, '500', '#5A5568');
+    text('Going paperless with Smile Genius', 1740, 112, '800', '#000C28');
+    text('Delivered by Smile Genius for Smile Clinic Group', 1860, 62, '500', '#5A5568');
+    // footer
+    x.textAlign = 'left';
+    function pair(label, value, px, align) {
+      x.textAlign = align;
+      x.font = '600 46px ' + fam; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.fillStyle = '#717182'; x.fillText(label, px, 2100);
+      x.font = '800 70px ' + fam; if ('letterSpacing' in x) x.letterSpacing = '0px'; x.fillStyle = '#030213'; x.fillText(value, px, 2195);
+    }
+    x.fillStyle = '#E0E0E6'; x.fillRect(300, 2010, W - 600, 4);
+    pair('COMPLETED ON', longDate(quiz.date), 300, 'left');
+    pair('CERTIFICATE ID', quiz.id, W - 300, 'right');
+    return cv;
+  });
+}
+function fileBase() { return 'Smile-Genius-training-certificate-' + (me.firstname + '-' + me.lastname).replace(/[^A-Za-z0-9-]+/g, '-'); }
+function save(blob, name) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+$('certPng').addEventListener('click', function () {
+  drawn.then(function (cv) { cv.toBlob(function (b) { save(b, fileBase() + '.png'); }, 'image/png'); });
+});
+$('certPdf').addEventListener('click', function () {
+  drawn.then(function (cv) {
+    var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), jpg = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
+    save(pdfFromJpeg(jpg, cv.width, cv.height), fileBase() + '.pdf');
+  });
+});
+// One A4 landscape page with the certificate image filling it.
+function pdfFromJpeg(jpg, w, h) {
+  var parts = [], offs = [], len = 0;
+  function add(s) { var b = typeof s === 'string' ? new TextEncoder().encode(s) : s; parts.push(b); len += b.length; }
+  function obj(n, body) { offs[n] = len; add(n + ' 0 obj\n' + body + '\nendobj\n'); }
+  var content = 'q 842 0 0 595 0 0 cm /Im0 Do Q';
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  obj(4, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+  offs[5] = len;
+  add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n');
+  add(jpg);
+  add('\nendstream\nendobj\n');
+  var xref = len, rows = '';
+  for (var n = 1; n <= 5; n++) rows += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  add('xref\n0 6\n0000000000 65535 f \n' + rows + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+// test hook for the local check
+window.__training = {
+  pct: pct, sent: function () { return sent; }, full: function () { return full; },
+  watchAll: function () { for (var s = 0; s < total(); s++) watched[s] = 1; furthest = total(); store.set(key(), watched); }
+};
+
+if (me && me.email && me.role) unlock(); else me = null;
+mark();
+}
+
+const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+
+/**
+ * Clinic training page: sign-in gate, video with chapters, watch tracking to the attendance sheet.
+ * @framerSupportedLayoutWidth fixed
+ * @framerSupportedLayoutHeight auto
+ */
+export default function ClinicTraining(props) {
+    const { video, logo, sheetUrl, style } = props
+    const ref = useRef(null)
+    useEffect(() => {
+        if (!document.querySelector('link[data-sgt-font]')) {
+            const l = document.createElement("link")
+            l.rel = "stylesheet"
+            l.href = "https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap"
+            l.setAttribute("data-sgt-font", "")
+            document.head.appendChild(l)
+        }
+        const el = ref.current
+        if (!el || el.dataset.ran) return // run the page script once, even if React mounts twice
+        el.dataset.ran = "1"
+        run(el, { sheetUrl: (sheetUrl || "").trim(), videoUrl: video || "" })
+    }, [])
+    return (
+        <div ref={ref} className="sgt" style={{ ...style, width: "100%" }}>
+            <style>{CSS}</style>
+            <div dangerouslySetInnerHTML={{ __html: HTML.split("__LOGO__").join(esc(logo && logo.src)) }} />
+        </div>
+    )
+}
+
+addPropertyControls(ClinicTraining, {
+    video: { type: ControlType.File, title: "Video", allowedFileTypes: ["mp4"] },
+    logo: { type: ControlType.ResponsiveImage, title: "Logo" },
+    sheetUrl: { type: ControlType.String, title: "Sheet script", placeholder: "https://script.google.com/macros/s/…/exec" },
+})

@@ -29,6 +29,10 @@ const GAP = 0.6;        // silence after each line
 const VO_IN = 0.15;     // voice starts this long into its scene
 const CARD = 3.2;       // chapter title card
 const LEAD = 1.6;       // music-only lead-in before the first line
+// BURN_CAPTIONS=0 leaves captions out of the picture (the web page shows them as a track viewers can turn off);
+// BURN_LABELS=0 drops the corner chapter label, which can cover what's on screen.
+const BURN_CAPS = process.env.BURN_CAPTIONS !== '0';
+const BURN_LABELS = process.env.BURN_LABELS !== '0';
 const ENC = ['-r', '30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-video_track_timescale', '30000', '-an'];
 
 const LABELS = {
@@ -136,8 +140,8 @@ const overlays = (seg, firstIdx) => {
   // returns [extra inputs, filter suffix] overlaying the label and captions onto [base]
   const inputs = [], fc = [];
   let last = 'base', n = firstIdx;
-  if (seg.label) { inputs.push('-i', seg.label); fc.push(`[${last}][${n}:v]overlay=0:0[l${n}]`); last = `l${n}`; n++; }
-  for (const c of seg.caps || []) {
+  if (seg.label && BURN_LABELS) { inputs.push('-i', seg.label); fc.push(`[${last}][${n}:v]overlay=0:0[l${n}]`); last = `l${n}`; n++; }
+  for (const c of BURN_CAPS ? seg.caps || [] : []) {
     inputs.push('-i', c.png);
     fc.push(`[${last}][${n}:v]overlay=0:0:enable='between(t,${c.from.toFixed(3)},${c.to.toFixed(3)})'[l${n}]`);
     last = `l${n}`; n++;
@@ -244,6 +248,10 @@ const ts = (x, sep = ',') => { const h = Math.floor(x / 3600), m = Math.floor(x 
 let n = 0;
 const srt = timeline.flatMap(s => (s.caps || []).map(c => `${++n}\n${ts(s.at + c.from)} --> ${ts(s.at + c.to)}\n${c.text}\n`)).join('\n');
 fs.writeFileSync(path.join(DIST, 'clinic-training.srt'), srt);
+// cue placement follows captionPos, so a caption never sits over the part of the screen being talked about
+const cueAt = { top: ' line:6%', raised: ' line:62%', bottom: '' };
+const vtt = 'WEBVTT\n\n' + timeline.flatMap(s => (s.caps || []).map(c => `${ts(s.at + c.from, '.')} --> ${ts(s.at + c.to, '.')}${cueAt[captionPos(s)]}\n${c.text}\n`)).join('\n');
+fs.writeFileSync(path.join(DIST, 'clinic-training.vtt'), vtt);
 const chapters = [];
 for (const s of timeline) if (!chapters.find(c => c.id === s.chapter.id)) chapters.push({ id: s.chapter.id, at: s.at, title: s.chapter.title });
 fs.writeFileSync(path.join(DIST, 'chapters.txt'), chapters.map(c => `${ts(c.at).slice(3, 8)} ${c.title}`).join('\n') + '\n');
