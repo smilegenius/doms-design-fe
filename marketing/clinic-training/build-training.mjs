@@ -83,6 +83,38 @@ function captionPos(seg) {
 // a cut is [from, to] or [from, to, {clip, hold}]: hold freezes its last frame for that many seconds
 const cutLen = s => s.cuts.reduce((n, [a, b, o]) => n + b - a + (o?.hold || 0), 0);
 
+// ── Screen/voice sync. A scene's `sync` lists [phrase, clip second] pairs: the clip is retimed piecewise so
+// each action is on screen SCREEN_LEAD seconds before the voice says its phrase.
+const SCREEN_LEAD = 0.3;
+const MAX_SPEED = 1.15;   // never fast-forward the app more than this; slack becomes a freeze-frame instead
+const align = {};
+function wordAt(s, phrase) {
+  const al = align[s.id] ||= JSON.parse(fs.readFileSync(path.join(HERE, 'vo', `${s.id}.json`), 'utf8'));
+  const i = al.characters.join('').toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) throw new Error(`${s.id}: "${phrase}" not in the voiceover`);
+  return al.character_start_times_seconds[i];
+}
+// clip second -> position in the joined cuts (holds included)
+function virt(s, src) {
+  let acc = 0;
+  for (const [a, b, o] of s.cuts) {
+    if (src >= a - 1e-6 && src <= b + 1e-6) return acc + src - a;
+    acc += b - a + (o?.hold || 0);
+  }
+  throw new Error(`${s.id}: sync second ${src} is outside its cuts`);
+}
+function syncPoints(seg) {
+  const s = seg.scene, base = seg.lead + VO_IN;
+  const pts = [{ out: 0, v: 0 }];
+  for (const [ph, src] of s.sync) {
+    const p = { out: Math.max(base + wordAt(s, ph) - SCREEN_LEAD, 0.1), v: virt(s, src), ph };
+    const last = pts[pts.length - 1];
+    if (p.out <= last.out + 0.05 || p.v <= last.v) throw new Error(`${s.id}: sync "${ph}" is out of order`);
+    pts.push(p);
+  }
+  return pts;
+}
+
 // ── Timeline
 const timeline = [];   // {kind, dur, scene?, chapter, ...}
 script.chapters.forEach((c, ci) => {
@@ -95,8 +127,12 @@ script.chapters.forEach((c, ci) => {
     const lead = ci === 0 && si === 0 ? LEAD : 0;
     let dur = lead + VO_IN + vo + GAP + (si === c.scenes.length - 1 && c.id === 'recap' ? 2.5 : 0);
     // never play a clip faster than 1.3x: hold the scene longer instead, so no action is cut off
-    if (s.cuts) dur = Math.max(dur, cutLen(s) / 1.3);
-    timeline.push({ kind: c.visual, chapter: c, scene: s, vo, lead, dur });
+    const seg = { kind: s.still ? 'still' : c.visual, chapter: c, scene: s, vo, lead, dur };
+    if (s.cuts && s.sync) {
+      const pts = syncPoints(seg), last = pts[pts.length - 1];
+      seg.dur = Math.max(dur, last.out + (cutLen(s) - last.v) / MAX_SPEED);
+    } else if (s.cuts) seg.dur = Math.max(dur, cutLen(s) / MAX_SPEED);
+    timeline.push(seg);
   });
 });
 let t = 0;
@@ -198,14 +234,73 @@ for (const [i, seg] of timeline.entries()) {
     base += ',fade=t=in:st=0:d=0.25[base]';
     const { inputs, fc, last } = overlays(seg, 1);
     ff(['-loop', '1', '-t', D, '-i', ONEPAGER, ...inputs, '-filter_complex', [base, ...fc].join(';'), '-map', `[${last}]`, '-t', D, ...ENC, out]);
+  } else if (seg.kind === 'still') {
+    // a hi-res still (screens/*.png, 2x) with eased moves between focus boxes, each landing before its phrase
+    const st = seg.scene.still;
+    const img = path.join(HERE, 'screens', st.image + '.png');
+    const B = JSON.parse(fs.readFileSync(path.join(HERE, 'screens', st.image + '.boxes.json'), 'utf8'));
+    const IW = 4000, IH = 2250, K = 2;  // image px per CSS px
+    const view = name => {
+      if (name === 'full') return { cx: IW / 2, cy: IH / 2, w: IW };
+      const bs = [].concat(name).map(n => B[n]);
+      const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y));
+      const x1 = Math.max(...bs.map(b => b.x + b.w)), y1 = Math.max(...bs.map(b => b.y + b.h));
+      let w = Math.max((x1 - x0) / 0.9, ((y1 - y0) / 0.86) * 16 / 9) * K;
+      w = Math.min(w, IW);
+      const h = w * 9 / 16;
+      const cx = Math.min(Math.max((x0 + x1) / 2 * K, w / 2), IW - w / 2), cy = Math.min(Math.max((y0 + y1) / 2 * K, h / 2), IH - h / 2);
+      return { cx, cy, w };
+    };
+    const base0 = seg.lead + VO_IN;
+    const keys = st.keys.map(k => ({ ...view(k.view), at: k.at === undefined ? 0 : Math.max(0, base0 + wordAt(seg.scene, k.at) - SCREEN_LEAD) }));
+    const MOVE = 1.1;
+    // value of one property over time: hold, then ease (smoothstep) into the next key, arriving at its time
+    const ex = prop => {
+      let e = keys[keys.length - 1][prop].toFixed(2);
+      for (let j = keys.length - 1; j > 0; j--) {
+        const a = keys[j - 1][prop], b = keys[j][prop], t1 = keys[j].at, t0 = Math.max(keys[j - 1].at, t1 - MOVE);
+        const p = `clip((t-${t0.toFixed(3)})/${(t1 - t0).toFixed(3)},0,1)`;
+        e = `if(lt(t,${t1.toFixed(3)}),${a.toFixed(2)}+(${(b - a).toFixed(2)})*${p}*${p}*(3-2*${p}),${e})`;
+      }
+      return e;
+    };
+    // zoom z = output px per image px; scale the still by z every frame, then cut a fixed 1920x1080 window
+    const Z = `(1920/(${ex('w')}))`;
+    const base = `[0:v]scale=w='trunc(${IW}*${Z}/2)*2+2':h='trunc(${IH}*${Z}/2)*2+2':eval=frame:flags=lanczos,` +
+      `crop=1920:1080:x='(${ex('cx')})*${Z}-960':y='(${ex('cy')})*${Z}-540',setsar=1,fps=30,fade=t=in:st=0:d=0.25[base]`;
+    const { inputs, fc, last } = overlays(seg, 1);
+    ff(['-loop', '1', '-framerate', '30', '-t', D, '-i', img, ...inputs, '-filter_complex', [base, ...fc].join(';'), '-map', `[${last}]`, '-t', D, ...ENC, out]);
   } else if (seg.kind === 'clip') {
     const s = seg.scene;
-    const src = o => path.join(HERE, 'source', o?.clip || s.clip || seg.chapter.clip);
+    // the cleaned clips (app cropped to fill the frame, from the 1080p originals); see clean-clips.py
+    const src = o => { const n = o?.clip || s.clip || seg.chapter.clip; const c = path.join(HERE, 'source', 'clean', n); return fs.existsSync(c) ? c : path.join(HERE, 'source', n); };
     const ins = s.cuts.flatMap(([a, b, o]) => ['-ss', String(a), '-t', String(b - a), '-i', src(o)]);
     const C = cutLen(s);
-    const f = Math.min(1.5, Math.max(0.6, C / seg.dur));  // speed factor; the rest is a freeze or a trim
+    const f = Math.min(MAX_SPEED, Math.max(0.6, C / seg.dur));  // speed factor; the rest is a freeze or a trim
     const cat = s.cuts.map(([, , o], j) => `[${j}:v]setpts=PTS-STARTPTS,fps=30,scale=1920:1080:flags=lanczos,setsar=1${o?.hold ? `,tpad=stop_mode=clone:stop_duration=${o.hold}` : ''}[c${j}]`).join(';');
-    const join = `${s.cuts.map((_, j) => `[c${j}]`).join('')}concat=n=${s.cuts.length}:v=1:a=0,setpts=PTS/${f.toFixed(4)},tpad=stop_mode=clone:stop_duration=${seg.dur.toFixed(3)},trim=0:${D},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.2[base]`;
+    const joined = `${s.cuts.map((_, j) => `[c${j}]`).join('')}concat=n=${s.cuts.length}:v=1:a=0`;
+    let join;
+    if (s.sync) {
+      // piecewise retime: each stretch between sync points plays at its own speed, freezes if it's early
+      const pts = [...syncPoints(seg), { out: seg.dur, v: C }];
+      const parts = [];
+      seg.syncReport = [];
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const p = pts[k], q = pts[k + 1];
+        const dout = q.out - p.out;
+        let v0 = p.v, v1 = q.v, r = (v1 - v0) / dout;
+        if (r > MAX_SPEED) { r = MAX_SPEED; v0 = v1 - dout * r; }      // too much footage: jump ahead, keep the action
+        else if (r < 0.85) r = 1;                                       // too little: play it, then hold the frame
+        const hold = Math.max(0, dout - (v1 - v0) / r);
+        parts.push(`trim=start=${v0.toFixed(3)}:end=${v1.toFixed(3)},setpts=(PTS-STARTPTS)/${r.toFixed(4)}${hold > 0.02 ? `,tpad=stop_mode=clone:stop_duration=${hold.toFixed(3)}` : ''}`);
+        if (q.ph) seg.syncReport.push({ phrase: q.ph, screen: +q.out.toFixed(2), word: +(q.out + SCREEN_LEAD).toFixed(2) });
+      }
+      join = `${joined},split=${parts.length}${parts.map((_, k) => `[s${k}]`).join('')};` +
+        parts.map((p, k) => `[s${k}]${p}[r${k}]`).join(';') + ';' +
+        `${parts.map((_, k) => `[r${k}]`).join('')}concat=n=${parts.length}:v=1:a=0,tpad=stop_mode=clone:stop_duration=1,trim=0:${D},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.2[base]`;
+    } else {
+      join = `${joined},setpts=PTS/${f.toFixed(4)},tpad=stop_mode=clone:stop_duration=${seg.dur.toFixed(3)},trim=0:${D},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.2[base]`;
+    }
     const { inputs, fc, last } = overlays(seg, s.cuts.length);
     seg.speed = f;
     ff([...ins, ...inputs, '-filter_complex', [cat, join, ...fc].join(';'), '-map', `[${last}]`, '-t', D, ...ENC, out]);
@@ -255,5 +350,6 @@ fs.writeFileSync(path.join(DIST, 'clinic-training.vtt'), vtt);
 const chapters = [];
 for (const s of timeline) if (!chapters.find(c => c.id === s.chapter.id)) chapters.push({ id: s.chapter.id, at: s.at, title: s.chapter.title });
 fs.writeFileSync(path.join(DIST, 'chapters.txt'), chapters.map(c => `${ts(c.at).slice(3, 8)} ${c.title}`).join('\n') + '\n');
+fs.writeFileSync(path.join(DIST, 'sync-report.json'), JSON.stringify(timeline.filter(s => s.syncReport).map(s => ({ scene: s.scene.id, at: +s.at.toFixed(2), anchors: s.syncReport })), null, 1));
 fs.writeFileSync(path.join(WORK, 'timeline.json'), JSON.stringify(timeline.map(({ chapter, scene, caps, ...s }) => ({ ...s, chapter: chapter.id, scene: scene?.id })), null, 2));
 console.log(final, (fs.statSync(final).size / 1e6).toFixed(1) + ' MB', (TOTAL / 60).toFixed(2) + ' min');

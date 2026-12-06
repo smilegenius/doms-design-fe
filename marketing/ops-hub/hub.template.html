@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth Hub</title>
+<style>
+/* VOICE: calm, practical, a shared shelf for busy practice and lab staff.
+   IDEA: a well-labelled filing drawer: folders on the left, each link a card you can see before you open.
+   PICTURE: honest miniatures of each resource (the card layouts, the video player) drawn in SVG.
+   COLOUR and TYPE: Smile Genius navy band, white cards, brand gradient only on the smile; Manrope.
+   LAYOUT: navy header with search, folder rail + grid; stacks to one column on phones. */
+/*@FONTS*/
+:root{color-scheme:light dark;
+--bg:light-dark(#F8F9FC,#07090F);--card:light-dark(#FFFFFF,#0F1320);--inset:light-dark(#F4F6FD,#141826);
+--line:light-dark(#E0E0E6,#232839);--ink:light-dark(#030213,#F4F6FD);--body:light-dark(#4A4558,#B3B5C9);--mute:light-dark(#615E70,#9497AD);
+--navy:#000C28;--btn:light-dark(#000C28,#F4F6FD);--btn-ink:light-dark(#FFFFFF,#030213);--focus:light-dark(#1F6FDB,#7DB5FF);
+--link:light-dark(#1F5FC4,#8CBCFF);--grad:linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-60px;background:#fff;color:#030213;padding:10px 16px;border-radius:10px;font-weight:700;z-index:5}
+.skip:focus{top:12px}
+header{background:var(--navy);color:#F4F6FD;padding:clamp(24px,4vw,48px) max(5vw,16px) clamp(28px,4vw,52px)}
+.wrap{max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:14px;color:#F4F6FD}
+.brand svg{width:132px;height:31px}
+.brand span{font-size:14px;font-weight:600;color:#C5CAE0;border-left:1px solid #2A3350;padding-left:14px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:28px 0 10px;text-wrap:balance}
+.lede{max-width:62ch;margin:0;font-size:17px;color:#C5CAE0}
+.search{margin-top:26px;position:relative;max-width:640px}
+.search svg{position:absolute;left:16px;top:50%;translate:0 -50%;width:22px;height:22px;color:#4A4558;pointer-events:none}
+.search input{width:100%;height:56px;border-radius:14px;border:2px solid transparent;background:#FFFFFF;color:#030213;font:600 17px Manrope,system-ui,sans-serif;padding:0 18px 0 50px}
+.search input::placeholder{color:#615E70;font-weight:500}
+.search input:focus-visible{outline:3px solid #7DB5FF;outline-offset:2px}
+main{padding:clamp(24px,3.5vw,44px) max(5vw,16px) 56px}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.rail h2,.bar h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 10px}
+.folders{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+.fold{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;border:1px solid transparent;background:none;color:var(--ink);font:600 16px Manrope,system-ui,sans-serif;text-align:left;cursor:pointer}
+.fold:hover{background:var(--inset)}
+.fold[aria-pressed=true]{background:var(--card);border-color:var(--line);box-shadow:0 1px 2px rgba(3,2,19,.06)}
+.fold .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--inset);color:var(--ink)}
+.fold[aria-pressed=true] .ic{background:var(--navy);color:#F4F6FD}
+.fold .ic svg{width:20px;height:20px}
+.fold .t{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.fold small{font-size:13px;font-weight:500;color:var(--mute)}
+.fold .n{flex:none;font-size:14px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:18px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px}
+.kind{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.kind[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+#status{margin:0;font-size:15px;font-weight:600;color:var(--body)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px;list-style:none;margin:0;padding:0}
+.card{height:100%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.thumb{aspect-ratio:16/10;background:var(--inset);border-bottom:1px solid var(--line)}
+.thumb svg{display:block;width:100%;height:100%}
+.shot{position:relative;display:block;width:100%;aspect-ratio:16/10;padding:0;border:0;background:#E9EEFB;cursor:zoom-in;overflow:hidden}
+.shot img{position:absolute;left:50%;top:14px;width:62%;translate:-50% 0;border-radius:4px;box-shadow:0 10px 30px rgba(0,12,40,.22);background:#fff}
+.shot .zoom{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;background:#000C28;color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px}
+.shot .zoom svg{width:15px;height:15px}
+.shot:hover img{translate:-50% -6px}
+.tag.lock{color:light-dark(#7A4A0C,#FFCF8A);background:light-dark(#FDF0DC,#2A2010)}
+dialog{width:min(860px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,12,40,.72)}
+.vh{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.vh h2{flex:1 1 220px;margin:0;font-size:19px;line-height:1.3}
+.vb{padding:16px;background:var(--inset)}
+.vb img{display:block;width:100%;height:auto;max-width:794px;margin:0 auto;border-radius:6px;background:#fff;box-shadow:0 4px 18px rgba(0,12,40,.12)}
+.x{width:48px;padding:0}
+.body{flex:1;display:flex;flex-direction:column;gap:10px;padding:18px 20px 20px}
+.tag{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:13px;font-weight:700;color:var(--ink);background:var(--inset);border-radius:999px;padding:4px 10px 4px 8px}
+.tag svg{width:16px;height:16px}
+.card h3{font-size:21px;line-height:1.25;margin:0}
+.card p{margin:0;color:var(--body);font-size:16px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:0;padding:0;font-size:14px;font-weight:600;color:var(--body)}
+.facts li{display:flex;align-items:center;gap:6px}
+.facts li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--grad)}
+.src{font-size:14px;color:var(--mute);margin-top:auto;padding-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;border-radius:12px;font:700 16px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.open{flex:1;background:var(--btn);color:var(--btn-ink);border:0}
+.open:hover{filter:brightness(1.15)}
+.copy{background:var(--card);color:var(--ink);border:1.6px solid var(--line)}
+.copy:hover{background:var(--inset)}
+.btn svg{flex:none;width:18px;height:18px}
+[hidden]{display:none!important}
+.minorh{margin-top:26px!important}
+.minorf .fold{min-height:44px;font-size:15px}.minorf .ic{width:30px;height:30px;background:none}
+.minor{margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.minor h2{font-size:15px;font-weight:700;color:var(--mute);margin:0 0 10px}
+.minor ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.row .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--inset)}.row .ic svg{width:20px;height:20px}
+.row .t{flex:1 1 260px}.row h3{margin:0;font-size:16px}.row p{margin:0;font-size:14px;color:var(--body)}
+.row .btn{min-height:44px;padding:0 14px;font-size:15px}.ra{display:flex;flex-wrap:wrap;gap:8px}
+.dls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;font-size:14px;font-weight:600;color:var(--mute)}
+.dls .btn{min-height:44px;padding:0 14px;font-size:15px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 20px;border:1.6px dashed var(--line);border-radius:16px;color:var(--body)}
+.empty strong{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+.empty button{margin-top:14px}
+footer{border-top:1px solid var(--line);padding:20px max(5vw,16px) 32px;color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}.folders{flex-direction:row;flex-wrap:wrap}.folders li{flex:none}.fold{width:auto;padding-right:16px}.fold small{display:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.shot:hover img{translate:-50% 0}}
+</style>
+</head>
+<body>
+<!--@WORDMARK-->
+<a class="skip" href="#results">Skip to resources</a>
+<header>
+  <div class="wrap">
+    <div class="brand"><svg role="img" aria-label="Smile Genius"><use href="#wordmark"/></svg><span>Growth</span></div>
+    <h1>Growth Hub</h1>
+    <p class="lede">The assets and links we rely on to run and grow Smile Genius: dashboards, training, print cards and the sheets behind them. Open, download or share anything in one click.</p>
+    <form class="search" role="search" id="sf">
+      <label class="sr" for="q">Search resources</label>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search, e.g. dashboard, SCG, lab SOP" autocomplete="off">
+    </form>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap layout">
+    <nav class="rail" aria-labelledby="fh">
+      <h2 id="fh">Folders</h2>
+      <ul class="folders" id="folders"></ul>
+      <h2 class="minorh">Reference</h2>
+      <ul class="folders minorf" id="minorf"></ul>
+    </nav>
+    <section aria-labelledby="rh">
+      <h2 id="rh" class="sr">Resources</h2>
+      <div class="bar">
+        <div class="kinds" role="group" aria-label="Show" id="kinds"></div>
+        <p id="status" aria-live="polite"></p>
+      </div>
+      <ul class="grid" id="results" tabindex="-1"></ul>
+      <section class="minor" id="minor" aria-labelledby="mh" hidden><h2 id="mh">Design</h2><ul id="minorlist"></ul></section>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<dialog id="viewer" aria-labelledby="vt">
+  <div class="vh"><h2 id="vt"></h2>
+    <button class="btn open" type="button" id="vdl" hidden>PNG · 300 dpi</button>
+    <button class="btn open" type="button" id="vpdf" hidden>PDF · A4</button>
+    <button class="btn copy" type="button" id="vcp">Copy link</button>
+    <button class="btn copy x" type="button" id="vx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="vb"><img id="vimg" alt=""></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DATA = /*@DATA*/;
+const ICONS = /*@ICONS*/;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ic = (n) => ICONS[n] || '';
+const PLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9.5 4.5 2.5-4.5 2.5z"/></svg>';
+const PRINT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l4.5 4.5v12.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z"/><path d="M14 2.5V7h4.5M8 12h8M8 16h5"/></svg>';
+const ALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
+const OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+const SHEETI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11.5"/></svg>';
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+const ZOOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>';
+const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>';
+const PAGEI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.5h18M7 13h4M7 16.5h6"/><circle cx="16" cy="14.5" r="2"/></svg>';
+const DASHI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M7 16v-3M11 16V9M15 16v-5M19 7.5"/></svg>';
+const KIND = { dashboard: { label: 'Dashboard', icon: DASHI }, page: { label: 'Reference page', icon: PAGEI }, video: { label: 'Training video', icon: PLAY }, card: { label: 'Print card', icon: PRINT }, sheet: { label: 'Google Sheet', icon: SHEETI } };
+// A spreadsheet drawn as a picture; no real cell values are shown.
+const grid = (cells) => `<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#E6F2EA"/><g transform="translate(40 22)"><rect x="3" y="5" width="240" height="160" rx="8" fill="#0B3B22" opacity=".12"/><rect width="240" height="160" rx="8" fill="#fff"/><rect width="240" height="26" rx="8" fill="#188038"/><rect y="18" width="240" height="8" fill="#188038"/><rect x="12" y="10" width="70" height="6" rx="3" fill="#fff"/>${[0, 1, 2, 3, 4].map((r) => `<rect x="0" y="${26 + r * 26.8}" width="240" height="26.8" fill="${r % 2 ? '#F6F9F7' : '#fff'}"/>${cells(r)}`).join('')}<path d="M72 26v134M150 26v134" stroke="#DDE6E0"/></g></svg>`;
+const board = (inner) => `<svg viewBox="0 0 320 200" aria-hidden="true"><defs><linearGradient id="dg" x1="0" x2="1"><stop stop-color="#3291FF"/><stop offset="1" stop-color="#A59DFF"/></linearGradient></defs><rect width="320" height="200" fill="#EEF2FB"/><g transform="translate(28 18)"><rect x="3" y="5" width="264" height="164" rx="10" fill="#000C28" opacity=".1"/><rect width="264" height="164" rx="10" fill="#fff"/><rect x="14" y="12" width="70" height="7" rx="3.5" fill="#030213"/><rect x="14" y="23" width="110" height="4" rx="2" fill="#B9BCC8"/>${inner}</g></svg>`;
+const kpis = () => [0, 1, 2, 3].map((i) => `<rect x="${14 + i * 61}" y="36" width="54" height="34" rx="6" fill="#F4F6FD"/><rect x="${21 + i * 61}" y="43" width="26" height="3.5" rx="1.75" fill="#9A9DAA"/><rect x="${21 + i * 61}" y="51" width="${22 + (i * 9) % 16}" height="9" rx="3" fill="#030213"/>`).join('');
+const THUMBS = {
+  exec: () => board(kpis() + `<path d="M18 140 C50 128 70 132 98 116 S150 100 178 104 S230 82 250 78" stroke="url(#dg)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18 150h232" stroke="#E0E0E6"/>`),
+  growth: () => board(kpis() + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<rect x="${20 + i * 23}" y="${148 - (14 + i * 6.5)}" width="14" height="${14 + i * 6.5}" rx="3" fill="${i > 7 ? 'url(#dg)' : '#C9D6F5'}"/>`).join('') + `<path d="M14 150h236" stroke="#E0E0E6"/>`),
+  health: () => board([0, 1, 2, 3].map((r) => `<rect x="14" y="${38 + r * 29}" width="236" height="23" rx="6" fill="#F7F8FC"/><circle cx="27" cy="${49.5 + r * 29}" r="5" fill="${['#155E35', '#155E35', '#B76E00', '#C2410C'][r]}"/><rect x="40" y="${46 + r * 29}" width="${60 + (r * 17) % 30}" height="6" rx="3" fill="#7A7D8C"/><rect x="150" y="${45 + r * 29}" width="90" height="8" rx="4" fill="#E6E9F2"/><rect x="150" y="${45 + r * 29}" width="${[82, 70, 46, 24][r]}" height="8" rx="4" fill="${['#155E35', '#155E35', '#B76E00', '#C2410C'][r]}"/>`).join('')),
+  attendance: () => grid((r) => `<rect x="12" y="${36 + r * 26.8}" width="${40 + (r * 7) % 16}" height="6" rx="3" fill="#B7C3BC"/><rect x="84" y="${36 + r * 26.8}" width="50" height="6" rx="3" fill="#D3DCD6"/><circle cx="196" cy="${39 + r * 26.8}" r="7" fill="${r === 3 ? '#E4E9E6' : '#188038'}"/>${r === 3 ? '' : `<path d="M192.5 ${39 + r * 26.8}l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}`),
+  locked: () => grid((r) => `<rect x="12" y="${36 + r * 26.8}" width="${42 + (r * 5) % 14}" height="6" rx="3" fill="#B7C3BC"/><rect x="84" y="${36 + r * 26.8}" width="46" height="6" rx="3" fill="#D3DCD6"/>${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${166 + i * 9}" cy="${39 + r * 26.8}" r="2.6" fill="#7B8A81"/>`).join('')}`).replace('</g></svg>', '<g transform="translate(196 118)"><circle r="26" fill="#000C28"/><rect x="-10" y="-3" width="20" height="15" rx="3.5" fill="#fff"/><path d="M-6 -3v-4a6 6 0 0 1 12 0v4" stroke="#fff" stroke-width="3" fill="none"/></g></g></svg>'),
+  video: () => `<svg viewBox="0 0 320 200" aria-hidden="true"><defs><linearGradient id="v" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3291FF"/><stop offset="1" stop-color="#A59DFF"/></linearGradient></defs><rect width="320" height="200" fill="#000C28"/><circle cx="290" cy="10" r="90" fill="#0A1A40"/><rect x="36" y="24" width="248" height="140" rx="10" fill="#07142F" stroke="#23305A"/><rect x="52" y="44" width="70" height="5" rx="2.5" fill="#A59DFF"/><rect x="52" y="56" width="120" height="9" rx="3" fill="#F4F6FD"/><rect x="52" y="70" width="96" height="9" rx="3" fill="#F4F6FD"/><circle cx="214" cy="94" r="28" fill="url(#v)"/><path d="M206 81v26l21-13z" fill="#fff"/><path d="M52 118q20 9 44 0" stroke="url(#v)" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="52" y="146" width="216" height="5" rx="2.5" fill="#23305A"/><rect x="52" y="146" width="62" height="5" rx="2.5" fill="url(#v)"/><circle cx="114" cy="148.5" r="5" fill="#fff"/>${[0, 1, 2, 3].map((i) => `<rect x="${52 + i * 56}" y="176" width="48" height="8" rx="4" fill="${i ? '#23305A' : '#3291FF'}"/>`).join('')}</svg>`,
+};
+
+const folders = [{ id: 'all', label: 'All resources', blurb: 'Everything in the hub', icon: null }, ...DATA.folders];
+const minorIds = new Set(DATA.folders.filter((f) => f.minor).map((f) => f.id));
+const state = { folder: 'all', kind: 'all', q: '' };
+try { const k = localStorage.getItem('opsHubKind'); if (k) state.kind = k; } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const words = (s) => s.toLowerCase().split(/\s+/).filter(Boolean);
+const match = (it) => (state.q || state.folder === 'all' || it.folder === state.folder) && (state.kind === 'all' || it.kind === state.kind) &&
+  words(state.q).every((w) => [it.title, it.summary, it.details.join(' '), it.keywords, it.source, KIND[it.kind].label].join(' ').toLowerCase().includes(w));
+
+function render() {
+  const fold = (f) => {
+    const n = DATA.items.filter((i) => f.id === 'all' || i.folder === f.id).length;
+    return `<li><button class="fold" type="button" data-f="${esc(f.id)}" aria-pressed="${state.folder === f.id}"><span class="ic">${f.icon ? ic(f.icon) : ALL}</span><span class="t">${esc(f.label)}<small>${esc(f.blurb)}</small></span><span class="n" aria-label="${n} ${n === 1 ? 'resource' : 'resources'}">${n}</span></button></li>`;
+  };
+  $('folders').innerHTML = folders.filter((f) => !f.minor).map(fold).join('');
+  $('minorf').innerHTML = folders.filter((f) => f.minor).map(fold).join('');
+  $('kinds').innerHTML = [{ id: 'all', label: 'All types' }, ...DATA.kinds].map((k) => `<button class="kind" type="button" data-k="${esc(k.id)}" aria-pressed="${state.kind === k.id}">${esc(k.label)}</button>`).join('');
+  const all = DATA.items.filter(match);
+  const list = all.filter((i) => !minorIds.has(i.folder));
+  const minor = all.filter((i) => minorIds.has(i.folder));
+  const fname = state.q ? 'all folders' : folders.find((f) => f.id === state.folder).label;
+  $('status').textContent = `${all.length} ${all.length === 1 ? 'resource' : 'resources'} in ${fname}${state.q ? ` matching “${state.q}”` : ''}`;
+  $('minor').hidden = !minor.length;
+  $('minorlist').innerHTML = minor.map((it) => `<li class="row"><span class="ic">${KIND[it.kind].icon}</span><div class="t"><h3>${esc(it.title)}</h3><p>${esc(it.summary)}</p></div>
+    <div class="ra"><a class="btn open" href="${esc(it.url)}" target="_blank" rel="noopener">${OUT}Open<span class="sr"> ${esc(it.title)} (opens in a new tab)</span></a>
+    <button class="btn copy" type="button" data-copy="${esc(it.id)}">${LINK}Copy link<span class="sr"> for ${esc(it.title)}</span></button></div></li>`).join('');
+  $('results').hidden = !list.length && !!minor.length;
+  $('results').innerHTML = list.length ? list.map((it) => {
+    const f = DATA.folders.find((x) => x.id === it.folder);
+    const t = esc(it.title);
+    const thumb = it.image
+      ? `<button class="shot" type="button" data-view="${esc(it.id)}" aria-label="View ${t} full size"><img src="${esc(it.preview || it.image)}" alt="" loading="lazy"><span class="zoom">${ZOOM}View</span></button>`
+      : `<div class="thumb">${(THUMBS[it.thumb] || THUMBS.video)()}</div>`;
+    const acts = it.image
+      ? `<button class="btn open" type="button" data-view="${esc(it.id)}">${ZOOM}View card<span class="sr">: ${t}</span></button>`
+      : `<a class="btn open" href="${esc(it.url)}" target="_blank" rel="noopener">${OUT}Open<span class="sr"> ${t} (opens in a new tab)</span></a>`;
+    return `<li><article class="card" aria-labelledby="t-${esc(it.id)}">${thumb}<div class="body">
+      <span class="tag${it.restricted ? ' lock' : ''}">${it.restricted ? LOCK : KIND[it.kind].icon}${esc(KIND[it.kind].label)}${it.restricted ? ' · restricted' : it.internal ? ' · internal' : ''} · ${esc(f ? f.label : '')}</span>
+      <h3 id="t-${esc(it.id)}">${t}</h3><p>${esc(it.summary)}</p>
+      <ul class="facts">${it.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+      <div class="src">${it.image ? 'From' : 'Lives in'}: ${esc(it.source)}</div>
+      <div class="acts">${acts}<button class="btn copy" type="button" data-copy="${esc(it.id)}">${LINK}Copy link<span class="sr"> for ${t}</span></button>
+      ${it.image && downloads ? `<div class="dls">Download <button class="btn copy" type="button" data-dl="${esc(it.id)}" data-fmt="png">${DL}PNG<span class="sr"> of ${t}, 300 dpi</span></button><button class="btn copy" type="button" data-dl="${esc(it.id)}" data-fmt="pdf">${DL}PDF<span class="sr"> of ${t}, A4</span></button></div>` : ''}</div>
+    </div></article></li>`;
+  }).join('') : `<li class="empty"><strong>Nothing matches yet</strong>Try another word, or look in all folders.<br><button class="btn copy" type="button" id="reset">Clear search and filters</button></li>`;
+}
+
+// Cards open in the page; links to the hub use #<item id> so a shared link opens that card.
+const linkFor = (it) => it.image ? `${DATA.hub}#${it.id}` : it.url;
+let current = null, opener = null;
+function view(it, from) {
+  current = it; opener = from || null;
+  $('vt').textContent = it.title;
+  $('vimg').src = it.image; $('vimg').alt = it.alt || it.title;
+  $('vdl').hidden = $('vpdf').hidden = !downloads;
+  if (!$('viewer').open) $('viewer').showModal();
+  $('vx').focus();
+}
+$('viewer').addEventListener('close', () => { current = null; if (location.hash.slice(1) && DATA.items.some((i) => i.id === location.hash.slice(1))) history.replaceState(null, '', '#' + state.folder); if (opener && opener.isConnected) opener.focus(); });
+$('viewer').addEventListener('click', (e) => { if (e.target === $('viewer')) $('viewer').close(); });
+$('vx').addEventListener('click', () => $('viewer').close());
+$('vcp').addEventListener('click', () => current && copy(current));
+$('vdl').addEventListener('click', () => current && save(current, 'png'));
+$('vpdf').addEventListener('click', () => current && save(current, 'pdf'));
+
+async function copy(it) {
+  try { await navigator.clipboard.writeText(linkFor(it)); toast(`Link copied: ${it.title}`); }
+  catch (err) { toast('Copy was blocked here. Copy the address from the hub page instead.'); }
+}
+async function save(it, fmt) {
+  if (!downloads) return;
+  const name = `${it.file}.${fmt}`;
+  try { const blob = await (await fetch(fmt === 'pdf' ? it.pdf : it.image)).blob(); await downloads.save({ filename: name, data: blob }); toast(`Saved ${name}`); }
+  catch (err) { if (!err || err.code !== 'declined') toast(err && err.code === 'host_unavailable' ? 'Saving is not available in this app. Open the hub in a browser.' : 'Could not save the image. Try again.'); }
+}
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
+function fromHash() {
+  const h = location.hash.slice(1);
+  const it = DATA.items.find((i) => i.id === h && i.image);
+  if (it) { state.folder = it.folder; render(); view(it); return; }
+  state.folder = folders.some((f) => f.id === h) ? h : 'all'; render();
+}
+
+document.addEventListener('click', async (e) => {
+  const f = e.target.closest('[data-f]'), k = e.target.closest('[data-k]'), c = e.target.closest('[data-copy]'), v = e.target.closest('[data-view]'), d = e.target.closest('[data-dl]');
+  const find = (id) => DATA.items.find((i) => i.id === id);
+  if (f) { state.folder = f.dataset.f; if (location.hash.slice(1) !== state.folder) history.replaceState(null, '', '#' + state.folder); render(); document.querySelector(`[data-f="${state.folder}"]`).focus(); }
+  if (k) { state.kind = k.dataset.k; try { localStorage.setItem('opsHubKind', state.kind); } catch (err) {} render(); document.querySelector(`[data-k="${state.kind}"]`).focus(); }
+  if (c) copy(find(c.dataset.copy));
+  if (v) view(find(v.dataset.view), v);
+  if (d) save(find(d.dataset.dl), d.dataset.fmt);
+  if (e.target.closest('#reset')) { state.q = ''; state.kind = 'all'; state.folder = 'all'; $('q').value = ''; history.replaceState(null, '', '#all'); render(); $('q').focus(); }
+});
+$('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); render(); });
+$('sf').addEventListener('submit', (e) => { e.preventDefault(); $('results').focus(); });
+window.addEventListener('hashchange', fromHash);
+const day = new Date(DATA.updated + 'T12:00:00');
+$('foot').textContent = `${DATA.items.length} resources across ${DATA.folders.length} folders · last updated ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. Links open the original, so they always show the latest version.`;
+let downloads = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then((x) => { downloads = x; if (x) { render(); if (current) $('vdl').hidden = $('vpdf').hidden = false; } }).catch(() => {});
+fromHash();
+}
+</script>
+</body>
+</html>

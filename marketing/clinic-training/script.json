@@ -66,21 +66,13 @@
         {
           "id": "setup-1",
           "card": "checklist",
-          "items": [
-            "Your login is ready: your practice manager has it",
-            "Your favourite labs are already added",
-            "Just create the case, pick your lab, and send"
-          ],
+          "items": ["Your login is ready: your practice manager has it", "Your favourite labs are already added", "Just create the case, pick your lab, and send"],
           "text": "Good news before we start: it's all set up for you. Your practice manager already has your login, and we've already added the labs you use as your favourites."
         },
         {
           "id": "setup-2",
           "card": "checklist",
-          "items": [
-            "Your login is ready: your practice manager has it",
-            "Your favourite labs are already added",
-            "Just create the case, pick your lab, and send"
-          ],
+          "items": ["Your login is ready: your practice manager has it", "Your favourite labs are already added", "Just create the case, pick your lab, and send"],
           "text": "So the first time you log in, there's nothing to configure. You create the case, pick your lab, and send it. Let's see it in action."
         }
       ]
@@ -94,96 +86,56 @@
         {
           "id": "create-1",
           "text": "This is your Lab Work page, where every case you order lives. Hit Create Lab Work, then search for your patient and pick them.",
-          "cuts": [
-            [
-              6,
-              12
-            ]
-          ]
+          "cuts": [[5.6, 13]],
+          "sync": [["Create Lab Work", 7.0], ["search for your patient", 9.2], ["pick them", 11.2]]
         },
         {
           "id": "create-2",
           "text": "Now pick your lab. The labs you already use are saved as your favourites, right at the top.",
-          "cuts": [
-            [
-              12,
-              18
-            ]
-          ]
+          "cuts": [[13, 18.5]],
+          "sync": [["pick your lab", 14.0], ["favourites", 15.2]]
         },
         {
           "id": "create-3",
           "text": "Then the dentist. In your practice, your name will already be picked for you. This is a demo account, which is why we're choosing from the list here. That's one step you can skip.",
-          "cuts": [
-            [
-              18,
-              24
-            ]
-          ]
+          "cuts": [[18.5, 24]],
+          "sync": [["Then the dentist", 19.0], ["demo account", 20.5]]
         },
         {
           "id": "create-4",
           "text": "If the patient already has a case with this lab, Smile Genius spots it, and adds this as the next stage. Then set the order type.",
-          "cuts": [
-            [
-              24,
-              30
-            ]
-          ]
+          "cuts": [[24.2, 28.8]],
+          "sync": [["spots it", 25.0], ["order type", 27.5]]
         },
         {
           "id": "create-5",
           "text": "Next, tell us how the case is getting to the lab. A physical impression going by post or pick-up? Choose impressions. And remember, scans sent from your scanner come in on their own, so you don't need to create those here.",
-          "cuts": [
-            [
-              30,
-              45
-            ]
-          ]
+          "cuts": [[28.6, 38]],
+          "sync": [["how the case", 28.9], ["Choose impressions", 33.0]]
         },
         {
           "id": "create-6",
           "text": "You can attach anything else right here too. Photos, PDFs, or scan files. Drag them in, or browse, then upload. Every file sits inside the case, so the lab has everything in one place.",
-          "cuts": [
-            [
-              45,
-              50
-            ],
-            [
-              74,
-              86
-            ]
-          ]
+          "cuts": [[52.5, 56], [79, 92]],
+          "sync": [["Drag them in", 79.5], ["upload", 82], ["Every file", 90]]
         },
         {
           "id": "create-7",
           "text": "Now add the services. Pick from the list, for example a partial denture, then click the teeth on the chart.",
-          "cuts": [
-            [
-              105,
-              117
-            ]
-          ]
+          "cuts": [[112, 121]],
+          "sync": [["add the services", 112.3], ["partial denture", 116], ["click the teeth", 119]]
         },
         {
           "id": "create-8",
           "text": "Choose the material and shade, then tick the stages you need, like special tray, bite registration or try-in, with a requested delivery date for each. Dentures make up most of our physical impressions, and you don't have to wait for a brand new case. Start one from wherever the patient is in treatment today, and add more stages as each appointment comes up.",
-          "cuts": [
-            [
-              120,
-              141
-            ]
-          ]
+          "cuts": [[121.5, 126], [139.5, 152]],
+          "sync": [["material", 122.5], ["tick the stages", 140], ["requested delivery date", 145], ["Dentures make up", 148]]
         },
         {
           "id": "create-9",
           "text": "Add any instructions for the lab, give it a quick check, and hit Ready for Dispatch. That's it. Your order's placed.",
-          "cuts": [
-            [
-              150,
-              165
-            ]
-          ]
+          "cuts": [[152, 168]],
+          "sync": [["Add any instructions", 152.5], ["quick check", 156.5], ["Ready for Dispatch", 162.5], ["That's it", 165]]
         }
       ]
     },
@@ -196,88 +148,41 @@
         {
           "id": "files-1",
           "text": "Now, clinical files. A CBCT or DICOM, a PDF, or patient photos you want the lab to see. Start by opening the case from your Lab Work list.",
-          "cuts": [
-            [
-              6,
-              12
-            ],
-            [
-              33,
-              39
-            ]
-          ]
+          "cuts": [[6, 12], [33, 41]],
+          "sync": [["Start by opening", 37.5]]
         },
         {
           "id": "files-2",
           "text": "Go to the Order Timeline. This is the case's full history, with every update, from you and from the lab.",
-          "cuts": [
-            [
-              39,
-              48
-            ]
-          ]
+          "cuts": [[41, 46]],
+          "sync": [["Go to the Order Timeline", 42.5], ["full history", 44.5]]
         },
         {
           "id": "files-3",
           "text": "Click Comment, then drag your files in, or browse, and upload. Big scans are fine. You can add a note to go with them, too.",
-          "cuts": [
-            [
-              45,
-              50
-            ],
-            [
-              66,
-              76
-            ]
-          ]
+          "cuts": [[45.5, 51], [70, 80]],
+          "sync": [["Click Comment", 46], ["drag your files", 49], ["and upload", 72], ["add a note", 78]]
         },
         {
           "id": "files-4",
           "text": "Post it, and the lab is notified straight away.",
-          "cuts": [
-            [
-              78,
-              84
-            ]
-          ]
+          "cuts": [[80.5, 85]],
+          "sync": [["Post it", 81.5], ["notified", 83]]
         },
         {
           "id": "files-5",
           "text": "Here's the important bit. Adding clinical files to the order timeline is mandatory, even if you've also sent them on WhatsApp or by email. It's how we keep a proper record of every piece of patient information that leaves the practice, so we stay GDPR and HIPPA compliant.",
-          "cuts": [
-            [
-              84,
-              96
-            ]
-          ]
+          "cuts": [[84, 96]]
         },
         {
           "id": "files-6",
           "text": "And give your lab a nudge to check the timeline. They see everything you post there, and they can reply right in it, so the whole conversation stays with the case.",
-          "cuts": [
-            [
-              90,
-              99
-            ]
-          ]
+          "cuts": [[90, 99]]
         },
         {
           "id": "files-7",
           "text": "One more thing. Some labs haven't joined Smile Genius yet. When that's the case, you'll see a note like this one. It means the lab can't see the timeline yet, so send your files the way you normally would, and still add them here, so the record is complete.",
-          "cuts": [
-            [
-              279.5,
-              284
-            ],
-            [
-              286.7,
-              287.2,
-              {
-                "hold": 6
-              }
-            ]
-          ],
-          "clip": "02-create-case.mp4"
+          "still": {"image": "lab-status", "keys": [{"view": "full"}, {"view": ["imp", "editor"], "at": "a note like this one"}, {"view": "jointop", "at": "can't see the timeline"}, {"view": ["imp", "editor"], "at": "still add them here"}]}
         }
       ]
     },
@@ -290,81 +195,32 @@
         {
           "id": "dispatch-1",
           "text": "Over to reception. When the dentist hits Ready for Dispatch chairside, the case appears in your Lab Work list, marked Ready for Dispatch.",
-          "cuts": [
-            [
-              12,
-              16
-            ],
-            [
-              22,
-              24.5
-            ]
-          ]
+          "cuts": [[12, 16], [22, 24.5]]
         },
         {
           "id": "dispatch-2",
           "text": "Open it, and everything you need is right at the top: Print, and Mark as Dispatched.",
-          "cuts": [
-            [
-              44.5,
-              48.6
-            ]
-          ]
+          "cuts": [[44.5, 48.6]]
         },
         {
           "id": "dispatch-3",
           "text": "Always print from this button at the top. Smile Genius knows which lab the case is going to, so it gives you the right thing to print: a label with a QR code if the lab is on Smile Genius, or a full order form if it isn't. Pop it in the bag with the impressions.",
-          "cuts": [
-            [
-              48.6,
-              49.9,
-              {
-                "hold": 5
-              }
-            ],
-            [
-              294.4,
-              295.4,
-              {
-                "clip": "02-create-case.mp4",
-                "hold": 5
-              }
-            ]
-          ]
+          "cuts": [[48.6, 49.9, {"hold": 5}], [294.4, 295.4, {"clip": "02-create-case.mp4", "hold": 5}]]
         },
         {
           "id": "dispatch-4",
           "text": "Then, the most important step: Mark as Dispatched. Please don't skip this. Until a case is marked as dispatched, it doesn't reach the lab's system, and the lab won't find it. No dispatch, no case.",
-          "cuts": [
-            [
-              67.5,
-              76
-            ]
-          ]
+          "cuts": [[67.5, 76]]
         },
         {
           "id": "dispatch-5",
           "text": "Choose how it's going, lab pick-up or a courier like Royal Mail or DPD, then bag or box. Check the date, and add a tracking number if you have one.",
-          "cuts": [
-            [
-              76,
-              82
-            ],
-            [
-              93,
-              99
-            ]
-          ]
+          "cuts": [[76, 82], [93, 99]]
         },
         {
           "id": "dispatch-6",
           "text": "Hit Mark as Dispatched, and that's it. The case moves to Sent, and the lab can see it on their side straight away.",
-          "cuts": [
-            [
-              104.6,
-              113
-            ]
-          ]
+          "cuts": [[104.6, 113]]
         }
       ]
     },
@@ -377,50 +233,22 @@
         {
           "id": "received-1",
           "text": "When the work comes back from the lab, find the case in your Lab Work list and open it.",
-          "cuts": [
-            [
-              15,
-              21
-            ],
-            [
-              26,
-              30
-            ]
-          ]
+          "cuts": [[15, 21], [26, 30]]
         },
         {
           "id": "received-2",
           "text": "Click Mark as Received, and confirm. The lab gets notified, and the case is marked as delivered.",
-          "cuts": [
-            [
-              29,
-              37
-            ]
-          ]
+          "cuts": [[29, 37]]
         },
         {
           "id": "received-3",
           "text": "Cases with several stages work the same way. Mark each stage as it arrives, or use Mark all as Received when everything's in.",
-          "cuts": [
-            [
-              47,
-              52
-            ],
-            [
-              60,
-              67
-            ]
-          ]
+          "cuts": [[47, 52], [60, 67]]
         },
         {
           "id": "received-4",
           "text": "Why does this matter? Because it's what lets finance match every piece of lab work to the invoices the labs send. Received in Smile Genius means it can be reconciled, and paid correctly.",
-          "cuts": [
-            [
-              67,
-              75
-            ]
-          ]
+          "cuts": [[67, 75]]
         }
       ]
     },
@@ -433,52 +261,27 @@
         {
           "id": "chat-1",
           "text": "And finally, chat. Right on your dashboard, you can see any unread messages from your labs.",
-          "cuts": [
-            [
-              9,
-              18
-            ]
-          ]
+          "cuts": [[9, 18]]
         },
         {
           "id": "chat-2",
           "text": "Open Conversations to see every chat, and filter by unread, groups or labs.",
-          "cuts": [
-            [
-              19,
-              26
-            ]
-          ]
+          "cuts": [[19, 26]]
         },
         {
           "id": "chat-3",
           "text": "To start a new one, click the plus, and pick the lab.",
-          "cuts": [
-            [
-              28,
-              34
-            ]
-          ]
+          "cuts": [[28, 34]]
         },
         {
           "id": "chat-4",
           "text": "Type your message and send. The lab sees it instantly, and can reply in real time. Quicker than a phone call, and no chasing.",
-          "cuts": [
-            [
-              38,
-              51
-            ]
-          ]
+          "cuts": [[38, 51]]
         },
         {
           "id": "chat-5",
           "text": "Got a question about a specific case, though? Keep that in the case's order timeline, so it stays with the patient record.",
-          "cuts": [
-            [
-              84,
-              93
-            ]
-          ],
+          "cuts": [[84, 93]],
           "clip": "03-clinical-files.mp4"
         }
       ]

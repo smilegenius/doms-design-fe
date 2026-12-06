@@ -1,0 +1,234 @@
+{
+  "updated": "2026-12-06",
+  "hub": "https://claude.ai/artifact/6Mjsam6ihRGHp61BYZHeTX",
+  "folders": [
+    {
+      "id": "dashboards",
+      "label": "Dashboards",
+      "icon": "spend-analytics",
+      "blurb": "Internal reporting"
+    },
+    {
+      "id": "scg",
+      "label": "Smile Clinic Group",
+      "icon": "dental-group",
+      "blurb": "SCG rollout and training"
+    },
+    {
+      "id": "clinics",
+      "label": "Clinics",
+      "icon": "dental-chair",
+      "blurb": "Dentists, nurses, reception"
+    },
+    {
+      "id": "labs",
+      "label": "Labs",
+      "icon": "lab",
+      "blurb": "Intake, bench and shipping"
+    },
+    {
+      "id": "design",
+      "label": "Design",
+      "icon": "smile-design",
+      "blurb": "Brand reference",
+      "minor": true
+    }
+  ],
+  "kinds": [
+    {
+      "id": "dashboard",
+      "label": "Dashboards"
+    },
+    {
+      "id": "video",
+      "label": "Training"
+    },
+    {
+      "id": "card",
+      "label": "Print cards"
+    },
+    {
+      "id": "sheet",
+      "label": "Google Sheets"
+    },
+    {
+      "id": "page",
+      "label": "Reference"
+    }
+  ],
+  "items": [
+    {
+      "id": "exec-dashboard",
+      "title": "DOMS Executive Dashboard",
+      "summary": "The generic operations view for leadership: the headline numbers across Smile Genius in one place.",
+      "details": [
+        "Internal",
+        "Ops overview",
+        "Shared with the org"
+      ],
+      "folder": "dashboards",
+      "kind": "dashboard",
+      "thumb": "exec",
+      "internal": true,
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/RG4qCdkVMjEVqEmgNoJWN3",
+      "keywords": "executive dashboard DOMS ops operations leadership KPI metrics overview internal"
+    },
+    {
+      "id": "lab-growth",
+      "title": "Lab Growth Tracker",
+      "summary": "How the lab network is growing: tracks labs as they join and become active on Smile Genius.",
+      "details": [
+        "Internal",
+        "Labs",
+        "Shared with the org"
+      ],
+      "folder": "dashboards",
+      "kind": "dashboard",
+      "thumb": "growth",
+      "internal": true,
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/MeZB3ZMek11Qz9kbPARzM7",
+      "keywords": "lab growth tracker labs onboarding adoption network internal dashboard"
+    },
+    {
+      "id": "case-health",
+      "title": "Practice & lab case health",
+      "summary": "General case health across practices and labs: where cases are flowing well and where they need attention.",
+      "details": [
+        "Internal",
+        "Practices + labs",
+        "Shared with the org"
+      ],
+      "folder": "dashboards",
+      "kind": "dashboard",
+      "thumb": "health",
+      "internal": true,
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/WPRZJDYcyPPQd9HCgsyQBf",
+      "keywords": "case health dashboard practices labs late at risk status internal"
+    },
+    {
+      "id": "scg-training",
+      "title": "Smile Genius × Smile Clinic Group training",
+      "summary": "The mandatory “Going paperless” training for SCG practice teams: how to create, send, track and receive lab cases in Smile Genius. Built for SCG only: each completion is recorded in the SCG attendance tracker.",
+      "details": [
+        "About 10 minutes",
+        "10 questions and a certificate",
+        "Attendance tracked"
+      ],
+      "folder": "scg",
+      "kind": "video",
+      "thumb": "video",
+      "source": "smilegeniusdental.com/scg-sg-ct-7k3f9q",
+      "url": "https://www.smilegeniusdental.com/scg-sg-ct-7k3f9q",
+      "keywords": "SCG Smile Clinic Group video training course certificate quiz onboarding go live paperless mandatory"
+    },
+    {
+      "id": "scg-attendance",
+      "title": "SCG training attendance tracker",
+      "summary": "Who in Smile Clinic Group has finished the training. Each completion on the training page is added to the Attendance tab automatically.",
+      "details": [
+        "Google Sheet",
+        "Attendance tab",
+        "Updates on its own"
+      ],
+      "folder": "scg",
+      "kind": "sheet",
+      "thumb": "attendance",
+      "source": "Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1OfH01xu_HtWuO1oqMx29jB9KqGvmoxmmo6sRYHG2WMY/edit",
+      "keywords": "SCG attendance tracker completions who finished training sheet report"
+    },
+    {
+      "id": "scg-scanners",
+      "title": "SCG scanner passwords",
+      "summary": "Scanner portal logins for Smile Clinic Group practices. Only people the sheet is shared with can open it, so passwords never appear in this hub.",
+      "details": [
+        "Google Sheet",
+        "Restricted access",
+        "Don’t forward"
+      ],
+      "folder": "scg",
+      "kind": "sheet",
+      "thumb": "locked",
+      "restricted": true,
+      "source": "Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1qyi4vmb2dhIOkSuXK_s6ff-2_n_lF7iiwdaSJZ5Q9Po/edit?gid=750482384#gid=750482384",
+      "keywords": "SCG scanner password logins intraoral scanner portal credentials iTero Medit 3Shape"
+    },
+    {
+      "id": "chairside-card",
+      "title": "Chairside quick card",
+      "summary": "One A4 card for the surgery: “No paper. Every lab case in Smile Genius.” The three roles step by step (create the case, send it out and receive it back, track it), the five case statuses, and QR codes to a 2-minute video for each step.",
+      "details": [
+        "A4 · 300 dpi PNG + PDF",
+        "3 step videos by QR",
+        "Help and support QRs"
+      ],
+      "folder": "clinics",
+      "kind": "card",
+      "image": "cards/chairside-quick-card.png",
+      "file": "smile-genius-chairside-quick-card",
+      "alt": "Chairside quick card. Title: No paper. Every lab case in Smile Genius. Step 1, clinicians and nurses: create the case. Step 2, front office: send it out, then receive it back. Step 3, everyone in the practice: track it, don't call. Case statuses: Ready for dispatch, Submitted, In production, Shipped, Delivered. QR codes for each step's video, the help centre and support.",
+      "source": "Clinic Go-Live Print Kit",
+      "keywords": "chairside quick card A4 print QR dispatch reception nurse dentist statuses image png",
+      "preview": "cards/previews/chairside-quick-card.png",
+      "pdf": "cards/chairside-quick-card.pdf"
+    },
+    {
+      "id": "lab-card",
+      "title": "Lab quick card",
+      "summary": "One A4 card for the lab’s intake desk and shipping bench: “Accept, print, ship.” Accept the case, print the Smile Genius order form, mark it Shipped, with the four case statuses and a QR code to the 2-minute lab video.",
+      "details": [
+        "A4 · 300 dpi PNG + PDF",
+        "Lab video by QR",
+        "Support QR"
+      ],
+      "folder": "labs",
+      "kind": "card",
+      "image": "cards/lab-quick-card.png",
+      "file": "smile-genius-lab-quick-card",
+      "alt": "Lab quick card. Title: Accept, print, ship. A QR code to the 2-minute lab video. Step 1, when a case arrives: accept it. Step 2, before it goes to the bench: print the order form. Step 3, before it leaves: mark it Shipped. Case statuses: Submitted, Accepted or In production, Shipped, Delivered. A support QR code at the bottom.",
+      "source": "Clinic Go-Live Print Kit",
+      "keywords": "lab quick card A4 print accept order form shipped QR technician image png",
+      "preview": "cards/previews/lab-quick-card.png",
+      "pdf": "cards/lab-quick-card.pdf"
+    },
+    {
+      "id": "lab-sop",
+      "title": "Lab SOP one-pager",
+      "summary": "One A4 card: “Handling Smile Genius cases in your lab.” The one-time setup (sign off the SOP, set up users, add an inbox folder), the six-step routine for every case, scanner versus impression cases, the statuses and a warning about duplicate orders.",
+      "details": [
+        "A4 · 300 dpi PNG + PDF",
+        "One-time setup + every case",
+        "Lab video QR"
+      ],
+      "folder": "labs",
+      "kind": "card",
+      "image": "cards/lab-sop.png",
+      "file": "smile-genius-lab-sop",
+      "alt": "Lab SOP one-pager. Title: Handling Smile Genius cases in your lab. One-time setup: sign off this SOP, set up users, add a Smile Genius inbox folder. Every case, accept, print, ship, in six steps. Scanner cases and impression cases explained. Case statuses, a duplication warning and a support QR code.",
+      "source": "Clinic Go-Live Print Kit",
+      "keywords": "lab SOP standard operating procedure one pager setup accept print ship scanner impression duplication image png",
+      "preview": "cards/previews/lab-sop.png",
+      "pdf": "cards/lab-sop.pdf"
+    },
+    {
+      "id": "brand-guide",
+      "title": "Smile Genius brand guidelines",
+      "summary": "Light and dark brand themes in one place: logo use, colour tokens, Manrope type, spacing, buttons and the 149-icon smile-arc pack with downloads.",
+      "details": [
+        "Light + dark",
+        "Icon pack",
+        "Copyable tokens"
+      ],
+      "folder": "design",
+      "kind": "page",
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/4mbo24WU6M8MDwNZqy7HBJ",
+      "keywords": "brand guidelines design system logo colours colors fonts typography icons tokens SG branding"
+    }
+  ],
+  "title": "Growth Hub"
+}
