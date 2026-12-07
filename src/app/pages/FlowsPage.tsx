@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { setUserId, setUx } from '../newCase/store';
@@ -30,6 +30,20 @@ export interface FlowEntry {
 }
 
 export const FLOWS: FlowEntry[] = [
+  {
+    // Portal v2 (7-Dec): a proposed new shell, Flows only. Modules move to the header,
+    // the sidebar holds the open module's quick filters, and cases list as cards.
+    title: 'Portal v2 — header menu & case cards',
+    description: 'Version 2 of the portal layout. The modules move from the sidebar into the header, and the sidebar now holds the open module’s quick filters: quick views (Needs attention, Overdue, Due in 7 days), status, lab or practice, service and dentist, each with its count. Lab Work lists cases as horizontal cards, so each one shows its progress timeline, every service with its teeth, the due-date countdown and its files. A card opens the portal’s Case Details in the new shell. Starts by asking Clinic or Lab: the lab’s menu also has WhatsApp and Configuration (Prescription Builder, Case Scoring, Scanner Connections, Order Form).',
+    detail: 'Clinic · Lab · Cases',
+    icon: <PanelTop className="w-5 h-5 text-[#2F62D6]" />,
+    badge: 'Preview',
+    accent: '#2F62D6',
+    accentSoft: '#EEF4FF',
+    path: '/flows/v2',
+    date: '7 Dec 2026',
+    month: '2026-12',
+  },
   {
     // WhatsApp communication epic — lab settings + the case Conversation hub.
     // 13-Nov: updated (WhatsApp Inbox for unmatched messages), so it leads November.

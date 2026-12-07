@@ -1282,7 +1282,7 @@ const STATUS_LABEL: Record<CaseStatus, string> = {
   completed: 'Completed',
 };
 
-const STATUS_STYLE: Record<CaseStatus, { bg: string; text: string; border: string; icon: any }> = {
+export const STATUS_STYLE: Record<CaseStatus, { bg: string; text: string; border: string; icon: any }> = {
   draft:           { bg: '#FFF8E1', text: '#A16207', border: '#FDE68A', icon: PenLine },
   new:             { bg: '#F3F3F5', text: '#5A5568', border: '#E0E0E6', icon: Package },
   'sent-for-review':{ bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE', icon: Mail },

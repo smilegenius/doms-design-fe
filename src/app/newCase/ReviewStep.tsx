@@ -9,7 +9,7 @@
 
 import { forwardRef, ForwardedRef, ReactNode, useState } from 'react';
 import {
-  ArrowRight, Building2, CalendarClock, ChevronDown, ClipboardCheck, Lock, MessageSquareText, Pencil, ScanLine, ShieldCheck, Stethoscope, Trash2, Truck, UserRound,
+  ArrowRight, Building2, CalendarClock, ChevronDown, ClipboardCheck, FileText, Lock, MessageSquareText, Pencil, ScanLine, ShieldCheck, Stethoscope, Trash2, Truck, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useCase } from './CaseContext';
@@ -28,6 +28,7 @@ import { CaseInstructionsBox } from './Instructions';
 import { PRODUCT_ICON, StagePlanView, itemDetails, questionFor, NoteView } from './ServiceSteps';
 import { View3DButton, hasScanFiles, recordsSummary } from './CaseSteps';
 import { useRoom } from './room';
+import { OrderFormButton, orderFormLabel } from './ReviewOrderForm';
 import { Card, GapButton, LinkButton, Notice, SecondaryButton, SourceTag, StateIcon, StepHeading, FOCUS } from './ui';
 
 type Api = ReturnType<typeof useCase>;
@@ -95,6 +96,7 @@ function CompactReview({ hRef }: { hRef: HeadingRef }) {
 
       <Card className="divide-y divide-[#F0EFF6]">
         <Row label="Scans Source" value={<><span className="block">{recordsSummary(api)}</span><View3DButton compact /></>} onEdit={readOnly ? undefined : () => go('records')} />
+        <Row label="Order form" value={<><span className="block">{orderFormLabel(api).title}</span><OrderFormButton compact /></>} />
         <Row label="Prescriber" value={prescriber ? `${prescriber.name}${prescriber.gdc ? ` · GDC ${prescriber.gdc}` : ''}` : 'Not chosen yet'} onEdit={readOnly ? undefined : () => go('prescriber')} />
         <Row label="Lab" value={`${lab.name} · ${lab.city} · MHRA ${lab.mhra}`} src={draft.labSrc} onEdit={readOnly ? undefined : () => go('lab')} />
       </Card>
@@ -263,6 +265,8 @@ function WideReview({ hRef }: { hRef: HeadingRef }) {
         <SectionLabel id="nc-review-details">Case details</SectionLabel>
         <div className="grid grid-cols-1 gap-3">
           <Detail icon={ScanLine} label="Scans Source" onEdit={edit('records')} gap={gapAt('records')} sub={hasScanFiles(draft) ? <View3DButton compact /> : undefined}>{recordsSummary(api)}</Detail>
+          {/* 7-Dec: a scanner case carries its scanner's order form only; a case made by hand, the Smile Genius one. */}
+          <Detail icon={FileText} label="Order form" sub={<OrderFormButton compact />}>{orderFormLabel(api).title}</Detail>
           <Detail
             icon={Stethoscope}
             label={draft.side === 'lab' ? 'Dentist' : 'Doctor'}

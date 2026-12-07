@@ -206,7 +206,7 @@ function DocButton({ icon, label, count, compact, onClick }: { icon: React.React
 
 // ─── Order form ──────────────────────────────────────────────────────────────
 
-function OrderFormSheet({ c, open, onClose }: { c: LabCase; open: boolean; onClose: () => void }) {
+export function OrderFormSheet({ c, open, onClose }: { c: LabCase; open: boolean; onClose: () => void }) {
   const { toast } = useGo();
   const p = patientById(c.patientId);
   const lab = LABS.find(l => l.id === c.lab);

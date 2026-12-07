@@ -12,6 +12,8 @@ import PortalSelectPage from './pages/PortalSelectPage';
 import { GrowthLabGuard, GrowthPathTracker, PortalSelectWithGrowth, growthRoutes } from '../../SALES Feedbacks/mountInPortal';
 import DowntimePage from './pages/DowntimePage';
 import FlowsPage from './pages/FlowsPage';
+import V2App from './v2/V2App';
+import V2PortalSelect from './v2/V2PortalSelect';
 import CareStackFlowPage from './pages/CareStackFlowPage';
 import WhatsAppFlowPage from './pages/WhatsAppFlowPage';
 import HotfixesFlowPage from './pages/HotfixesFlowPage';
@@ -464,6 +466,10 @@ export default function App() {
           the flow's own demo cases, so the portal's Cases screens stay as they are. */}
       <Route path="/flows/accept-on-print" element={<AcceptOnPrintFlowPage />} />
       <Route path="/flows/accept-on-print/case/:id" element={<LabCaseDetail />} />
+      {/* Portal v2 (Dec 2026): menu in the header, module quick filters in the
+          sidebar, cases as cards. Its own routes; /clinic and /lab are unchanged. */}
+      <Route path="/flows/v2" element={<V2PortalSelect />} />
+      <Route path="/flows/v2/:portal/:page?/:id?" element={<V2App />} />
       {/* Smile Genius Go — clinician / dentist mobile app. Has its own demo
           sign-in, so it sits outside ProtectedRoute. */}
       <Route path="/go" element={<GoVersionSelect />} />

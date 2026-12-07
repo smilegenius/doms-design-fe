@@ -48,7 +48,7 @@ import { PRODUCT_ICON } from '../../newCase/ServiceSteps';
 import type { ProductId } from '../../newCase/data';
 import { ToothDefs, ToothSvg, slotOf } from '../../newCase/ToothShapes';
 import { guessFileRole } from '../../newCase/rules';
-import { ScanViewer } from '../screens/CaseDocs';
+import { OrderFormSheet, ScanViewer } from '../screens/CaseDocs';
 
 // ─── Steps ──────────────────────────────────────────────────────────────────
 
@@ -843,6 +843,9 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
   const removeItem = (uid: string) => { setF(x => ({ ...x, items: x.items.filter(i => i.uid !== uid) })); setDir(-1); setEditing(null); toast('Service removed', 'info'); };
 
   const freeId = (base: () => string) => { let id = base(); while (cases.some(c => c.id === id || c.id === id.replace('SG-D', 'SG-2'))) id = base(); return id; };
+  // Review's order form preview (7-Dec): needs who, where and for whom before it can be drawn.
+  const [formOpen, setFormOpen] = useState(false);
+  const formReady = !!f.patientId && !!f.lab && !!f.clinician;
   const send = (forceNew = false) => {
     if (missing.length) { toast(`Please add the ${missing[0].name.toLowerCase()}`, 'info'); go(missing[0].id); setTried(true); return; }
     // A denture follow-up: the new stages go onto the case that already has the earlier ones
@@ -1324,6 +1327,13 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
             sub={labMode ? 'Dentist' : f.practice ? practiceName(f.practice) : undefined} chevron onClick={() => go('dentist', 'review')} />
         </Group>
         {match && <MatchNote match={match} />}
+        {/* 7-Dec (as the web's Review): a case made here is made by hand, so it carries the Smile Genius order form only
+            (a scanner case would carry its scanner's). Built from the form as it is now; nothing is saved. */}
+        <Group title="Order form">
+          <Row lead={<Lead tone="brand"><FileText className="w-5 h-5" /></Lead>} title="Smile Genius order form"
+            sub={formReady ? 'View Order Form' : 'Add the patient, lab and dentist to see it'} warn={false}
+            chevron={formReady} onClick={formReady ? () => setFormOpen(true) : undefined} />
+        </Group>
         <Group title={`Services · ${f.items.length}`}>
           {f.items.map((it, i) => (
             <Row key={it.uid} lead={<span className="w-8 h-8 rounded-xl go-grad text-white text-[13px] font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>}
@@ -1375,11 +1385,13 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
     <Screen header={header} footer={footer}>
       <div key={pageKey} className={cx('px-4', dir === 1 ? 'go-push-in' : 'go-pop-in')}>{page}</div>
 
+      {formReady && <OrderFormSheet c={{ ...buildCase(f, 'manual'), id: draftCase?.id ?? 'New case' }} open={formOpen} onClose={() => setFormOpen(false)} />}
+
       {/* 3D view: from the Scans step (page or Scan files sheet) and from Review. */}
       <Sheet open={!!view3d} onClose={() => { const back = view3d === 'sheet'; setView3d(null); if (back) setScanSheet(true); }} title="3D view"
-        sub={(f.scanFiles ?? []).filter(x => x.role).map(x => SCAN_SLOTS.find(s => s.role === x.role)?.label).join(' · ')}>
-        <div className="px-4 pb-6">
-          <ScanViewer />
+        sub={(f.scanFiles ?? []).filter(x => x.role).map(x => SCAN_SLOTS.find(s => s.role === x.role)?.label).join(' · ')} tall>
+        <div className="h-full flex flex-col pb-2">
+          <ScanViewer full />
           <p className="mt-2.5 px-1 text-[12.5px] text-go-muted">Pinch to rotate in the full viewer. This preview is for checking the arches only.</p>
         </div>
       </Sheet>

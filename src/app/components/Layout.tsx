@@ -8,7 +8,7 @@ import {
 } from '../pages/NotificationsPage';
 import { useScannerReconnectFlow } from './ScannerReconnect';
 
-function NotificationsPopover({ onClose: _onClose, onViewAll, portal }: {
+export function NotificationsPopover({ onClose: _onClose, onViewAll, portal }: {
   onClose: () => void;
   onViewAll: () => void;
   portal: 'supplier' | 'clinic' | 'lab';

@@ -4256,7 +4256,7 @@ function UploadInvoiceModal({ onClose, onComplete }: {
 }
 
 // ─── Main page ─────────────────────────────────────────────────────────────────
-export default function InvoicesPage({ initialFilter, initialInvoiceId, initialSupplier, onOpenCase, onInvoiceSelected, onUpdateSupplier, showMonthlyExports = true, showScopeNotice = false }: { initialFilter?: InvoiceStatus | 'low_confidence' | 'left_over' | 'not_approved' | 'unpaid' | 'overdue'; initialInvoiceId?: string; initialSupplier?: string; onOpenCase?: (caseId: string) => void; onInvoiceSelected?: (id: string | null) => void; onUpdateSupplier?: (supplierId: string, patch: Partial<Supplier>) => void; showMonthlyExports?: boolean; /** Lab portal only — informational banner explaining that only invoices issued to Smile Genius clinics appear here. Render-only, no effect on listing/filters/workflows. */ showScopeNotice?: boolean }) {
+export default function InvoicesPage({ initialFilter, initialInvoiceId, initialSupplier, onOpenCase, onInvoiceSelected, onUpdateSupplier, showMonthlyExports = true, showScopeNotice = false, hideStatusCards = false }: { initialFilter?: InvoiceStatus | 'low_confidence' | 'left_over' | 'not_approved' | 'unpaid' | 'overdue'; initialInvoiceId?: string; initialSupplier?: string; onOpenCase?: (caseId: string) => void; onInvoiceSelected?: (id: string | null) => void; onUpdateSupplier?: (supplierId: string, patch: Partial<Supplier>) => void; showMonthlyExports?: boolean; /** Lab portal only — informational banner explaining that only invoices issued to Smile Genius clinics appear here. Render-only, no effect on listing/filters/workflows. */ showScopeNotice?: boolean; /** Portal v2 (Flows) only — its sidebar holds the status filters, so the summary cards are left out. */ hideStatusCards?: boolean }) {
   const [invoices, setInvoices] = useState<Invoice[]>(INVOICES);
   const isLowConfFilter = initialFilter === 'low_confidence';
   const isLeftOverFilter = initialFilter === 'left_over';
@@ -4810,7 +4810,7 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
         )}
 
         {/* Stats Cards — pipeline view */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        {!hideStatusCards && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
           {statCards.map(card => {
             const isActive = card.id === 'qc'
               ? (lowConfOnly && !showArchived)
@@ -4852,7 +4852,7 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {/* Archived banner */}
         {showArchived && (
