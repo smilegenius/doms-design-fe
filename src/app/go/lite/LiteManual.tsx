@@ -1387,7 +1387,8 @@ export default function LiteManual({ labMode }: { labMode?: boolean } = {}) {
 
       {formReady && <OrderFormSheet c={{ ...buildCase(f, 'manual'), id: draftCase?.id ?? 'New case' }} open={formOpen} onClose={() => setFormOpen(false)} />}
 
-      {/* 3D view: from the Scans step (page or Scan files sheet) and from Review. */}
+      {/* 3D view: from the Scans step (page or Scan files sheet) and from Review.
+          7-Dec: a tall sheet (90%) with the viewer filling it, so the arches are easier to check. */}
       <Sheet open={!!view3d} onClose={() => { const back = view3d === 'sheet'; setView3d(null); if (back) setScanSheet(true); }} title="3D view"
         sub={(f.scanFiles ?? []).filter(x => x.role).map(x => SCAN_SLOTS.find(s => s.role === x.role)?.label).join(' · ')} tall>
         <div className="h-full flex flex-col pb-2">
