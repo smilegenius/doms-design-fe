@@ -22,6 +22,9 @@ import SettingsPage from '../pages/SettingsPage';
 import NotificationsPage from '../pages/NotificationsPage';
 import MessagesPage from '../pages/MessagesPage';
 import WhatsAppInboxPage from '../pages/WhatsAppInboxPage';
+import { setUserId, setUx } from '../newCase/store';
+import { setV2Return } from '../newCase/returnTo';
+import { V2DentistsPage, V2PatientsPage, V2PracticesPage } from './V2Directory';
 
 
 export default function V2App() {
@@ -38,7 +41,13 @@ export default function V2App() {
   const base = `/flows/v2/${portal}`;
   const go = (p: string, sub?: string) => navigate(sub ? `${base}/${p}/${encodeURIComponent(sub)}` : `${base}/${p}`);
   // Case creation is the portal's own full-screen page.
-  const create = () => navigate(portal === 'lab' ? '/lab/cases/quick-new' : '/clinic/cases/quick-new');
+  // 7-Dec: Add new Case opens the NEW case flow (Guided), run in the v2 shell and coming back here.
+  const create = () => {
+    setV2Return({ portal });
+    setUx('guided');
+    setUserId(portal === 'lab' ? 'labtech' : 'khan');
+    navigate(portal === 'lab' ? '/flows/new-case/case/new?side=lab' : '/flows/new-case/case/new', { state: { session: `v2-${Date.now()}` } });
+  };
   const shell = (body: ReactNode, sidebar?: ReactNode) => (
     <V2Layout portal={portal} active={page} onNavigate={p => go(p)} sidebar={sidebar}>{body}</V2Layout>
   );
@@ -84,6 +93,12 @@ export default function V2App() {
       );
     case 'suppliers':
       return shell(<ClinicSuppliersPage initialSupplierId={id} onSupplierSelected={sid => (sid ? go('suppliers', sid) : go('suppliers'))} />);
+    case 'patients':
+      return shell(<V2PatientsPage portal={portal} />);
+    case 'practices':
+      return shell(<V2PracticesPage />);
+    case 'dentists':
+      return shell(<V2DentistsPage />);
     case 'whatsapp':
       return shell(<WhatsAppInboxPage />);
     case 'settings':

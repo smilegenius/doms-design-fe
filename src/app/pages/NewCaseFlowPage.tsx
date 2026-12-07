@@ -35,6 +35,7 @@ import Drawers from '../newCase/Drawers';
 import BlankStart from '../newCase/BlankStart';
 import SentView, { SentResult, UndoToast } from '../newCase/SentView';
 import { SecondaryButton, FOCUS } from '../newCase/ui';
+import { casesPath } from '../newCase/returnTo';
 
 type View = CaseView;
 
@@ -466,7 +467,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
 
   const ensureId = (d: CaseDraft): CaseDraft => (d.id ? d : { ...d, id: nextCaseId() });
   const saveAndClose = (withToast: boolean) => {
-    if (readOnly) { navigate('/flows/new-case/cases'); return; }
+    if (readOnly) { navigate(casesPath()); return; }
     if (withToast) {
       const d = ensureId(draft);
       if (d.login && d.rememberLogin && d.prescriber && !loginMap()[d.login]) learnLogin(d.login, d.prescriber);
@@ -475,7 +476,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
     } else if (draft.id) {
       persist(draft);
     }
-    navigate('/flows/new-case/cases');
+    navigate(casesPath());
   };
 
   // ── Send ──────────────────────────────────────────────────────────────────
@@ -688,7 +689,7 @@ function CaseEditor({ initial, row: initialRow, user, sessionKey, startStep }: {
             confirm="Delete Draft"
             danger
             onCancel={() => setConfirmDelete(false)}
-            onConfirm={() => { if (draft.id) removeRow(draft.id); setConfirmDelete(false); toast.success('Draft deleted.'); navigate('/flows/new-case/cases'); }}
+            onConfirm={() => { if (draft.id) removeRow(draft.id); setConfirmDelete(false); toast.success('Draft deleted.'); navigate(casesPath()); }}
           />
         )}
         <div className="sr-only" aria-live="polite">{announce}</div>

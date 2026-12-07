@@ -32,6 +32,7 @@ import PatientPicker from './PatientLauncher';
 import AiStart, { AiStartHandle, AiUnderstood } from './AiStart';
 import { FOCUS } from './ui';
 import { NodeState, StepTimeline, TimelineRow, lineBelow } from './StepTimeline';
+import { casesPath } from './returnTo';
 
 type Later = { id: string; label: string; value?: string };
 /** Everything after Patient (2-Dec: Patient first, then Lab and Doctor), not reached yet. */
@@ -129,7 +130,7 @@ function LabBlankStart({ initialPractice }: { initialPractice?: string }) {
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-3 lg:gap-6 px-3 sm:px-8 pt-3 sm:pt-6 pb-6 sm:pb-10 items-start max-lg:content-start">
         <div className="lg:sticky top-4 self-start">
           <div className="lg:mb-5 px-1">
-            <button type="button" onClick={() => navigate('/flows/new-case/cases')} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
+            <button type="button" onClick={() => navigate(casesPath())} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden />Back to Cases
             </button>
             <p className="mt-3 text-sm font-semibold text-[#030213]">New case</p>
@@ -294,7 +295,7 @@ function ClinicBlankStart() {
 
   const corner = (margin: string) => (
     <div className={`${margin} px-1`}>
-      <button type="button" onClick={() => navigate('/flows/new-case/cases')} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
+      <button type="button" onClick={() => navigate(casesPath())} className={`inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors rounded ${FOCUS}`}>
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden />Back to Lab Work
       </button>
       <p className="mt-3 text-sm font-semibold text-[#030213]">New case</p>

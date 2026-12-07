@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarD
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { setUserId, setUx } from '../newCase/store';
+import { setV2Return } from '../newCase/returnTo';
 
 // ─── Flows ───────────────────────────────────────────────────────────────────
 // Everything that isn't "sign in and look around a portal": the standalone
@@ -34,7 +35,7 @@ export const FLOWS: FlowEntry[] = [
     // Portal v2 (7-Dec): a proposed new shell, Flows only. Modules move to the header,
     // the sidebar holds the open module's quick filters, and cases list as cards.
     title: 'Portal v2 — header menu & case cards',
-    description: 'Version 2 of the portal layout. The modules move from the sidebar into the header, and the sidebar now holds the open module’s quick filters: quick views (Needs attention, Overdue, Due in 7 days), status, lab or practice, service and dentist, each with its count. Lab Work lists cases as horizontal cards, so each one shows its progress timeline, every service with its teeth, the due-date countdown and its files. A card opens the portal’s Case Details in the new shell. Starts by asking Clinic or Lab: the lab’s menu also has WhatsApp and Configuration (Prescription Builder, Case Scoring, Scanner Connections, Order Form).',
+    description: 'Version 2 of the portal layout. The modules move from the sidebar into the header, and the sidebar now holds the open module’s quick filters: quick views (Needs attention, Overdue, Due in 7 days), status, lab or practice, service and dentist, each with its count. Lab Work lists cases as horizontal cards, so each one shows its progress timeline, every service with its teeth, the due-date countdown and its files. A card opens the portal’s Case Details in the new shell. Starts by asking Clinic or Lab; each menu matches its portal’s (the lab’s adds WhatsApp).',
     detail: 'Clinic · Lab · Cases',
     icon: <PanelTop className="w-5 h-5 text-[#2F62D6]" />,
     badge: 'Preview',
@@ -113,7 +114,7 @@ export const FLOWS: FlowEntry[] = [
     month: '2026-10',
     // An earlier session may have left Conversation or One page, or another user (Jess, Dr Ellery), in the demo
     // store: Lab Work opens in Guided as Dr Khan, as every walkthrough flow does.
-    simulate: { label: 'Open Lab Work', path: '/flows/new-case/cases', before: () => { setUx('guided'); setUserId('khan'); } },
+    simulate: { label: 'Open Lab Work', path: '/flows/new-case/cases', before: () => { setUx('guided'); setUserId('khan'); setV2Return(null); } },
   },
   {
     // Clinic manual creation now ends in print & ship, not a direct hand-off.

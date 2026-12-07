@@ -32,6 +32,7 @@ import {
 import { CaseRow, RowStatus, getPatient, getRow, getState, markDispatched, newItem, saveRow, useFlowStore } from './store';
 import { sentCtx } from './derive';
 import { postedBackBy, useShipped } from './dispatch';
+import { casesPath } from './returnTo';
 
 type PortalStatus = CaseForDetail['status'];
 
@@ -605,7 +606,7 @@ function DetailBody() {
       // A new status (Mark as dispatched) starts the page afresh; a moved date doesn't (the page follows it).
       key={`${row.id}:${row.status}`}
       caseData={caseData}
-      onBack={() => navigate('/flows/new-case/cases')}
+      onBack={() => navigate(casesPath())}
       // As the clinic portal: no hand-picked status (receiving is the clinic's only way, once the lab has it), offline-lab
       // notice on, and the scanner-sync notice only where there is a scanner to sync with.
       onSetStatus={setStatus}

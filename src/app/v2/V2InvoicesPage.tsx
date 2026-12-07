@@ -60,7 +60,7 @@ export default function V2InvoicesPage({ portal, invoiceId, frame, onOpenCase, o
   const [view, setView] = useState<View>('all');
   const pick = (v: View) => { setView(v); side.setDrawer(false); };
   const option = (o: { id: View; label: string; icon: ReactNode; color: string }) => (
-    <FilterOption key={o.id} on={view === o.id} onClick={() => pick(o.id)} count={INVOICES.filter(TEST[o.id]).length} icon={o.icon} color={o.color}>
+    <FilterOption key={o.id} on={view === o.id} onClick={() => pick(o.id)} count={INVOICES.filter(TEST[o.id]).length} icon={o.icon} color={o.color} alert={o.id === 'overdue'}>
       {o.label}
     </FilterOption>
   );

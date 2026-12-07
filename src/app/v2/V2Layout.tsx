@@ -3,51 +3,52 @@
 // v2 moves them into the header (same icons as the v1 sidebar) and gives the
 // left column to the open module's own quick filters. A module that has none
 // (yet) runs full width. The real portals and their Layout are unchanged.
-// The lab has more modules: its lab-only Settings sections (Prescription
-// Builder, Case Scoring, Scanner Connections, Order Form) sit under a
-// Configuration menu in the header.
+// 7-Dec: the menu follows the LIVE product's items (Clinic: Overview, Lab Work, Patients, Invoices, Analytics, Help — Lab Work
+// stays 2nd, the user's call;
+// Lab: Overview, Cases, Practices, Dentists, Patients, Help) plus the prototype's extra modules. The lab's
+// Invoices sits in the menu (the compact track has room); Analytics and WhatsApp under More. Help opens the support chat (V2Help), as live.
 
 import { ComponentType, ReactNode, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, ChevronDown, FileSignature, FileText, LogOut, Menu, MessageSquare, Plug, Repeat, Settings, Sliders, Workflow, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, ChevronDown, CircleHelp, Contact, Hospital, LayoutGrid, LogOut, Menu, MessageSquare, Repeat, Settings, Users, Workflow, X } from 'lucide-react';
+import V2Help from './V2Help';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { NotificationsPopover } from '../components/Layout';
 import OverviewIcon from '../components/icons/OverviewIcon';
 import CasesIcon from '../components/icons/CasesIcon';
 import WhatsAppIcon from '../components/icons/WhatsAppIcon';
-import { FilledBarChart, FilledFileText, FilledPackage, FilledSliders } from '../components/icons/FilledNavIcons';
+import { FilledBarChart, FilledFileText, FilledPackage } from '../components/icons/FilledNavIcons';
 import { useAuth } from '../context/AuthContext';
 import { isResolved, useUnmatchedWhatsApp } from '../data/whatsappUnmatched';
 
 export type V2Portal = 'clinic' | 'lab';
 
 type Icon = ComponentType<{ className?: string }>;
-interface SubItem { tab: string; label: string; description: string; icon: Icon }
+interface SubItem { id: string; label: string; icon: Icon; iconClass?: string }
 export interface V2NavItem { id: string; label: string; icon: Icon; iconClass?: string; children?: SubItem[] }
-
-// The lab-only Settings sections (SettingsPage LAB_TABS), opened on their own tab.
-const LAB_CONFIG: SubItem[] = [
-  { tab: 'prescription-builder', label: 'Prescription Builder', description: 'Case form fields & services', icon: FileText },
-  { tab: 'case-scoring', label: 'Case Scoring', description: 'Weights, bands & auto-emails', icon: Sliders },
-  { tab: 'scanners', label: 'Scanner Connections', description: 'Tokens & expiry reminders', icon: Plug },
-  { tab: 'order-form', label: 'Order Form', description: 'Logo, statement & sections', icon: FileSignature },
-];
 
 export const V2_NAV: Record<V2Portal, V2NavItem[]> = {
   clinic: [
     { id: 'overview', label: 'Overview', icon: OverviewIcon },
     { id: 'cases', label: 'Lab Work', icon: CasesIcon },
+    { id: 'patients', label: 'Patients', icon: Users },
     { id: 'invoices', label: 'Invoices', icon: FilledFileText },
     { id: 'analytics', label: 'Analytics', icon: FilledBarChart },
     { id: 'suppliers', label: 'Suppliers', icon: FilledPackage },
+    { id: 'help', label: 'Help', icon: CircleHelp },
   ],
   lab: [
     { id: 'overview', label: 'Overview', icon: OverviewIcon },
     { id: 'cases', label: 'Cases', icon: CasesIcon },
+    { id: 'practices', label: 'Practices', icon: Hospital },
+    { id: 'dentists', label: 'Dentists', icon: Contact },
+    { id: 'patients', label: 'Patients', icon: Users },
     { id: 'invoices', label: 'Invoices', icon: FilledFileText },
-    { id: 'analytics', label: 'Analytics', icon: FilledBarChart },
-    { id: 'whatsapp', label: 'WhatsApp', icon: WhatsAppIcon, iconClass: 'text-[#25D366]' },
-    { id: 'configuration', label: 'Configuration', icon: FilledSliders, children: LAB_CONFIG },
+    { id: 'more', label: 'More', icon: LayoutGrid, children: [
+      { id: 'analytics', label: 'Analytics', icon: FilledBarChart },
+      { id: 'whatsapp', label: 'WhatsApp', icon: WhatsAppIcon, iconClass: 'text-[#25D366]' },
+    ] },
+    { id: 'help', label: 'Help', icon: CircleHelp },
   ],
 };
 
@@ -63,7 +64,6 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
   children: ReactNode;
 }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -71,9 +71,9 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
   const waCount = useUnmatchedWhatsApp().filter(m => !isResolved(m)).length;
 
-  // Settings opened on a lab-only tab belongs to Configuration in the menu.
-  const tab = params.get('tab');
-  const activeId = active === 'settings' && portal === 'lab' && LAB_CONFIG.some(s => s.tab === tab) ? 'configuration' : active;
+  const [helpOpen, setHelpOpen] = useState(false);
+  // A page under More lights up More.
+  const activeId = V2_NAV[portal].find(i => i.children?.some(c => c.id === active))?.id ?? active;
 
   // One outside-click handler for the header's popovers.
   useEffect(() => {
@@ -88,7 +88,11 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
     return () => document.removeEventListener('mousedown', onDown);
   }, [notifOpen, userOpen, groupOpen]);
 
-  const go = (id: string) => { setMenuOpen(false); setGroupOpen(null); onNavigate(id); };
+  const go = (id: string) => {
+    setMenuOpen(false); setGroupOpen(null);
+    if (id === 'help') { setHelpOpen(o => !o); return; }
+    onNavigate(id);
+  };
   const iconBtn = `relative p-2 rounded-lg text-[#4A4A5A] hover:text-[#030213] hover:bg-[#F3F3F5] transition-colors ${FOCUS}`;
   const waBadge = (cls = '') => waCount > 0 && <span className={`min-w-[18px] px-1 rounded-full bg-[#25D366] text-white text-[10px] font-semibold leading-[16px] text-center tabular-nums ${cls}`}>{waCount}</span>;
 
@@ -101,23 +105,20 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
         <button type="button" onClick={() => go('overview')} aria-label="Overview" className={`flex-shrink-0 rounded ${FOCUS}`}>
           <SmileGeniusWordmark gradientId="v2_wordmark" smileFill="url(#v2_wordmark)" className="w-[118px] h-auto" />
         </button>
-        <span className="hidden sm:inline-flex ml-1 px-1.5 py-px rounded-md bg-[#EEF4FF] text-[10px] font-bold uppercase tracking-wider text-[#2F62D6]">
-          {portal === 'lab' ? 'Lab' : 'Clinic'} · v2
-        </span>
 
         {/* Modules — the v1 sidebar, now in the header */}
-        <nav aria-label="Modules" className="hidden lg:flex items-stretch self-stretch ml-5 gap-0.5">
+        {/* 7-Dec: the whole menu sits on one soft track, so it reads as one set; the open module is a white pill. */}
+        <nav aria-label="Modules" className="hidden lg:flex items-center ml-5 gap-0.5 p-1 rounded-xl bg-[#F3F4F8] border border-[#E9E8F0]">
           {V2_NAV[portal].map(item => {
-            const on = item.id === activeId;
+            const on = item.id === activeId || (item.id === 'help' && helpOpen);
             const Icon = item.icon;
-            const cls = `relative h-full flex items-center gap-2 px-3 text-sm font-medium transition-colors rounded-t ${FOCUS} ${on ? 'text-[#030213]' : 'text-[#5A5568] hover:text-[#030213]'}`;
+            const cls = `relative h-8 flex items-center gap-1.5 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${FOCUS} ${on ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}`;
             const inner = (
               <>
-                <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${item.iconClass ?? (on ? 'text-[#4D8EF7]' : '')}`} />
+                <Icon className={`w-4 h-4 flex-shrink-0 ${item.iconClass ?? (on ? 'text-[#4D8EF7]' : '')}`} />
                 {item.label}
-                {item.id === 'whatsapp' && waBadge()}
+                {(item.id === 'whatsapp' || item.children?.some(c => c.id === 'whatsapp')) && waBadge()}
                 {item.children && <ChevronDown className={`w-3.5 h-3.5 transition-transform ${groupOpen === item.id ? 'rotate-180' : ''}`} aria-hidden />}
-                {on && <span aria-hidden className="absolute left-2 right-2 bottom-0 h-[3px] rounded-t bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF]" />}
               </>
             );
             if (!item.children) {
@@ -127,17 +128,15 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
               <div key={item.id} className="relative" data-v2-group>
                 <button type="button" onClick={() => setGroupOpen(g => (g === item.id ? null : item.id))} aria-expanded={groupOpen === item.id} aria-haspopup="menu" className={cls}>{inner}</button>
                 {groupOpen === item.id && (
-                  <div role="menu" className="absolute left-0 top-full mt-1 w-72 bg-white border border-[#E0E0E6] rounded-xl shadow-lg p-1.5 z-50">
-                    {item.children.map(s => {
-                      const SubIcon = s.icon;
-                      const subOn = activeId === item.id && tab === s.tab;
+                  <div role="menu" className="absolute left-0 top-full mt-2 w-56 bg-white border border-[#E0E0E6] rounded-xl shadow-lg p-1.5 z-50">
+                    {item.children.map(c => {
+                      const SubIcon = c.icon;
+                      const subOn = active === c.id;
                       return (
-                        <button key={s.tab} role="menuitem" type="button" onClick={() => go(`settings?tab=${s.tab}`)} className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left ${subOn ? 'bg-[#EEF4FF]' : 'hover:bg-[#F6F7FA]'} ${FOCUS}`}>
-                          <span className="w-8 h-8 rounded-lg bg-[#F3F6FF] flex items-center justify-center flex-shrink-0"><SubIcon className="w-4 h-4 text-[#2F62D6]" /></span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-[#030213]">{s.label}</span>
-                            <span className="block text-xs text-[#4A4A5A]">{s.description}</span>
-                          </span>
+                        <button key={c.id} role="menuitem" type="button" onClick={() => go(c.id)} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-left ${subOn ? 'bg-[#EEF4FF] text-[#030213]' : 'text-[#3A3A4A] hover:bg-[#F6F7FA]'} ${FOCUS}`}>
+                          <SubIcon className={`w-[18px] h-[18px] flex-shrink-0 ${c.iconClass ?? (subOn ? 'text-[#4D8EF7]' : '')}`} />
+                          <span className="flex-1">{c.label}</span>
+                          {c.id === 'whatsapp' && waBadge()}
                         </button>
                       );
                     })}
@@ -190,7 +189,7 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
           )}
         </div>
 
-        {/* Below lg the modules drop down from the header, Configuration's sections listed under it */}
+        {/* Below lg the modules drop down from the header */}
         {menuOpen && (
           <nav aria-label="Modules" className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-[#E9E8F0] shadow-lg py-2 max-h-[calc(100vh-56px)] overflow-y-auto">
             {V2_NAV[portal].map(item => {
@@ -199,7 +198,7 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
               return (
                 <div key={item.id}>
                   {item.children ? (
-                    <p className="flex items-center gap-3 px-5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]"><Icon className="w-4 h-4" />{item.label}</p>
+                    <p className="px-5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">{item.label}</p>
                   ) : (
                     <button type="button" onClick={() => go(item.id)} className={`w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-left ${on ? 'text-[#030213] bg-[#F3F6FF]' : 'text-[#5A5568]'}`}>
                       <Icon className={`w-[18px] h-[18px] ${item.iconClass ?? (on ? 'text-[#4D8EF7]' : '')}`} />
@@ -207,11 +206,11 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
                       {item.id === 'whatsapp' && waBadge()}
                     </button>
                   )}
-                  {item.children?.map(s => {
-                    const SubIcon = s.icon;
+                  {item.children?.map(c => {
+                    const SubIcon = c.icon;
                     return (
-                      <button key={s.tab} type="button" onClick={() => go(`settings?tab=${s.tab}`)} className={`w-full flex items-center gap-3 pl-8 pr-5 py-2 text-sm text-left ${on && tab === s.tab ? 'text-[#030213] bg-[#F3F6FF] font-medium' : 'text-[#5A5568]'}`}>
-                        <SubIcon className="w-4 h-4" />{s.label}
+                      <button key={c.id} type="button" onClick={() => go(c.id)} className={`w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-left ${active === c.id ? 'text-[#030213] bg-[#F3F6FF]' : 'text-[#5A5568]'}`}>
+                        <SubIcon className={`w-[18px] h-[18px] ${c.iconClass ?? ''}`} />{c.label}{c.id === 'whatsapp' && waBadge()}
                       </button>
                     );
                   })}
@@ -224,6 +223,8 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
           </nav>
         )}
       </header>
+
+      {helpOpen && <V2Help portal={portal} onClose={() => setHelpOpen(false)} />}
 
       <div className="flex-1 flex min-h-0">
         {sidebar}

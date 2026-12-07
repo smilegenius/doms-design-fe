@@ -9,6 +9,7 @@ import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { LabId, PATIENTS, ProductId, USERS, UserId, userById } from '../newCase/data';
 import { resetDemo, setUserId, setUx, useFlowStore } from '../newCase/store';
 import { UX_OPTIONS } from '../newCase/controller';
+import { setV2Return } from '../newCase/returnTo';
 
 // ─── New Case Flow · Oct-2026 — walkthrough ──────────────────────────────────
 // The simplest way for a clinic to create lab work, in Guided steps: lab first,
@@ -206,6 +207,7 @@ export default function NewCaseWalkthroughPage() {
     if (!user) login(DEMO_ACCOUNT_EMAIL, 'demo');
     setUx('guided');
     setUserId(as);
+    setV2Return(null); // walkthrough demos keep the flow's own frame and list
     navigate(path, { state: { session: `wt-${Date.now()}` } });
   };
 

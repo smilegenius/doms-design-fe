@@ -6,7 +6,7 @@
 // key quick filters (More filters holds the rest); each count is worked out against the other filters in use.
 // A card opens the portal's own Case Details inside the v2 shell.
 
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowUpDown, Building2, CalendarClock, CalendarX, Check, ChevronRight, FileText, FlaskConical, FolderOpen,
   Layers, Paperclip, Plus, ScanLine, Search, SlidersHorizontal, Stethoscope, X,
@@ -134,7 +134,7 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
     <V2Sidebar state={side} active={keyActive} onReset={() => set({ view: 'all', status: null })}>
       <FilterGroup title="Quick views">
         {VIEWS.map(v => (
-          <FilterOption key={v.id} on={f.view === v.id} onClick={() => set({ view: v.id })} count={viewBase.filter(VIEW_TEST[v.id]).length} icon={v.icon} color={v.color}>
+          <FilterOption key={v.id} on={f.view === v.id} onClick={() => set({ view: v.id })} count={viewBase.filter(VIEW_TEST[v.id]).length} icon={v.icon} color={v.color} alert={v.id === "attention" || v.id === "overdue" || v.id === "week"}>
             {v.label}
           </FilterOption>
         ))}
@@ -178,15 +178,7 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
           <FilterList title="Service" counts={serviceCounts} value={f.service} onPick={v => set({ service: v })} />
           <FilterList title="Dentist" counts={dentistCounts} value={f.dentist} onPick={v => set({ dentist: v })} />
         </MoreFilters>
-        <label className="inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-[#E0E0E6] bg-white text-sm text-[#1F1F2E]">
-          <ArrowUpDown className="w-4 h-4 text-[#4A4A5A]" aria-hidden />
-          <span className="sr-only">Sort by</span>
-          <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="bg-transparent text-sm font-medium focus:outline-none cursor-pointer">
-            <option value="due">Due date · soonest</option>
-            <option value="updated">Recently updated</option>
-            <option value="created">Newest first</option>
-          </select>
-        </label>
+        <SortMenu value={sort} onChange={setSort} />
         <PrimaryButton onClick={onCreate} className="h-10"><Plus className="w-4 h-4" aria-hidden /> Add new Case</PrimaryButton>
       </div>
 
@@ -209,7 +201,7 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
           <button type="button" onClick={() => { set(NO_FILTERS); setQ(''); }} className={`mt-3 text-sm font-medium text-[#2F62D6] hover:underline rounded ${FOCUS}`}>Clear filters</button>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {visible.slice(0, shown).map(c => <CaseCard key={c.id} c={c} portal={portal} onOpen={() => onOpen(c.id)} />)}
         </ul>
       )}
@@ -237,6 +229,83 @@ const VIEWS: { id: View; label: string; icon: ReactNode; color: string }[] = [
   { id: 'week', label: 'Due in 7 days', icon: <CalendarClock />, color: '#E65100' },
 ];
 
+// ── Sort: an icon button (7-Dec, user) with the choices in a small menu ──
+const SORTS: { id: Sort; label: string }[] = [
+  { id: 'due', label: 'Due date · soonest' },
+  { id: 'updated', label: 'Recently updated' },
+  { id: 'created', label: 'Newest first' },
+];
+
+function SortMenu({ value, onChange }: { value: Sort; onChange: (s: Sort) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+  }, [open]);
+  const current = SORTS.find(s => s.id === value)!;
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
+        aria-label={`Sort: ${current.label}`} title={`Sort: ${current.label}`}
+        className={`w-10 h-10 rounded-lg border flex items-center justify-center ${FOCUS} ${open ? 'border-[#C8D8FC] bg-[#EEF4FF] text-[#1E4FB8]' : 'border-[#E0E0E6] bg-white text-[#4A4A5A] hover:bg-[#F8F9FC]'}`}>
+        <ArrowUpDown className="w-4 h-4" aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[#E0E0E6] rounded-xl shadow-lg p-1.5 z-30">
+          <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Sort by</p>
+          {SORTS.map(s => (
+            <button key={s.id} type="button" role="menuitemradio" aria-checked={s.id === value} onClick={() => { onChange(s.id); setOpen(false); }}
+              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left ${FOCUS} ${s.id === value ? 'bg-[#EEF4FF] text-[#1E4FB8] font-semibold' : 'text-[#1F1F2E] hover:bg-[#F6F7FA]'}`}>
+              <span className="flex-1">{s.label}</span>
+              {s.id === value && <Check className="w-4 h-4" aria-hidden />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Services on a card: one row, the first two, then "+N" (hover or focus lists the rest) ──
+type ServiceItem = Case["serviceItems"][number];
+const serviceDetail = (s: ServiceItem) =>
+  [s.fdi?.length ? `Teeth ${s.fdi.join(", ")}` : null, s.material, s.shade].filter(Boolean).join(" · ") || STATUS_LABEL[s.status];
+
+function ServiceChips({ items, max = 2 }: { items: ServiceItem[]; max?: number }) {
+  const shown = items.slice(0, max);
+  const rest = items.slice(max);
+  return (
+    <div className="min-w-0 flex items-center gap-1.5 md:justify-end">
+      {shown.map(s => (
+        <span key={s.id} title={`${s.name} · ${serviceDetail(s)}`} className="min-w-0 inline-flex items-baseline gap-1.5 h-7 px-2 rounded-md bg-[#F6F7FA] border border-[#EDEDF2] leading-[26px]">
+          <span className="text-xs font-semibold text-[#1F1F2E] whitespace-nowrap">{s.name}</span>
+          <span className="text-[11px] text-[#5A5568] truncate">{serviceDetail(s)}</span>
+        </span>
+      ))}
+      {rest.length > 0 && (
+        <span className="relative group/more flex-shrink-0">
+          <button type="button" onClick={e => e.stopPropagation()} aria-label={`${rest.length} more service${rest.length > 1 ? "s" : ""}: ${rest.map(r => r.name).join(", ")}`}
+            className={`h-7 px-2 rounded-md bg-[#EEF4FF] border border-[#C8D8FC] text-xs font-semibold text-[#1E4FB8] ${FOCUS}`}>
+            +{rest.length}
+          </button>
+          <span role="tooltip" className="invisible opacity-0 group-hover/more:visible group-hover/more:opacity-100 group-focus-within/more:visible group-focus-within/more:opacity-100 transition-opacity absolute right-0 top-full mt-1.5 z-20 w-64 p-2 rounded-xl bg-white border border-[#E0E0E6] shadow-lg space-y-1">
+            {rest.map(s => (
+              <span key={s.id} className="block px-2 py-1.5 rounded-lg bg-[#F6F7FA]">
+                <span className="block text-xs font-semibold text-[#1F1F2E]">{s.name}</span>
+                <span className="block text-[11px] text-[#4A4A5A]">{serviceDetail(s)}</span>
+              </span>
+            ))}
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
 // ── Case card ────────────────────────────────────────────────────────────────
 
 function CaseCard({ c, portal, onOpen }: { c: Case; portal: V2Portal; onOpen: () => void }) {
@@ -251,89 +320,74 @@ function CaseCard({ c, portal, onOpen }: { c: Case; portal: V2Portal; onOpen: ()
 
   return (
     <li>
+      {/* 7-Dec: compact card, three short lines, so 3–4 cases show at a glance. */}
       <article
         onClick={onOpen}
-        className={`group bg-white border rounded-2xl cursor-pointer transition-shadow hover:shadow-[0_4px_18px_rgba(3,2,19,0.07)] ${needsAttention(c) ? 'border-[#F5D9A8]' : 'border-[#E0E0E6]'}`}
+        className={`group bg-white border rounded-xl cursor-pointer transition-shadow hover:shadow-[0_4px_14px_rgba(3,2,19,0.07)] px-4 py-3 space-y-2.5 ${needsAttention(c) ? "border-[#F5D9A8]" : "border-[#E0E0E6]"}`}
       >
-        {/* Header strip */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 pt-4">
-          <SourceIcon source={c.source} scanner={c.scanner} size={28} />
-          <button type="button" onClick={e => { e.stopPropagation(); onOpen(); }} className={`text-sm font-semibold text-[#030213] hover:underline rounded ${FOCUS}`}>{c.id}</button>
+        {/* Line 1: case · status · due */}
+        <div className="flex items-center gap-2 min-w-0">
+          <SourceIcon source={c.source} scanner={c.scanner} size={22} />
+          <button type="button" onClick={e => { e.stopPropagation(); onOpen(); }} className={`text-[13px] font-semibold text-[#030213] hover:underline rounded ${FOCUS}`}>{c.id}</button>
           <StatusBadge status={c.status} />
           {c.hasAlert && (
-            <span className="inline-flex items-center gap-1 px-2 py-px rounded-full bg-[#FFF8E1] border border-[#FDE68A] text-[11px] font-semibold text-[#8A4B08]">
-              <AlertTriangle className="w-3 h-3" aria-hidden /> Needs attention
+            <span title="Needs attention" className="inline-flex items-center gap-1 px-1.5 py-px rounded-full bg-[#FFF8E1] border border-[#FDE68A] text-[11px] font-semibold text-[#8A4B08]">
+              <AlertTriangle className="w-3 h-3" aria-hidden /><span className="hidden sm:inline">Needs attention</span>
             </span>
           )}
-          <span className="text-xs text-[#6A6A7A]">{sourceLabel(c.source, c.scanner, files > 0)}</span>
-          <span className="ml-auto inline-flex items-center gap-2 text-xs text-[#4A4A5A]">
+          <span className="ml-auto flex items-center gap-2 flex-shrink-0">
+            <DueBlock c={c} overdue={overdue} />
             <CreatedByIcon createdBy={caseCreatedBy(c, portal)} size={18} />
-            {updated ? `Updated ${fmt(updated)}` : `Created ${fmt(c.createdAt)}`}
           </span>
         </div>
 
-        {/* Body: who · what · when */}
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-x-6 gap-y-3 px-5 pt-3">
+        {/* Line 2: who · what */}
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-x-5 gap-y-1.5 items-center">
           <div className="min-w-0">
-            <p className="text-lg font-semibold text-[#030213] truncate">{c.patientName}</p>
-            <p className="flex items-center gap-1.5 text-sm text-[#3A3A4A] mt-0.5 truncate"><Stethoscope className="w-3.5 h-3.5 text-[#4A4A5A] flex-shrink-0" aria-hidden />{c.dentist}</p>
-            <p className="flex items-center gap-1.5 text-sm text-[#3A3A4A] truncate"><span className="text-[#4A4A5A] flex-shrink-0">{party.icon}</span>{party.name}</p>
+            <p className="text-sm font-semibold text-[#030213] truncate">{c.patientName}</p>
+            <p className="flex items-center gap-1 text-xs text-[#5A5568] truncate">
+              <Stethoscope className="w-3 h-3 flex-shrink-0" aria-hidden /><span className="truncate">{c.dentist}</span>
+              <span className="text-[#C9C5D9] px-0.5">·</span>
+              <span className="flex-shrink-0 [&>svg]:w-3 [&>svg]:h-3">{party.icon}</span><span className="truncate">{party.name}</span>
+            </p>
           </div>
-
-          <div className="min-w-0 flex flex-wrap content-start gap-1.5">
-            {c.serviceItems.map(s => (
-              <span key={s.id} className="inline-flex flex-col px-2.5 py-1.5 rounded-lg bg-[#F6F7FA] border border-[#EDEDF2] max-w-full">
-                <span className="text-[13px] font-semibold text-[#1F1F2E] truncate">{s.name}</span>
-                <span className="text-[11px] text-[#4A4A5A] truncate">
-                  {[s.fdi?.length ? `Teeth ${s.fdi.join(', ')}` : null, s.material, s.shade].filter(Boolean).join(' · ') || STATUS_LABEL[s.status]}
-                </span>
-              </span>
-            ))}
-          </div>
-
-          <DueBlock c={c} overdue={overdue} />
+          {/* One row whatever the number of services: the first two, then "+N" with the rest on hover. */}
+          <ServiceChips items={c.serviceItems} />
         </div>
 
-        {/* Timeline */}
-        <div className="px-5 pt-4 pb-1 overflow-x-auto">
-          <ol className="flex items-start min-w-[560px]" aria-label="Progress">
+        {/* Line 3: timeline · files · open */}
+        <div className="flex items-center gap-4 pt-2 border-t border-[#F0EFF6]">
+          <ol className="flex-1 flex items-start min-w-0 overflow-hidden" aria-label="Progress">
             {STEPS.map((label, i) => {
               // Completed sits past the last step, so every step reads as done.
               const done = i < step;
               const current = i === step;
-              const last = i === STEPS.length - 1;
-              // Only the dates the case really has: created, last update (on the step it's on), and the due date.
-              const date = i === 0 ? c.createdAt : current ? updated : last && !done && c.requestedDelivery ? c.requestedDelivery : null;
               const hold = current && stopped;
+              const date = i === 0 ? c.createdAt : current ? updated : null;
               return (
-                <li key={label} className="flex-1 flex flex-col items-center relative min-w-0">
-                  {i > 0 && <span aria-hidden className={`absolute top-[9px] right-1/2 w-full h-[2px] ${i <= step ? 'bg-[#4D8EF7]' : 'bg-[#E6E6EC]'}`} />}
-                  <span
-                    className={`relative z-[1] w-5 h-5 rounded-full flex items-center justify-center border-2 ${
-                      done ? 'bg-[#4D8EF7] border-[#4D8EF7] text-white'
-                      : hold ? 'bg-white border-[#BE123C]'
-                      : current ? 'bg-white border-[#4D8EF7]'
-                      : 'bg-white border-[#D4D4DC]'}`}
-                  >
-                    {done && <Check className="w-3 h-3" strokeWidth={3} aria-hidden />}
-                    {current && <span className={`w-2 h-2 rounded-full ${hold ? 'bg-[#BE123C]' : 'bg-[#4D8EF7]'}`} />}
+                <li key={label} title={date ? `${label} · ${fmt(date)}` : label} className="flex-1 flex flex-col items-center relative min-w-0">
+                  {i > 0 && <span aria-hidden className={`absolute top-[6px] right-1/2 w-full h-[2px] ${i <= step ? "bg-[#4D8EF7]" : "bg-[#E6E6EC]"}`} />}
+                  <span className={`relative z-[1] w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 ${
+                    done ? "bg-[#4D8EF7] border-[#4D8EF7] text-white"
+                    : hold ? "bg-white border-[#BE123C]"
+                    : current ? "bg-white border-[#4D8EF7]"
+                    : "bg-white border-[#D4D4DC]"}`}>
+                    {done && <Check className="w-2 h-2" strokeWidth={4} aria-hidden />}
+                    {current && <span className={`w-1.5 h-1.5 rounded-full ${hold ? "bg-[#BE123C]" : "bg-[#4D8EF7]"}`} />}
                   </span>
-                  <span className={`mt-1.5 text-[11px] text-center leading-tight ${current ? (hold ? 'font-semibold text-[#BE123C]' : 'font-semibold text-[#030213]') : done ? 'text-[#1F1F2E]' : 'text-[#6A6A7A]'}`}>
-                    {hold ? `${label} · ${stopped}` : label}
+                  <span className={`mt-1 text-[10.5px] text-center leading-tight truncate max-w-full px-0.5 ${current ? (hold ? "font-semibold text-[#BE123C]" : "font-semibold text-[#030213]") : done ? "text-[#3A3A4A]" : "text-[#8A8A9A]"}`}>
+                    {hold ? stopped : label}
                   </span>
-                  <span className="text-[10px] text-[#6A6A7A] h-3.5">{date ? `${last && !done && !current ? 'Due ' : ''}${fmt(date)}` : ''}</span>
                 </li>
               );
             })}
           </ol>
-        </div>
-
-        {/* Footer */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 mt-2 border-t border-[#F0EFF6] text-xs text-[#4A4A5A]">
-          <span className="inline-flex items-center gap-1"><ScanLine className="w-3.5 h-3.5" aria-hidden />{files} scan file{files === 1 ? '' : 's'}</span>
-          <span className="inline-flex items-center gap-1"><Paperclip className="w-3.5 h-3.5" aria-hidden />{attachments} attachment{attachments === 1 ? '' : 's'}</span>
-          <span className="inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" aria-hidden />Created {fmt(c.createdAt)}</span>
-          <span className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-[#2F62D6] group-hover:underline">View case <ChevronRight className="w-4 h-4" aria-hidden /></span>
+          <span className="hidden sm:inline-flex items-center gap-3 text-[11px] text-[#5A5568] flex-shrink-0">
+            <span className="inline-flex items-center gap-1" title={`${files} scan file${files === 1 ? "" : "s"}`}><ScanLine className="w-3.5 h-3.5" aria-hidden />{files}</span>
+            <span className="inline-flex items-center gap-1" title={`${attachments} attachment${attachments === 1 ? "" : "s"}`}><Paperclip className="w-3.5 h-3.5" aria-hidden />{attachments}</span>
+            <span>Created {fmt(c.createdAt)}</span>
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#2F62D6] group-hover:underline flex-shrink-0">View <ChevronRight className="w-3.5 h-3.5" aria-hidden /></span>
         </div>
       </article>
     </li>
@@ -341,32 +395,16 @@ function CaseCard({ c, portal, onOpen }: { c: Case; portal: V2Portal; onOpen: ()
 }
 
 function DueBlock({ c, overdue }: { c: Case; overdue: boolean }) {
-  if (DONE.includes(c.status)) {
-    return (
-      <div className="md:text-right md:min-w-[140px]">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Delivery</p>
-        <p className="text-sm font-semibold text-[#15803D] mt-0.5">{STATUS_LABEL[c.status]}</p>
-        {c.requestedDelivery && <p className="text-xs text-[#4A4A5A]">Due {fmt(c.requestedDelivery)}</p>}
-      </div>
-    );
-  }
-  if (!c.requestedDelivery) {
-    return (
-      <div className="md:text-right md:min-w-[140px]">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Delivery / Due</p>
-        <p className="text-sm text-[#4A4A5A] mt-0.5">No date set</p>
-      </div>
-    );
-  }
+  if (DONE.includes(c.status)) return <span className="text-xs font-semibold text-[#15803D]">{STATUS_LABEL[c.status]}</span>;
+  if (!c.requestedDelivery) return <span className="text-xs text-[#6A6A7A]">No due date</span>;
   const d = daysTo(c.requestedDelivery);
-  const tone = overdue ? { bg: '#FFF1F2', border: '#FECACA', text: '#BE123C' } : d <= 7 ? { bg: '#FFF8E1', border: '#FDE68A', text: '#8A4B08' } : { bg: '#F6F7FA', border: '#EDEDF2', text: '#1F1F2E' };
+  const tone = overdue ? { bg: "#FFF1F2", border: "#FECACA", text: "#BE123C" } : d <= 7 ? { bg: "#FFF8E1", border: "#FDE68A", text: "#8A4B08" } : { bg: "#F6F7FA", border: "#EDEDF2", text: "#3A3A4A" };
   return (
-    <div className="md:min-w-[140px] md:text-right">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Delivery / Due</p>
-      <p className="text-base font-semibold text-[#030213] mt-0.5">{parse(c.requestedDelivery).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-      <span className="inline-block mt-1 px-2 py-px rounded-full border text-[11px] font-semibold" style={{ background: tone.bg, borderColor: tone.border, color: tone.text }}>
-        {overdue ? `${-d} day${d === -1 ? '' : 's'} overdue` : d === 0 ? 'Due today' : `${d} day${d === 1 ? '' : 's'} left`}
+    <span className="inline-flex items-center gap-2">
+      <span className="text-xs text-[#5A5568]">Due <b className="font-semibold text-[#030213]">{parse(c.requestedDelivery).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b></span>
+      <span className="px-1.5 py-px rounded-full border text-[11px] font-semibold whitespace-nowrap" style={{ background: tone.bg, borderColor: tone.border, color: tone.text }}>
+        {overdue ? `${-d}d overdue` : d === 0 ? "Due today" : `${d}d left`}
       </span>
-    </div>
+    </span>
   );
 }

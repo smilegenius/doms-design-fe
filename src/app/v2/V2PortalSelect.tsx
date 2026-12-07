@@ -1,6 +1,6 @@
 // ─── Portal v2 · choose a portal ─────────────────────────────────────────────
 // Flows only (/flows/v2). The v2 shell differs per side — the lab has more
-// modules (WhatsApp and its Configuration sections) — so the viewer picks
+// modules (WhatsApp) — so the viewer picks
 // Clinic or Lab before landing. Both open on their Cases list.
 
 import { useNavigate } from 'react-router-dom';
@@ -53,13 +53,12 @@ export default function V2PortalSelect() {
 
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A] mt-5 mb-2">Menu</p>
                 <ul className="flex flex-wrap gap-1.5">
-                  {V2_NAV[p.id].map(item => {
+                  {V2_NAV[p.id].flatMap(i => i.children ?? [i]).map(item => {
                     const ItemIcon = item.icon;
                     return (
                       <li key={item.id} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#F6F7FA] border border-[#EDEDF2] text-xs font-medium text-[#1F1F2E]">
                         <ItemIcon className={`w-3.5 h-3.5 ${item.iconClass ?? 'text-[#4A4A5A]'}`} />
                         {item.label}
-                        {item.children && <span className="text-[#6A6A7A]">· {item.children.length}</span>}
                       </li>
                     );
                   })}

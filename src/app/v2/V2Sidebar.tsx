@@ -6,7 +6,7 @@
 // from the page's own Filters button or, for a page that has none, a floating one.
 
 import { ReactNode, useState } from 'react';
-import { ChevronDown, ChevronRight, ListFilter, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Filter, ListFilter, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, X } from 'lucide-react';
 import SideDrawer from '../components/SideDrawer';
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2';
@@ -92,23 +92,34 @@ export function FilterGroup({ title, children }: { title: string; children: Reac
  * One filter. `icon` + `color`: the same icon and colour the module already uses
  * for that value (a status badge, a summary card), tinted on a soft tile.
  */
-export function FilterOption({ on, onClick, count, icon, color, children }: {
-  on: boolean; onClick: () => void; count: number; icon?: ReactNode; color?: string; children: ReactNode;
+export function FilterOption({ on, onClick, count, icon, color, alert, children }: {
+  on: boolean; onClick: () => void; count: number; icon?: ReactNode; color?: string;
+  /** Needs acting on (needs attention, overdue, due soon): the count shows as a red badge. */
+  alert?: boolean; children: ReactNode;
 }) {
+  // 7-Dec: alert counts read as notifications (red badge), the rest stay plain; a filter with nothing in it is greyed out
+  // and can't be picked (unless it's the one on, so it can still be turned off).
+  const empty = count === 0;
+  const tint = empty ? "#A0A0AE" : color ?? "#4A4A5A";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-left transition-colors ${FOCUS} ${on ? 'bg-[#EEF4FF] text-[#1E4FB8] font-semibold' : 'text-[#1F1F2E] hover:bg-[#F6F7FA]'}`}
+      disabled={empty && !on}
+      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-left transition-colors ${FOCUS} ${on ? "bg-[#EEF4FF] text-[#1E4FB8] font-semibold" : empty ? "text-[#A0A0AE] cursor-default" : "text-[#1F1F2E] hover:bg-[#F6F7FA]"}`}
     >
       {icon && (
-        <span aria-hidden className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color: color ?? '#4A4A5A', background: `${color ?? '#4A4A5A'}14` }}>
+        <span aria-hidden className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color: tint, background: `${tint}14` }}>
           {icon}
         </span>
       )}
       <span className="flex-1 truncate">{children}</span>
-      <span className={`text-xs tabular-nums ${on ? 'text-[#1E4FB8]' : 'text-[#6A6A7A]'}`}>{count}</span>
+      {empty
+        ? <span className="text-xs tabular-nums text-[#B4B4C0]">0</span>
+        : !alert
+        ? <span className={`text-xs tabular-nums ${on ? "text-[#1E4FB8]" : "text-[#6A6A7A]"}`}>{count}</span>
+        : <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#E5484D] text-white text-[11px] font-semibold leading-5 text-center tabular-nums">{count > 999 ? "999+" : count}</span>}
     </button>
   );
 }
@@ -127,13 +138,16 @@ export function MoreFilters({ active, onClear, summary, className = '', children
   const [open, setOpen] = useState(false);
   return (
     <div className={className}>
+      {/* 7-Dec: an icon button, the portal Cases page's own gradient Filters button. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border text-sm font-medium ${FOCUS} ${active ? 'border-[#C8D8FC] bg-[#EEF4FF] text-[#1E4FB8]' : 'border-[#E0E0E6] bg-white text-[#1F1F2E] hover:bg-[#F8F9FC]'}`}
+        aria-label={active ? `More filters, ${active} on` : 'More filters'}
+        title="More filters"
+        className={`relative w-10 h-10 rounded-lg flex items-center justify-center bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity ${FOCUS}`}
       >
-        <ListFilter className="w-4 h-4" aria-hidden /> More filters
-        {active > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#4D8EF7] text-white text-[10px] font-semibold leading-[18px] text-center">{active}</span>}
+        <Filter className="w-[18px] h-[18px] text-white" aria-hidden />
+        {active > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#4D8EF7] text-[10px] font-bold flex items-center justify-center ring-2 ring-white shadow">{active}</span>}
       </button>
       <SideDrawer
         open={open}
