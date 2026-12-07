@@ -12,13 +12,13 @@ const INK = { light: '#030213', dark: '#F4F6FD' };
 const GRAD = ['#3291FF', '#A59DFF'];
 
 const el = (e, attrs = '') => {
-  const { d, t } = typeof e === 'string' ? { d: e } : e;
-  return `<path d="${d}"${t ? ` transform="${t}" vector-effect="non-scaling-stroke"` : ''}${attrs}/>`;
+  const { d, t, dash, solid } = typeof e === 'string' ? { d: e } : e;
+  return `<path d="${d}"${t ? ` transform="${t}" vector-effect="non-scaling-stroke"` : ''}${dash ? ` stroke-dasharray="${dash}"` : ''}${solid && !attrs ? ` fill="${solid}"` : ''}${attrs}/>`;
 };
 const closed = (e) => /z\s*$/i.test(typeof e === 'string' ? e : e.d);
 
 export function outline(ic) {
-  const body = [...ic.k, ...ic.a].map((e) => el(e)).join('');
+  const body = [...ic.k, ...ic.a].map((e) => el(typeof e === 'object' && e.solid ? { ...e, solid: 'currentColor' } : e)).join('');
   const dot = ic.o ? `<circle cx="${ic.o[0]}" cy="${ic.o[1]}" r="1.25" fill="currentColor" stroke="none"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sg-icon sg-${ic.name}">${body}${dot}</svg>`;
 }
@@ -27,7 +27,7 @@ export function duotone(ic, ink = 'currentColor') {
   const id = `sg-g-${ic.name}`;
   const fills = ic.f.length ? ic.f : ic.k.filter(closed).slice(0, 1);
   const tint = fills.map((e) => el(e, ` fill="url(#${id})" fill-opacity=".16" stroke="none"`)).join('');
-  const ink_ = ic.k.map((e) => el(e)).join('');
+  const ink_ = ic.k.map((e) => el(typeof e === 'object' && e.solid ? { ...e, solid: `url(#${id})` } : e)).join('');
   const arc = ic.a.map((e) => el(e, ` stroke="url(#${id})" stroke-width="2.25"`)).join('');
   const dot = ic.o ? `<circle cx="${ic.o[0]}" cy="${ic.o[1]}" r="1.5" fill="url(#${id})" stroke="none"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="sg-icon sg-duo sg-${ic.name}"><defs><linearGradient id="${id}" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="${GRAD[0]}"/><stop offset="1" stop-color="${GRAD[1]}"/></linearGradient></defs>${tint}${ink_}${arc}${dot}</svg>`;

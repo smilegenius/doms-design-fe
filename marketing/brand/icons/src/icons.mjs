@@ -14,9 +14,9 @@ const rot = (d, deg) => ({ d, t: `rotate(${deg} 12 12)` });
 
 // ── Shared shapes ─────────────────────────────────────────
 const MOLAR = 'M7 3c-2.2 0-3.5 1.8-3.5 4.3 0 2.4.9 4 1.6 5.7.6 1.6.8 3.4 1.1 5.6.3 2 .9 3.4 1.9 3.4 1.1 0 1.5-1.4 1.8-3.2.3-1.6.8-2.7 2.1-2.7s1.8 1.1 2.1 2.7c.3 1.8.7 3.2 1.8 3.2 1 0 1.6-1.4 1.9-3.4.3-2.2.5-4 1.1-5.6.7-1.7 1.6-3.3 1.6-5.7C20.5 4.8 19.2 3 17 3c-1.9 0-3 1-5 1S8.9 3 7 3z';
-const PREMOLAR = 'M8 3.5c1.5 0 2.5.8 4 .8s2.5-.8 4-.8c2 0 3 1.6 3 3.6 0 2-.8 3.6-1.6 5.5-.7 1.8-1.2 4-1.7 6.3-.4 1.9-.9 3.1-1.7 3.1s-1.2-1.3-1.6-3l-.4-2-.4 2c-.4 1.7-.8 3-1.6 3s-1.3-1.2-1.7-3.1c-.5-2.3-1-4.5-1.7-6.3C5.8 10.7 5 9.1 5 7.1c0-2 1-3.6 3-3.6z';
-const CANINE = 'M12 2.5c2.5 1.8 5 4 5 7 0 2-1 3.5-2 5.5-.8 1.8-1.4 4-1.8 5.5-.3 1-.7 1.5-1.2 1.5s-.9-.5-1.2-1.5c-.4-1.5-1-3.7-1.8-5.5-1-2-2-3.5-2-5.5 0-3 2.5-5.2 5-7z';
-const INCISOR = 'M8.5 3h7c1.4 0 2.3 1.2 2 2.6L16 12c-.6 2.5-1.6 5.8-2.4 8-.4 1.2-.9 2-1.6 2s-1.2-.8-1.6-2c-.8-2.2-1.8-5.5-2.4-8L6.5 5.6C6.2 4.2 7.1 3 8.5 3z';
+const PREMOLAR = 'M6.5 6C6.5 3.8 7.8 2.6 9.3 2.6 10.5 2.6 11.2 3.6 12 3.6S13.5 2.6 14.7 2.6C16.2 2.6 17.5 3.8 17.5 6L17.1 10.4C16.9 11.7 16.2 12.6 15.4 13.2 15.2 16 14.8 18.6 14.3 20.3 13.9 21.5 13.1 22 12 22S10.1 21.5 9.7 20.3C9.2 18.6 8.8 16 8.6 13.2 7.8 12.6 7.1 11.7 6.9 10.4z';
+const CANINE = 'M7 7.4C7 5.9 9.4 3.4 12 2.2 14.6 3.4 17 5.9 17 7.4L16.7 10.5C16.5 11.7 15.9 12.6 15.4 13.2 15.2 16 14.8 18.6 14.3 20.3 13.9 21.5 13.1 22 12 22S10.1 21.5 9.7 20.3C9.2 18.6 8.8 16 8.6 13.2 8.1 12.6 7.5 11.7 7.3 10.5z';
+const INCISOR = 'M8 2.5H16C17.4 2.5 18.2 3.6 17.9 5L17 10.5C16.8 11.7 16.2 12.6 15.4 13.2 15.2 16 14.8 18.6 14.3 20.3 13.9 21.5 13.1 22 12 22S10.1 21.5 9.7 20.3C9.2 18.6 8.8 16 8.6 13.2 7.8 12.6 7.2 11.7 7 10.5L6.1 5C5.8 3.6 6.6 2.5 8 2.5z';
 const CROWN = 'M6 13.5V9c0-2.6 1.6-4.5 3.6-4.5 1 0 1.6.6 2.4.6s1.4-.6 2.4-.6C16.4 4.5 18 6.4 18 9v4.5';
 const MARGIN = 'M6 13.5Q12 17.5 18 13.5';
 const PREP = 'M8.5 16.2 9.5 21h5l1-4.8';
@@ -54,19 +54,19 @@ export const GROUPS = [
 
 export const ICONS = [
   // ── Anatomy & tooth chart ──────────────────────────────
-  I('molar', 'anatomy', 'Molar', ['back tooth', 'posterior', 'tooth'], { k: [MOLAR], a: S(8.5, 7.5, 15.5, 7.5, 1.2) }),
-  I('premolar', 'anatomy', 'Premolar', ['bicuspid', 'posterior'], { k: [PREMOLAR], a: S(9, 8, 15, 8, 1) }),
-  I('canine', 'anatomy', 'Canine', ['cuspid', 'eye tooth'], { k: [CANINE], a: S(9.5, 9, 14.5, 9, 1) }),
-  I('incisor', 'anatomy', 'Incisor', ['anterior', 'front tooth'], { k: [INCISOR], a: S(8.5, 6.5, 15.5, 6.5, 1) }),
-  I('upper-arch', 'anatomy', 'Upper arch', ['maxilla', 'maxillary', 'UR UL'], { k: ['M8.5 18v-6.5a3.5 3.5 0 0 1 7 0V18', 'M5.5 14h3M15.5 14h3M7 8.5l2.3 1.7M17 8.5l-2.3 1.7M12 4v3.5'], a: 'M5 18v-7a7 7 0 0 1 14 0v7' }),
-  I('lower-arch', 'anatomy', 'Lower arch', ['mandible', 'mandibular', 'LR LL'], { k: ['M8.5 6v6.5a3.5 3.5 0 0 0 7 0V6', 'M5.5 10h3M15.5 10h3M7 15.5l2.3-1.7M17 15.5l-2.3-1.7M12 20v-3.5'], a: 'M5 6v7a7 7 0 0 0 14 0V6' }),
-  I('full-mouth', 'anatomy', 'Full mouth', ['both arches', 'full arch', 'upper and lower'], { k: ['M4 11V9a8 5.5 0 0 1 16 0v2', 'M3 12h18'], a: 'M4 13v2a8 5.5 0 0 0 16 0v-2' }),
-  I('tooth-chart', 'anatomy', 'Tooth chart', ['FDI', 'odontogram', 'universal numbering', 'palmer'], { k: ['M3 12h18M12 7v12', C(7, 9.5, 1.6), C(17, 9.5, 1.6), C(7, 16, 1.6), C(17, 16, 1.6)], a: 'M5 3.5Q12 7 19 3.5' }),
-  I('quadrant', 'anatomy', 'Quadrant', ['UR', 'UL', 'LR', 'LL', 'Q1'], { k: ['M3 12h18M12 3v18'], f: R(13, 4, 7, 7, 2), a: 'M14 7Q16.5 9.5 19 7' }),
-  I('tooth-selected', 'anatomy', 'Tooth selected', ['selected tooth', 'chart pick'], { k: [P(MOLAR, 0, 0, 0.75), C(18, 17, 4), 'M16.2 17l1.3 1.3 2.3-2.5'], a: P(S(8.5, 7.5, 15.5, 7.5, 1.2), 0, 0, 0.75) }),
-  I('missing-tooth', 'anatomy', 'Missing tooth', ['edentulous space', 'gap', 'extraction site'], { k: [R(3.5, 6, 4.5, 9, 2), R(16, 6, 4.5, 9, 2), 'M10 7v1.5M14 7v1.5M10 11v1.5M14 11v1.5M11 6h2M11 14.5h2'], a: 'M3 17.5Q12 22 21 17.5' }),
+  I('molar', 'anatomy', 'Molar', ['back tooth', 'posterior', 'tooth'], { k: [MOLAR], a: S(5.4, 11.5, 18.6, 11.5, 0.8) }),
+  I('premolar', 'anatomy', 'Premolar', ['bicuspid', 'posterior'], { k: [PREMOLAR], a: S(6.9, 10.4, 17.1, 10.4, 0.8) }),
+  I('canine', 'anatomy', 'Canine', ['cuspid', 'eye tooth'], { k: [CANINE], a: S(7.3, 10.5, 16.7, 10.5, 0.8) }),
+  I('incisor', 'anatomy', 'Incisor', ['anterior', 'front tooth'], { k: [INCISOR], a: S(7, 10.5, 17, 10.5, 0.8) }),
+  I('upper-arch', 'anatomy', 'Upper arch', ['maxilla', 'maxillary', 'UR UL'], { k: ['M3 19v-4a9 9 0 0 1 18 0v4', 'M3 19h5M16 19h5M3 15h5M16 15h5M15.24 12.65L19.28 9.71M13.24 11.20L14.78 6.44M10.76 11.20L9.22 6.44M8.76 12.65L4.72 9.71'], f: 'M3 19v-4a9 9 0 0 1 18 0v4h-5v-4a4 4 0 0 0-8 0v4H3z', a: 'M8 19v-4a4 4 0 0 1 8 0v4' }),
+  I('lower-arch', 'anatomy', 'Lower arch', ['mandible', 'mandibular', 'LR LL'], { k: ['M3 5v4a9 9 0 0 0 18 0V5', 'M3 5h5M16 5h5M3 9h5M16 9h5M15.24 11.35L19.28 14.29M13.24 12.80L14.78 17.56M10.76 12.80L9.22 17.56M8.76 11.35L4.72 14.29'], f: 'M3 5v4a9 9 0 0 0 18 0V5h-5V9a4 4 0 0 1-8 0V5H3z', a: 'M8 5v4a4 4 0 0 0 8 0V5' }),
+  I('full-mouth', 'anatomy', 'Full mouth', ['both arches', 'full arch', 'upper and lower'], { k: ['M2.5 10C5.5 7 9 6.3 12 7.3 15 6.3 18.5 7 21.5 10 19 16.5 15.3 19 12 19S5 16.5 2.5 10z', 'M8.5 8v3.6M12 7.3v4.6M15.5 8v3.6M9 12v3.8M12 12.2v4.4M15 12v3.8'], a: 'M3.5 10.5Q12 14.5 20.5 10.5' }),
+  I('tooth-chart', 'anatomy', 'Tooth chart', ['FDI', 'odontogram', 'universal numbering', 'palmer'], { k: ['M12 3v18', R(3, 4.5, 3.5, 4.5, 1.2), R(7.5, 4.5, 3.5, 4.5, 1.2), R(13, 4.5, 3.5, 4.5, 1.2), R(17.5, 4.5, 3.5, 4.5, 1.2), R(3, 15, 3.5, 4.5, 1.2), R(7.5, 15, 3.5, 4.5, 1.2), R(13, 15, 3.5, 4.5, 1.2), R(17.5, 15, 3.5, 4.5, 1.2)], a: 'M2.5 11Q12 14 21.5 11' }),
+  I('quadrant', 'anatomy', 'Quadrant', ['UR', 'UL', 'LR', 'LL', 'Q1'], { k: ['M3 19v-4a9 9 0 0 1 18 0v4', 'M3 19h5M16 19h5M3 15h5M16 15h5M15.24 12.65L19.28 9.71M13.24 11.20L14.78 6.44M10.76 11.20L9.22 6.44M8.76 12.65L4.72 9.71', { d: 'M12 6a9 9 0 0 1 9 9v4h-5v-4a4 4 0 0 0-4-4z', solid: 1 }], a: 'M8 19v-4a4 4 0 0 1 8 0v4', note: 'The solid half marks the selected quadrant.' }),
+  I('tooth-selected', 'anatomy', 'Tooth selected', ['selected tooth', 'chart pick'], { k: [P(MOLAR, 0, 0, 0.75), C(18, 17, 4), 'M16.2 17l1.3 1.3 2.3-2.5'], a: P(S(5.4, 11.5, 18.6, 11.5, 0.8), 0, 0, 0.75) }),
+  I('missing-tooth', 'anatomy', 'Missing tooth', ['edentulous space', 'gap', 'extraction site'], { k: [P(INCISOR, -1.1, 2.6, 0.55), P(INCISOR, 11.9, 2.6, 0.55), { ...P(INCISOR, 5.4, 2.6, 0.55), dash: '1.5 2' }], a: 'M2.5 9.6Q12 12.6 21.5 9.6' }),
   I('root-canal', 'anatomy', 'Root canal', ['endo', 'endodontic', 'pulp'], { k: [MOLAR, 'M9.5 12.5l-.8 6M14.5 12.5l.8 6'], a: 'M9 9.5Q12 11.5 15 9.5' }),
-  I('gum-line', 'anatomy', 'Gum line', ['gingiva', 'gingival margin', 'soft tissue'], { k: [R(5, 4, 6, 11, 2.5), R(13, 4, 6, 11, 2.5), 'M7 17.5v3M9 17.5v2M15 17.5v2M17 17.5v3'], a: 'M3 14Q7.5 18 12 14Q16.5 18 21 14' }),
+  I('gum-line', 'anatomy', 'Gum line', ['gingiva', 'gingival margin', 'soft tissue'], { k: [P(INCISOR, -1.2, 1.5, 0.62), P(INCISOR, 8.6, 1.5, 0.62)], a: 'M2.5 9.5Q7 12.5 12 9.5Q17 12.5 21.5 9.5' }),
   I('occlusion', 'anatomy', 'Occlusion', ['bite', 'curve of spee', 'occlusal plane'], { k: ['M4 4h16v3.5l-2 2.5-2-2.5-2 2.5-2-2.5-2 2.5-2-2.5-2 2.5-2-2.5z', 'M4 20h16v-3.5l-2-2.5-2 2.5-2-2.5-2 2.5-2-2.5-2 2.5-2-2.5-2 2.5z'], a: 'M3 11.5Q12 14.5 21 11.5' }),
   I('smile', 'anatomy', 'Smile', ['smile line', 'aesthetic', 'cosmetic'], { k: ['M3 11c3-2 6-2.5 9-1 3-1.5 6-1 9 1-2.5 5.5-6 8-9 8s-6.5-2.5-9-8z'], a: 'M6.5 12Q12 15.5 17.5 12' }),
   I('jaw-relation', 'anatomy', 'Jaw relation', ['bite registration', 'centric relation', 'CR', 'vertical dimension'], { k: ['M4 8.5Q12 2.5 20 8.5', 'M12 7.5v3M10.5 9.5 12 11l1.5-1.5M12 16.5v-3M10.5 14.5 12 13l1.5 1.5'], a: 'M4 15.5Q12 21.5 20 15.5' }),
@@ -78,9 +78,9 @@ export const ICONS = [
   I('zirconia-crown', 'restorations', 'Zirconia crown', ['zirc', 'monolithic', 'full contour zirconia', 'FCZ'], { k: [CROWN, PREP, 'M9.5 8l1.3 2.2L12 8l1.2 2.2L14.5 8'], a: MARGIN }),
   I('pfm-crown', 'restorations', 'PFM crown', ['porcelain fused to metal', 'bonded crown', 'PBM'], { k: [CROWN, PREP, 'M8.6 13V9.8c0-1.5 1-2.8 2.2-2.8h2.4c1.2 0 2.2 1.3 2.2 2.8V13'], a: MARGIN }),
   I('emax-crown', 'restorations', 'Lithium disilicate crown', ['e.max', 'emax', 'glass ceramic', 'all ceramic'], { k: [CROWN, PREP, 'M9 9c.2-1 .9-1.6 1.8-1.7'], a: MARGIN, o: [15.5, 8] }),
-  I('veneer', 'restorations', 'Veneer', ['laminate', 'porcelain veneer', 'composite veneer'], { k: [INCISOR], f: 'M7 4.5h10l-1.2 6.5Q12 13 8.2 11z', a: 'M7.2 11Q12 14 16.8 11' }),
+  I('veneer', 'restorations', 'Veneer', ['laminate', 'porcelain veneer', 'composite veneer'], { k: [INCISOR], f: 'M8 2.5H16C17.4 2.5 18.2 3.6 17.9 5L17 10.5Q12 13 7 10.5L6.1 5C5.8 3.6 6.6 2.5 8 2.5z', a: S(7, 10.5, 17, 10.5, 0.8), note: 'The tint is the veneer on the front of the crown.' }),
   I('inlay-onlay', 'restorations', 'Inlay / onlay', ['indirect restoration', 'partial coverage'], { k: [R(4, 4, 16, 16, 6), 'M9 8.5h6v4.5H9z'], f: 'M9 8.5h6v4.5H9z', a: 'M7.5 16Q12 19 16.5 16' }),
-  I('bridge', 'restorations', 'Bridge', ['FPD', 'fixed partial denture', '3-unit', 'pontic'], { k: [R(2.5, 6, 6, 8, 2.5), R(9, 6, 6, 8, 2.5), R(15.5, 6, 6, 8, 2.5), 'M4 16l.7 4h2.6l.7-4M16 16l.7 4h2.6l.7-4'], a: 'M9.5 15.5Q12 17.5 14.5 15.5' }),
+  I('bridge', 'restorations', 'Bridge', ['FPD', 'fixed partial denture', '3-unit', 'pontic'], { k: ['M2.5 12.5V7.4C2.5 6 3.4 5 4.5 5c.6 0 .9.4 1 .4s.4-.4 1-.4c1.1 0 2 1 2 2.4v5', 'M8.75 12.9V7.4c0-1.4.9-2.4 2-2.4.6 0 .9.4 1.25.4s.65-.4 1.25-.4c1.1 0 2 1 2 2.4v5.5', 'M15.5 12.5V7.4c0-1.4.9-2.4 2-2.4.6 0 .9.4 1 .4s.4-.4 1-.4c1.1 0 2 1 2 2.4v5.1', 'M3.8 14.2l.8 6.3h1.8l.8-6.3M16.8 14.2l.8 6.3h1.8l.8-6.3'], a: 'M2.5 12.5Q12 16.5 21.5 12.5' }),
   I('maryland-bridge', 'restorations', 'Maryland bridge', ['resin bonded bridge', 'adhesive bridge', 'RBB'], { k: [R(8.5, 5, 7, 10, 3), 'M8.5 8.5H4.5a1.5 1.5 0 0 0 0 3h4M15.5 8.5h4a1.5 1.5 0 0 1 0 3h-4'], a: 'M8.5 17.5Q12 20 15.5 17.5' }),
   I('implant', 'restorations', 'Implant', ['fixture', 'titanium implant', 'osseointegrated'], { k: ['M7.5 9V7c0-2 1.3-3.5 2.8-3.5.8 0 1.1.4 1.7.4s.9-.4 1.7-.4c1.5 0 2.8 1.5 2.8 3.5v2', 'M9.5 12.5h5l-.6 8.5h-3.8z', 'M9.6 15.2h4.8M9.8 17.8h4.4'], a: 'M7.5 9Q12 12 16.5 9' }),
   I('implant-crown', 'restorations', 'Implant crown', ['screw retained', 'cement retained', 'implant restoration'], { k: [CROWN, 'M10 16.5h4l-.4 5h-3.2z', 'M10.2 19h3.6'], a: MARGIN }),
@@ -99,7 +99,7 @@ export const ICONS = [
   I('night-guard', 'restorations', 'Night guard', ['occlusal splint', 'bruxism', 'Michigan splint', 'bite splint'], { k: ['M3 10h13v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z', 'M20 3.5a3.5 3.5 0 1 0 1.2 4.6A3 3 0 0 1 20 3.5z'], a: 'M4.5 12.5Q9.5 15.5 14.5 12.5' }),
   I('sports-guard', 'restorations', 'Sports guard', ['mouthguard', 'gum shield', 'athletic guard'], { k: ['M3 8q9-4 18 0v3q-9 9-18 0z'], a: 'M4.5 10.5Q12 14 19.5 10.5' }),
   I('sleep-appliance', 'restorations', 'Sleep appliance', ['snore guard', 'MAD', 'mandibular advancement', 'OSA'], { k: ['M3 7h11v2.5A2.5 2.5 0 0 1 11.5 12h-6A2.5 2.5 0 0 1 3 9.5z', 'M3 15h11v2.5a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 3 17.5z', 'M16 3h3l-3 4h3M17.5 10h2.5l-2.5 3.5h2.5'], a: 'M5.5 12.5Q8.5 15 11.5 12.5' }),
-  I('whitening', 'restorations', 'Whitening', ['bleaching tray', 'tooth whitening', 'cosmetic'], { k: [P(INCISOR, 3.6, 3.4, 0.7), 'M3 7h2M3.5 3l1.5 1.5M19 7h2M19 4.5 20.5 3'], a: P(S(8.5, 6.5, 15.5, 6.5, 1), 3.6, 3.4, 0.7) }),
+  I('whitening', 'restorations', 'Whitening', ['bleaching tray', 'tooth whitening', 'cosmetic'], { k: [P(INCISOR, 3.6, 3.4, 0.7), 'M3 7h2M3.5 3l1.5 1.5M19 7h2M19 4.5 20.5 3'], a: P(S(7, 10.5, 17, 10.5, 0.8), 3.6, 3.4, 0.7) }),
 
   // ── Case lifecycle ─────────────────────────────────────
   I('new-case', 'case', 'New case', ['create case', 'new order', 'start case'], { k: ['M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z', 'M12 9.5v4M10 11.5h4'], a: 'M9 15.5Q12 18 15 15.5' }),

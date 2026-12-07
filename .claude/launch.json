@@ -30,6 +30,25 @@
         "marketing/clinic-training/hubspot/test-server.mjs"
       ],
       "port": 5190
+    },
+    {
+      "name": "clinic-training-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "marketing/clinic-training/web/test-server.mjs"
+      ],
+      "env": {
+        "PORT": "5191"
+      },
+      "port": 5191
+    },
+    {
+      "name": "ops-hub",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "marketing/ops-hub/serve.mjs"
+      ],
+      "port": 5195
     }
   ]
 }

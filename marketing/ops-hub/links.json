@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "hub": "https://claude.ai/artifact/6Mjsam6ihRGHp61BYZHeTX",
   "folders": [
     {
@@ -27,6 +27,12 @@
       "blurb": "Intake, bench and shipping"
     },
     {
+      "id": "product-marketing",
+      "label": "Product Marketing",
+      "icon": "notification",
+      "blurb": "Feature launches and marketing content"
+    },
+    {
       "id": "design",
       "label": "Design",
       "icon": "smile-design",
@@ -50,6 +56,10 @@
     {
       "id": "sheet",
       "label": "Google Sheets"
+    },
+    {
+      "id": "release",
+      "label": "Marketing content"
     },
     {
       "id": "page",
@@ -213,6 +223,22 @@
       "keywords": "lab SOP standard operating procedure one pager setup accept print ship scanner impression duplication image png",
       "preview": "cards/previews/lab-sop.png",
       "pdf": "cards/lab-sop.pdf"
+    },
+    {
+      "id": "marketing-releases",
+      "title": "Marketing Releases",
+      "summary": "Everything we produce to market each feature release: emails, nurture sequences, videos and other assets for every audience, ready to view and download.",
+      "details": [
+        "Per release",
+        "By audience",
+        "Downloads"
+      ],
+      "folder": "product-marketing",
+      "kind": "release",
+      "thumb": "releases",
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/WNLfcQ9xWwYxp5h4QSZq28",
+      "keywords": "product marketing releases launch features emails nurture groups campaign videos social assets Go launch bulk actions labs clinics"
     },
     {
       "id": "brand-guide",
