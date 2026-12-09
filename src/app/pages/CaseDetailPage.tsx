@@ -2215,7 +2215,7 @@ function ReplyAttachments({ files, linkedIds, onPreview, onLink, onUnlink }: {
               <span className="w-7 h-7 rounded-md bg-[#F3F3F5] flex items-center justify-center flex-shrink-0"><Icon className="w-3.5 h-3.5 text-[#5A5568]" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] font-medium text-[#030213] truncate">{a.name}</span>
-                <span className="block text-[10px] text-[#A0A0B0]">{a.size}</span>
+                <span className={`block text-[10px] ${linked ? 'text-[#15803D] font-semibold' : 'text-[#A0A0B0]'}`}>{linked ? 'Linked to case' : a.size}</span>
               </span>
               <button
                 type="button"
@@ -2227,16 +2227,11 @@ function ReplyAttachments({ files, linkedIds, onPreview, onLink, onUnlink }: {
                 <Eye className="w-3.5 h-3.5" />
               </button>
               {linked ? (
-                <>
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0]">
-                    <Check className="w-3 h-3" /> Linked to case
-                  </span>
-                  {onUnlink && (
-                    <button type="button" onClick={() => onUnlink(a)} title="Remove it from the case’s files" aria-label={`Unlink ${a.name}`} className="w-7 h-7 rounded-md text-[#717182] hover:text-[#D4183D] hover:bg-[#FEF2F2] flex items-center justify-center transition-colors">
-                      <Unlink className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </>
+                onUnlink && (
+                  <button type="button" onClick={() => onUnlink(a)} title="Remove it from the case’s files" className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#D4183D] hover:border-[#FECACA] transition-colors">
+                    <Unlink className="w-3 h-3" /> Unlink
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
@@ -3259,6 +3254,11 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
                   onPreviewAttachment: setPreviewFile,
                   onLinkAttachment: linkToCase,
                   onUnlinkAttachment: unlinkFromCase,
+                  ...(() => {
+                    const toThread = (m: ConvMsg) => ({ id: m.id, dir: m.dir, name: m.name, date: m.date, time: m.time, body: m.body, subject: m.subject, auto: m.auto, system: m.system });
+                    const i = emailMsgs.findIndex(m => m.id === EMAIL_REPLY_DEMO_REPLY_ID);
+                    return i < 0 ? {} : { earlier: emailMsgs.slice(0, i).map(toThread), later: emailMsgs.slice(i + 1).map(toThread) };
+                  })(),
                   current: currentValues,
                   proposed: emailDemo.applied ? {} : DEMO_REPLY_PROPOSED,
                   onSave: saveReview,

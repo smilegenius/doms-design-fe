@@ -115,7 +115,7 @@ import {
 import { ArchPicker, StageDatePicker, StageDateList, stagesComplete } from '../components/DentureStages';
 import CreateCustomServiceModal from '../components/CreateCustomServiceModal';
 import { useCustomServices } from '../data/customServices';
-import DentistReplyPane from '../components/DentistReplyPane';
+import DentistReplyPane, { type ThreadEmail } from '../components/DentistReplyPane';
 import { REPLY_FIELD_LABEL, formatReplyValue, type ReplyAttachment, type ReplyFieldValues } from '../data/emailReplyDemo';
 
 /** Edit Case opened from a dentist's email reply (DS-2458). The form opens on
@@ -129,6 +129,9 @@ export interface EditFromReply {
   onPreviewAttachment?: (a: ReplyAttachment) => void;
   onLinkAttachment?: (a: ReplyAttachment) => void;
   onUnlinkAttachment?: (a: ReplyAttachment) => void;
+  /** The rest of the email thread, around the reply. */
+  earlier?: ThreadEmail[];
+  later?: ThreadEmail[];
   /** The case as it is now. */
   current: ReplyFieldValues;
   /** What the reply asks for. */
@@ -2276,6 +2279,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               onPreview={editFromReply.onPreviewAttachment}
               onLink={editFromReply.onLinkAttachment}
               onUnlink={editFromReply.onUnlinkAttachment}
+              earlier={editFromReply.earlier}
+              later={editFromReply.later}
             />
           ) : previewTab === 'primary' && (caseSource === 'Via Scanner' ? (
             <OrderFormPane
