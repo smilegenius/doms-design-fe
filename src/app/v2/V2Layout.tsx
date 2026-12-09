@@ -230,7 +230,7 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
         {sidebar}
         <main className="flex-1 min-w-0 overflow-auto">
           {/* 7-Dec: with no filter sidebar the page sits in the middle (portal pages cap their own width but were left-aligned beside the old sidebar). */}
-          <div key={active} className={`reveal ${sidebar ? "" : "[&>*]:mx-auto"}`}>{children}</div>
+          <div key={active} className={`reveal [animation-fill-mode:backwards] ${sidebar ? "" : "[&>*]:max-w-none"}`}>{children}</div>
         </main>
       </div>
     </div>

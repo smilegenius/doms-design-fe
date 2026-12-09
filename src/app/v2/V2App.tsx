@@ -17,7 +17,7 @@ import LabOverviewPage from '../pages/LabOverviewPage';
 import ClinicAnalyticsPage from '../pages/ClinicAnalyticsPage';
 import LabAnalyticsPage from '../pages/LabAnalyticsPage';
 import V2InvoicesPage from './V2InvoicesPage';
-import ClinicSuppliersPage from '../pages/ClinicSuppliersPage';
+import V2SuppliersPage from './V2SuppliersPage';
 import SettingsPage from '../pages/SettingsPage';
 import NotificationsPage from '../pages/NotificationsPage';
 import MessagesPage from '../pages/MessagesPage';
@@ -71,12 +71,13 @@ export default function V2App() {
           showStatusReachNotice={portal === 'clinic'}
           showConnectEmailNotice={portal === 'lab'}
           onCaseSelected={cid => (cid ? go('cases', cid) : go('cases'))}
+          detailLayout="v2"
         />,
       );
     case 'overview':
       return shell(portal === 'lab'
-        ? <LabOverviewPage onOpenCases={() => go('cases')} onOpenConfiguration={() => go('settings?tab=case-scoring')} onOpenAnalytics={() => go('analytics')} />
-        : <ClinicOverviewPage onOpenCases={() => go('cases')} onCreateCase={create} onOpenInvoices={() => go('invoices')} onOpenAnalytics={() => go('analytics')} onOpenMessages={() => go('messages')} />);
+        ? <LabOverviewPage onOpenCases={() => go('cases')} onOpenConfiguration={() => go('settings?tab=case-scoring')} onOpenAnalytics={() => go('analytics')} compactHero />
+        : <ClinicOverviewPage onOpenCases={() => go('cases')} onCreateCase={create} onOpenInvoices={() => go('invoices')} onOpenAnalytics={() => go('analytics')} onOpenMessages={() => go('messages')} compactHero />);
     case 'analytics':
       return shell(portal === 'lab'
         ? <LabAnalyticsPage onOpenCases={() => go('cases')} onOpenConfiguration={() => go('settings?tab=case-scoring')} />
@@ -92,7 +93,7 @@ export default function V2App() {
         />
       );
     case 'suppliers':
-      return shell(<ClinicSuppliersPage initialSupplierId={id} onSupplierSelected={sid => (sid ? go('suppliers', sid) : go('suppliers'))} />);
+      return <V2SuppliersPage supplierId={id} frame={(sidebar, body) => shell(body, sidebar)} onSelect={sid => (sid ? go('suppliers', sid) : go('suppliers'))} />;
     case 'patients':
       return shell(<V2PatientsPage portal={portal} />);
     case 'practices':

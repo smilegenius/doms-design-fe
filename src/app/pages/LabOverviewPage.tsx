@@ -27,7 +27,9 @@ const SCORE_PILL: Record<'red' | 'amber' | 'green', string> = {
   red:   'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
 };
 
-export default function LabOverviewPage({ onOpenCases, onOpenConfiguration, onOpenAnalytics }: {
+export default function LabOverviewPage({ onOpenCases, onOpenConfiguration, onOpenAnalytics, compactHero = false }: {
+  /** Portal v2 (Flows only, 9-Dec): the welcome card as one slim row, like the clinic overview. */
+  compactHero?: boolean;
   onOpenCases: () => void;
   onOpenConfiguration: () => void;
   onOpenAnalytics?: () => void;
@@ -93,6 +95,20 @@ export default function LabOverviewPage({ onOpenCases, onOpenConfiguration, onOp
       <ScannerExpiryNotice />
 
       {/* Hero */}
+      {compactHero ? (
+        <div className="relative overflow-hidden rounded-2xl bg-white border border-[#E0E0E6] px-5 py-4">
+          <div className="absolute inset-0 pointer-events-none opacity-60" style={{ background: 'radial-gradient(circle at top right, #EEF4FF, transparent 55%), radial-gradient(circle at bottom left, #ECFEFF, transparent 60%)' }} />
+          <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold text-[#030213] capitalize">Welcome back, {displayName}</h1>
+              <p className="text-[13px] text-[#5A5568] mt-0.5"><span className="font-semibold text-[#030213]">{stats.incoming}</span> incoming · <span className="font-semibold text-[#030213]">{stats.inProduction}</span> in production · <span className="font-semibold text-[#030213]">{stats.lowScore.length}</span> need info</p>
+            </div>
+            <button onClick={onOpenConfiguration} className="ml-auto inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 shadow-sm">
+              <Sliders className="w-4 h-4" />Configure scoring
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="relative overflow-hidden rounded-2xl bg-white border border-[#E0E0E6] p-6 sm:p-7">
         <div
           className="absolute inset-0 pointer-events-none opacity-60"
@@ -128,6 +144,7 @@ export default function LabOverviewPage({ onOpenCases, onOpenConfiguration, onOp
           </div>
         </div>
       </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

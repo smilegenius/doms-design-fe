@@ -35,7 +35,7 @@ export const FLOWS: FlowEntry[] = [
     // Portal v2 (7-Dec): a proposed new shell, Flows only. Modules move to the header,
     // the sidebar holds the open module's quick filters, and cases list as cards.
     title: 'Portal v2 — header menu & case cards',
-    description: 'Version 2 of the portal layout. The modules move from the sidebar into the header, and the sidebar now holds the open module’s quick filters: quick views (Needs attention, Overdue, Due in 7 days), status, lab or practice, service and dentist, each with its count. Lab Work lists cases as horizontal cards, so each one shows its progress timeline, every service with its teeth, the due-date countdown and its files. A card opens the portal’s Case Details in the new shell. Starts by asking Clinic or Lab; each menu matches its portal’s (the lab’s adds WhatsApp).',
+    description: 'Version 2 of the portal layout. The menu moves into the header, matching the live portals (the lab also gets Practices, Dentists and Patients, with Analytics and WhatsApp under More), and Help opens the support chat. The sidebar holds each module’s key quick filters, with red counts only for what needs acting on; the rest sit behind the filter button. Lab Work lists cases as compact cards: status, due countdown, services and a progress timeline. Case Details uses the extra width: the case in a main column and every action for it in a Quick actions column (completeness and chasing the dentist, receiving the case or each service, order form, scans, notes, timeline, archive). Add new Case opens the new case flow. Starts by asking Clinic or Lab.',
     detail: 'Clinic · Lab · Cases',
     icon: <PanelTop className="w-5 h-5 text-[#2F62D6]" />,
     badge: 'Preview',

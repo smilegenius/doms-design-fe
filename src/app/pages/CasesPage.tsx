@@ -1868,7 +1868,7 @@ export function TreeGuide({ depth, first, last, parentLast = true }: {
   );
 }
 
-export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, caseViewLimit, showOfflineLabNotice, showConnectEmailNotice, showScannerExpiryNotice, showStatusReachNotice, onCaseSelected }: {
+export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, caseViewLimit, showOfflineLabNotice, showConnectEmailNotice, showScannerExpiryNotice, showStatusReachNotice, onCaseSelected, detailLayout }: {
   // The portal showing the list. The Clinic portal follows the live clinic
   // portal: the page is "Lab Work" and the default columns are Status · Case ID
   // · Scanner Creation Date · Created / Updated On · Delivery Date · Patient ·
@@ -1908,6 +1908,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   // Fired when the open case changes (id, or null on back-to-list) so the
   // host shell can keep the URL in sync — /…/cases/<id> is deep-linkable.
   onCaseSelected?: (caseId: string | null, opts?: OpenCaseOptions) => void;
+  /** 7-Dec · Portal v2 (Flows only): Case Details with the Quick actions column. Left out: as before. */
+  detailLayout?: 'classic' | 'v2';
 } = {}) {
   const { toast } = useToast();
   const { scoreCase } = useCaseScoring();
@@ -2573,6 +2575,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           statusReach={showStatusReachNotice ? reachFor(selectedCase) : undefined}
           viewerPortal={portal}
           listLabel={isClinic ? 'Lab Work' : 'Cases'}
+          layout={detailLayout}
           allCases={cases}
           onOpenRelatedCase={(id) => {
             const target = cases.find(c => c.id === id);

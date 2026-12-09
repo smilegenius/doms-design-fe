@@ -7,7 +7,7 @@ import {
   Superscript, Subscript, Undo2, Redo2, Paperclip, Eye, Plus, Minus,
   RotateCw, Maximize, Palette, FolderOpen, MoreHorizontal, Printer,
   Check, Clock, CheckCircle2, Archive, ArchiveRestore, Mail, Send, Info, Reply, Pencil,
-  Copy, Plug, GitBranch, Lock as LockIcon,
+  Copy, Plug, GitBranch, Lock as LockIcon, ChevronRight, ArrowUp, User as UserIcon, Building2, Microscope, Stethoscope, ScanLine, CalendarDays,
   History as HistoryIcon, Truck, Package, Tag,
 } from 'lucide-react';
 import { PrintLabelsModal } from '../components/DispatchLabel';
@@ -47,7 +47,7 @@ import { WHATSAPP_DEMO_CASE_ID } from './CasesPage';
 import RelatedCasesCard, { RelationshipPill } from '../components/RelatedCasesCard';
 import RescanDecisionModal from '../components/RescanDecisionModal';
 import type { Case as RescanCase } from './CasesPage';
-import { CURRENT_USER } from './CasesPage';
+import { CURRENT_USER, SourceIcon } from './CasesPage';
 import { recordDispatch, updateDispatch, useDispatchRecord } from '../data/dispatchRecords';
 import type { DispatchRecord } from '../data/dispatchRecords';
 import CreatedByIcon from '../components/CreatedByIcon';
@@ -319,6 +319,9 @@ interface CaseDetailPageProps {
   canMarkReceived?: boolean;
   /** The Delivery Date field follows caseData.requestedDelivery when the host moves it (the New Case Flow demo). Off for the Cases page. */
   followRequestedDelivery?: boolean;
+  /** 7-Dec · Portal v2 (Flows only): the case in a wide main column with every action for it in a Quick actions
+      column on the right. Left out, the page is exactly as before. */
+  layout?: 'classic' | 'v2';
 }
 
 /**
@@ -1450,7 +1453,10 @@ function CaseSummaryOverview({
   onOpenDraft,
   readOnlyStatus = false,
   canReceive = true,
+  v2 = false,
 }: {
+  /** 7-Dec · Portal v2: cards in the Lab Work listing's style (compact, step timeline, no filler). */
+  v2?: boolean;
   /** Clinics can't change a status; their only route is receiving. */
   readOnlyStatus?: boolean;
   /** False while the lab doesn't have the case yet: no receiving on the cards, denture stages included. */
@@ -1492,7 +1498,7 @@ function CaseSummaryOverview({
   );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr gap-4" onClick={() => setOpenStatusId(null)}>
+    <div className={v2 ? "grid grid-cols-1 xl:grid-cols-2 gap-3 items-start" : "grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr gap-4"} onClick={() => setOpenStatusId(null)}>
       {/* Latest card: a linked draft prescription, only its new stage(s) are drafts. */}
       {drafts.map(d => (
         <div
@@ -1568,39 +1574,42 @@ function CaseSummaryOverview({
           <div
             key={si.id}
             onClick={() => { setOpenStatusId(null); onSelectService(si.id); }}
-            className="relative bg-white border border-[#E0E0E6] rounded-xl p-5 hover:shadow-md hover:border-[#C8C0F0] transition-all cursor-pointer group flex flex-col gap-3 overflow-hidden"
+            className={v2
+              ? "relative bg-white border border-[#E0E0E6] rounded-xl px-4 py-3 hover:shadow-[0_4px_14px_rgba(3,2,19,0.07)] transition-shadow cursor-pointer group flex flex-col gap-2.5"
+              : "relative bg-white border border-[#E0E0E6] rounded-xl p-5 hover:shadow-md hover:border-[#C8C0F0] transition-all cursor-pointer group flex flex-col gap-3 overflow-hidden"}
           >
             {/* ── Decorative dental-arch corner cue ── */}
-            <img
+            {!v2 && <img
               src="/dental-arch.svg"
               alt=""
               aria-hidden
               className="absolute top-2 right-2 w-10 h-10 opacity-30 pointer-events-none select-none"
               draggable={false}
-            />
+            />}
 
             {/* ── Header row: icon + name + status dropdown ── */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className={`flex items-center min-w-0 ${v2 ? 'gap-2.5' : 'gap-3'}`}>
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  className={v2 ? 'w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0' : 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0'}
                   style={{ background: iStyle.bg }}
                 >
-                  <span className="text-base font-bold" style={{ color: iStyle.color }}>
+                  <span className={v2 ? 'text-sm font-bold' : 'text-base font-bold'} style={{ color: iStyle.color }}>
                     {si.name.charAt(0)}
                   </span>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-[#030213]">{si.name}</p>
-                  <p className="text-[11px] text-[#717182]">
+                <div className="min-w-0">
+                  <p className={v2 ? 'text-[14px] font-semibold text-[#030213] truncate' : 'text-sm font-semibold text-[#030213]'}>{si.name}</p>
+                  <p className={v2 ? 'text-xs text-[#5A5568] truncate' : 'text-[11px] text-[#717182]'}>
                     {(() => {
                       const st = getStaging(si);
                       if (st?.mode === 'catalog') return `${dentureRowsOf(si).length} stages`;
                       if (st?.mode === 'phased')  return 'Phasing enabled';
                       return si.phases ? `${si.phases.length} phases` : 'Single phase';
                     })()}
+                    {v2 && <span className="text-[#8A8A9A]"> · Updated {caseData.updatedAt}</span>}
                   </p>
-                  <p className="text-[10px] text-[#A0A0B0] mt-0.5">Updated: {caseData.updatedAt}</p>
+                  {!v2 && <p className="text-[10px] text-[#A0A0B0] mt-0.5">Updated: {caseData.updatedAt}</p>}
                 </div>
               </div>
 
@@ -1640,7 +1649,19 @@ function CaseSummaryOverview({
               </div>
             </div>
 
-            {/* ── Info strip — quick prescription facts (tooth count, material, shade, order type, files) ── */}
+            {v2 ? (
+              /* Listing-style facts: plain chips, files as counts at the end. */
+              <div className="flex items-center flex-wrap gap-1.5">
+                {[isDentureService(si.name) && toothCount > 0 ? archLabel(si.fdi ?? []) : `${toothCount} ${toothCount === 1 ? 'tooth' : 'teeth'}`, si.material ?? '—', `Shade ${si.shade ?? '—'}`].map((t, k) => (
+                  <span key={k} className="inline-flex items-center h-6 px-2 rounded-md bg-[#F6F7FA] border border-[#EDEDF2] text-[11px] font-medium text-[#3A3A4A]">{t}</span>
+                ))}
+                <span className={`inline-flex items-center h-6 px-2 rounded-md border text-[11px] font-semibold ${isNHS ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]' : isPrivate ? 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]' : 'bg-[#F6F7FA] text-[#3A3A4A] border-[#EDEDF2]'}`}>{orderType}</span>
+                <span className="ml-auto inline-flex items-center gap-3 text-[11px] text-[#5A5568]">
+                  <span className="inline-flex items-center gap-1" title={`${scanCount} scan file${scanCount === 1 ? '' : 's'}`}><ScanLine className="w-3.5 h-3.5" aria-hidden />{scanCount}</span>
+                  <span className="inline-flex items-center gap-1" title={`${attachCount} attachment${attachCount === 1 ? '' : 's'}`}><Paperclip className="w-3.5 h-3.5" aria-hidden />{attachCount}</span>
+                </span>
+              </div>
+            ) : (
             <div className="flex items-center flex-wrap gap-1.5">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F8F9FC] text-[#5A5568] border border-[#E0E0E6]">
                 {isDentureService(si.name) && toothCount > 0 ? archLabel(si.fdi ?? []) : `${toothCount} ${toothCount === 1 ? 'tooth' : 'teeth'}`}
@@ -1670,6 +1691,7 @@ function CaseSummaryOverview({
                 {attachCount}
               </span>
             </div>
+            )}
 
             {/* ── Phase progress (multi-phase services only) — hidden for
                 staged services, which use the phase-order strip instead. ── */}
@@ -1709,8 +1731,8 @@ function CaseSummaryOverview({
                   const received = receivedStages.has(key);
                   const closed = r.status === 'completed' || r.status === 'delivered';
                   return (
-                    <div key={r.stage} className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 ${r.doneEarlier ? 'bg-[#FAFAFB]' : 'bg-white'}`}>
-                      <p className={`flex-1 basis-[110px] min-w-0 text-xs font-semibold truncate ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
+                    <div key={r.stage} className={`flex items-center gap-x-2 gap-y-1 px-3 py-1.5 ${v2 ? '' : 'flex-wrap '}${r.doneEarlier ? 'bg-[#FAFAFB]' : 'bg-white'}`}>
+                      <p className={`flex-1 min-w-0 text-xs font-semibold truncate ${v2 ? '' : 'basis-[110px] '} ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
                       <StageStatusCell row={r} size="xs" />
                       {r.doneEarlier ? (
                         <span className="w-[124px] text-[11px] text-[#A0A0B0] whitespace-nowrap text-right">{r.date ? `Done ${r.date}` : 'Done'}</span>
@@ -1724,7 +1746,7 @@ function CaseSummaryOverview({
                         />
                       )}
                       {/* Receiving — at the end of the row (undo while it's local). */}
-                      <span className="w-[112px] flex justify-end">
+                      <span className={v2 ? 'flex-shrink-0 flex justify-end' : 'w-[112px] flex justify-end'}>
                         {canReceive && !r.doneEarlier && (!closed || received) && (
                           <button
                             type="button"
@@ -1741,7 +1763,7 @@ function CaseSummaryOverview({
                             }`}
                           >
                             <Check className="w-3 h-3" strokeWidth={3} />
-                            {received ? 'Received' : 'Mark received'}
+                            {received ? 'Received' : v2 ? 'Receive' : 'Mark received'}
                           </button>
                         )}
                       </span>
@@ -1753,12 +1775,38 @@ function CaseSummaryOverview({
             /* ── Mini pipeline timeline — click to open full timeline modal ── */
             <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
               <div className="flex-1 min-w-0">
+                {v2 ? (() => {
+                  const STEPS = ['Created', 'Sent to lab', 'In production', 'Quality check', 'Shipped', 'Delivered'];
+                  const STEP_OF: Record<CaseStatus, number> = { draft: 0, new: 0, 'sent-for-review': 0, 'ready-for-dispatch': 0, submitted: 1, 'on-hold': 1, 'in-production': 2, refinement: 2, 'quality-check': 3, shipped: 4, delivered: 5, completed: 6 };
+                  const step = STEP_OF[currentStatus] ?? 0;
+                  const stopped = currentStatus === 'on-hold' ? 'On hold' : currentStatus === 'refinement' ? 'Refinement' : null;
+                  return (
+                    <button type="button" onClick={() => onOpenTimeline?.()} title="Open the full case timeline" className="w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+                      <ol className="flex items-start" aria-label="Progress">
+                        {STEPS.map((label, i) => {
+                          const done = i < step, current = i === step, hold = current && stopped;
+                          return (
+                            <li key={label} className="flex-1 flex flex-col items-center relative min-w-0">
+                              {i > 0 && <span aria-hidden className={`absolute top-[6px] right-1/2 w-full h-[2px] ${i <= step ? 'bg-[#4D8EF7]' : 'bg-[#E6E6EC]'}`} />}
+                              <span className={`relative z-[1] w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 ${done ? 'bg-[#4D8EF7] border-[#4D8EF7] text-white' : hold ? 'bg-white border-[#BE123C]' : current ? 'bg-white border-[#4D8EF7]' : 'bg-white border-[#D4D4DC]'}`}>
+                                {done && <Check className="w-2 h-2" strokeWidth={4} aria-hidden />}
+                                {current && <span className={`w-1.5 h-1.5 rounded-full ${hold ? 'bg-[#BE123C]' : 'bg-[#4D8EF7]'}`} />}
+                              </span>
+                              <span className={`mt-1 text-[10.5px] text-center leading-tight truncate max-w-full px-0.5 ${current ? (hold ? 'font-semibold text-[#BE123C]' : 'font-semibold text-[#030213]') : done ? 'text-[#3A3A4A]' : 'text-[#8A8A9A]'}`}>{hold ? stopped : label}</span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </button>
+                  );
+                })() : (
                 <ServiceMiniTimeline
                   status={currentStatus}
                   onClick={() => onOpenTimeline?.()}
                 />
+                )}
               </div>
-              <div className="flex-shrink-0 flex items-center gap-1.5">
+              <div className={v2 ? 'hidden' : 'flex-shrink-0 flex items-center gap-1.5'}>
                 {/* Editable in place — the service's delivery date. */}
                 <input
                   type="date"
@@ -1778,13 +1826,23 @@ function CaseSummaryOverview({
             )}
 
             {/* Fills any leftover height (cards share one row height) with a very faint icon. */}
-            {summaryFiller}
+            {!v2 && summaryFiller}
 
             {/* ── Footer: delivery date + countdown + action ── */}
             <div
-              className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3 border-t border-[#F0EFF6] mt-auto"
+              className={`flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-[#F0EFF6] mt-auto ${v2 ? 'pt-2.5' : 'pt-3'}`}
               onClick={(e) => e.stopPropagation()}
             >
+              {v2 && !dentureRows && (
+                <label className="flex items-center gap-1.5 text-xs text-[#5A5568]">
+                  Due
+                  <input type="date" value={cardDelivery ? caseDateToISO(cardDelivery) : ''} disabled={isReceived}
+                    aria-label={`${si.name} delivery date`}
+                    onChange={(e) => setDateEdits(prev => ({ ...prev, [dateKey]: e.target.value ? isoToStageDate(e.target.value) : null }))}
+                    className="h-7 px-2 text-xs font-medium text-[#030213] border border-[#E0E0E6] rounded-md bg-white outline-none focus:border-[#4D8EF7] hover:border-[#C8D8FC] disabled:bg-transparent disabled:border-transparent disabled:px-0" />
+                  {countdown && !isReceived && <span className={`px-1.5 py-px rounded-full border text-[11px] font-semibold whitespace-nowrap ${countdownTone}`}>{countdown.label}</span>}
+                </label>
+              )}
               <div className="flex items-center gap-2 ml-auto">
                 {/* Denture — receiving happens per stage (tick above); the
                     card's main action orders the next stage(s). */}
@@ -1837,10 +1895,12 @@ function CaseSummaryOverview({
                 ) : null}
                 <button
                   onClick={(e) => { e.stopPropagation(); onSelectService(si.id); }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4D8EF7] hover:bg-[#EEF4FF] transition-colors border border-[#C8D8FC] whitespace-nowrap"
+                  className={v2
+                    ? "inline-flex items-center gap-0.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors whitespace-nowrap"
+                    : "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4D8EF7] hover:bg-[#EEF4FF] transition-colors border border-[#C8D8FC] whitespace-nowrap"}
                 >
                   Details
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  {v2 ? <ChevronRight className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
@@ -3007,7 +3067,9 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   );
 }
 
-function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onMarkReceived, canReceive = true, shipment, dispatch, canEditDispatch, canEditShipment, currentUser }: {
+function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onMarkReceived, canReceive = true, shipment, dispatch, canEditDispatch, canEditShipment, currentUser, v2 = false }: {
+  /** Portal v2: the stage count links up to the Stage orders card. */
+  v2?: boolean;
   service: ServiceItem;
   caseData: CaseForDetail;
   onOpenNotes: () => void;
@@ -3126,6 +3188,14 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   const attachCount = service.attachmentCount ?? 0;
   // Multi-service cases carry no case-level dates, so each service shows when it was created.
   const showCreatedOn = (caseData.serviceItems?.length ?? 0) > 1 && !stageCatalog;
+  // v2 (9-Dec): the stage count jumps to the Stage orders card and flashes it.
+  const stageCardRef = useRef<HTMLDivElement>(null);
+  const [stageFlash, setStageFlash] = useState(false);
+  const showStages = () => {
+    stageCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setStageFlash(true);
+    window.setTimeout(() => setStageFlash(false), 1400);
+  };
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden mt-3 mx-6 mb-6 gap-3 min-h-0">
@@ -3134,7 +3204,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
           tab; each tab has its own Details / Invoice / Shipping below. Stages
           done elsewhere had no lab work here, so they sit in a note above. ── */}
       {stageCatalog && (
-        <div className="bg-white border border-[#E0E0E6] rounded-xl flex-shrink-0 overflow-hidden">
+        <div ref={stageCardRef} className={`bg-white border rounded-xl flex-shrink-0 overflow-hidden transition-shadow duration-300 ${stageFlash ? 'border-[#4D8EF7] ring-4 ring-[#4D8EF7]/25' : 'border-[#E0E0E6]'}`}>
           <div className="flex items-center justify-between gap-2 px-4 pt-2.5">
             <div className="min-w-0">
               <p className="text-[10px] font-bold text-[#A0A0B0] uppercase tracking-wider">Stage orders</p>
@@ -3335,7 +3405,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
         {subTab === 'details' && (
           <>
             {/* ── Action bar — Notes / Download / Full view (per-service scope) ── */}
-            <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
+            {!v2 && <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
               <button
                 onClick={onOpenNotes}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#030213] text-white text-xs font-semibold hover:bg-[#1B1B2D] transition-colors"
@@ -3356,7 +3426,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                 Full View
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </div>}
 
             {/* ── Service identity card ── */}
             <div className="bg-white border border-[#E0E0E6] rounded-xl p-5">
@@ -3370,6 +3440,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                     <p className="text-[11px] text-[#717182]">{caseData.id} · {caseData.patientName}</p>
                   </div>
                 </div>
+                <div className="flex items-center gap-2 flex-wrap">
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
                   style={{ background: s.bg, color: s.color, borderColor: s.border }}
@@ -3377,6 +3448,22 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.dot }} />
                   {s.label}
                 </span>
+                {v2 && (
+                  <>
+                    <span className="w-px h-5 bg-[#E9E8F0]" aria-hidden />
+                    {([
+                      ['Notes', <StickyNote key="n" />, onOpenNotes],
+                      ['Download all files', <Download key="d" />, () => stageToast.success(`Downloading every file for ${service.name}`)],
+                      ['Full View', <Maximize2 key="f" />, onOpenFullView],
+                    ] as const).map(([label, icon, fn]) => (
+                      <button key={label} type="button" onClick={fn}
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[#E0E0E6] bg-white text-xs font-medium text-[#3A3A4A] hover:bg-[#F6F7FA] hover:border-[#D0D0DA] transition-colors [&>svg]:w-3.5 [&>svg]:h-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+                        {icon}{label}
+                      </button>
+                    ))}
+                  </>
+                )}
+                </div>
               </div>
               <div className={`grid ${showCreatedOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4 text-xs`}>
                 {showCreatedOn && (
@@ -3399,7 +3486,9 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                     {isPhased
                       ? (activeStageOrder?.stages[0] ?? '—')
                       : stageCatalog
-                        ? (activeDentureTab?.rows.length ?? 0)
+                        ? (v2
+                          ? <button type="button" onClick={showStages} title="Show the stage orders" className="inline-flex items-center gap-1 text-[#2F62D6] hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">{activeDentureTab?.rows.length ?? 0} stages<ArrowUp className="w-3.5 h-3.5" /></button>
+                          : (activeDentureTab?.rows.length ?? 0))
                         : (service.phases ? service.phases.length : 1)}
                   </p>
                 </div>
@@ -4509,7 +4598,9 @@ export function ReadyForDispatchPanel({ lab, caseId, patient, dentist, clinic, o
   );
 }
 
-export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false }: CaseDetailPageProps) {
+export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false, layout = 'classic' }: CaseDetailPageProps) {
+  const v2 = layout === 'v2';
+  const [orderFormOpen, setOrderFormOpen] = useState(false);
   const statusHost = useContext(CaseStatusSlot);
   const [activeTab, setActiveTab] = useState<Tab>('prescription');
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -4689,6 +4780,13 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
     whatsappBlockReason(headerWhatsapp) === null && headerWhatsapp.automation[chaseCategory].enabled;
 
   function sendMissingInfoEmail(afterSave = false) {
+    // v2 prototype (9-Dec): the happy path — business email connected, the dentist's address on file.
+    if (v2) {
+      setEmailSent(true);
+      onSetStatus?.('sent-for-review');
+      toast.success(`Missing-info email sent to ${caseData.dentist} — case set to “Sent for Review”.`);
+      return;
+    }
     // Manual sending mode (Settings → Case Scoring → Case Scoring Emails):
     // nothing sends automatically — just open the Conversation hub, where the
     // user picks a template and sends it themselves.
@@ -4714,6 +4812,25 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // The WhatsApp twin of the button above: same outcome, same recipient, same
   // "case has been chased" result — only the channel differs.
   function sendMissingInfoWhatsApp() {
+    // v2 prototype (9-Dec): the happy path — WhatsApp Business connected, a number on file, automation on.
+    // The message goes, the case is chased, and the conversation opens on it.
+    if (v2) {
+      const tpl = findWhatsAppTemplate(chaseCategory, headerWhatsapp.automation[chaseCategory].templateId, headerWhatsapp.customTemplates);
+      const body = fillTemplateVars(tpl.body, {
+        'Dentist Name': caseData.dentist,
+        'Patient Name': caseData.patientName ?? 'the patient',
+        'Case ID': caseData.id,
+        'Service Name': caseData.services?.[0] ?? 'the service',
+        'Missing Items Summary': missingRequirements.length ? Array.from(new Set(missingRequirements)).map(m => `• ${m}`).join('\n') : '• (nothing outstanding)',
+        'Case Link': `https://app.smilegenius.co.uk/cases/${caseData.id}`,
+        'Lab Name': caseData.lab ?? 'Smile Genius Lab',
+      });
+      setEmailSent(true);
+      onSetStatus?.('sent-for-review');
+      setPendingOutbound({ channel: 'whatsapp', body });
+      toast.success(`Missing-info message sent to ${caseData.dentist} on WhatsApp (${dentistPhoneFor(caseData.dentist) ?? '+44 7700 900490'}) — case set to “Sent for Review”.`);
+      return;
+    }
     // The channel itself must be on and connected before anything else matters.
     const channelBlocked = whatsappBlockReason(headerWhatsapp);
     if (channelBlocked) {
@@ -4798,10 +4915,167 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // effect on status, notifications, or any other workflow.
   const offlineLabStatus = showOfflineLabNotice ? offlineLabStatusFor(caseData.lab) : undefined;
 
+  // ── 7-Dec · Portal v2: Quick actions ────────────────────────────────────────
+  // Every action this page offers for the case, in one column on the right: the completeness score and its
+  // chase (moved from the header), receiving (the whole case, or per service on a multi-service case), and
+  // the rest that sat in the header, the ⋯ menu and inside the tabs. Same handlers as the classic page.
+  const DONE_STATUSES: CaseStatus[] = ['delivered', 'completed'];
+  const staged = (si: ServiceItem) => (si.stages?.length ?? 0) > 1 || isDentureService(si.name);
+  const receiveWhole = canMarkReceived && !DONE_STATUSES.includes(caseData.status) && caseData.status !== 'ready-for-dispatch'
+    && serviceItems.length <= 1 && !serviceItems.some(staged);
+  const pendingServices = serviceItems.filter(si => !DONE_STATUSES.includes(si.status));
+  const qaRow = (icon: React.ReactNode, label: string, onClick: () => void, sub?: string, tone?: 'danger', chips?: string[]) => (
+    <button type="button" onClick={onClick}
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${tone === 'danger' ? 'hover:bg-[#FFF5F5]' : 'hover:bg-[#F6F7FA]'}`}>
+      <span className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${tone === 'danger' ? 'bg-[#FFF1F2] text-[#BE123C]' : 'bg-[#F3F6FF] text-[#2F62D6]'}`}>{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className={`block text-[13px] font-medium ${tone === 'danger' ? 'text-[#BE123C]' : 'text-[#1F1F2E]'}`}>{label}</span>
+        {sub && <span className="block text-[11px] text-[#6A6A7A] truncate">{sub}</span>}
+        {chips && chips.length > 0 && (
+          <span className="flex flex-wrap gap-1 mt-1">
+            {chips.map((c, k) => {
+              const st = SERVICE_ICON_COLOR[c] ?? { bg: '#F6F7FA', color: '#3A3A4A' };
+              return <span key={c + k} className="inline-flex items-center px-1.5 py-px rounded-md text-[10.5px] font-semibold" style={{ background: st.bg, color: st.color }}>{c}</span>;
+            })}
+          </span>
+        )}
+      </span>
+      <ArrowRight className="w-3.5 h-3.5 text-[#A0A0B0] flex-shrink-0" />
+    </button>
+  );
+  const quickActions = (
+    <aside aria-label="Quick actions" className="w-[300px] flex-shrink-0 mr-6 mt-2 mb-6 sticky top-2 space-y-3">
+      {/* Completeness + chase */}
+      <section className="bg-white border border-[#E0E0E6] rounded-xl p-4">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A] mb-3">Case completeness</p>
+        <ScoreBadge score={caseScore} withDetails compact />
+        {isIncomplete && !emailSent && !replyReceived && missingRequirements.length > 0 && (
+          <p className="mt-2 text-[11px] text-[#6A6A7A] leading-snug">Missing: {Array.from(new Set(missingRequirements)).join(', ')}</p>
+        )}
+        <div className="mt-3 space-y-2">
+          {replyReceived ? (
+            <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist} replied · score {baseScore.percent}% → 100%
+            </p>
+          ) : emailSent ? (
+            <button type="button" onClick={() => setThreadOpen(true)} className="w-full flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-medium text-[#4338CA] hover:bg-[#E0E7FF]">
+              <MessageSquare className="w-3.5 h-3.5" />Awaiting {caseData.dentist}
+            </button>
+          ) : isIncomplete ? (
+            <>
+              <button type="button" onClick={() => sendMissingInfoEmail()} className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90">
+                <Send className="w-3.5 h-3.5" />Email dentist
+              </button>
+              <button type="button" onClick={sendMissingInfoWhatsApp} className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534]">
+                <MessageCircle className="w-3.5 h-3.5" />WhatsApp dentist
+              </button>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Everything else for this case */}
+      <section className="bg-white border border-[#E0E0E6] rounded-xl p-2">
+        <p className="px-2 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Quick actions</p>
+        {/* Receiving (9-Dec): primary buttons at the top of Quick actions — the case, or one per service still out. */}
+        {(() => {
+          const targets: { key: string; label?: string; name?: string }[] = receiveWhole
+            ? [{ key: 'case', name: serviceItems.length === 1 ? serviceItems[0].name : undefined }]
+            : canMarkReceived && (serviceItems.length > 1 || serviceItems.some(staged))
+              ? pendingServices.map(si => ({ key: si.id, label: si.name, name: si.name }))
+              : [];
+          if (!targets.length) return null;
+          return (
+            <div className="px-1 pt-1 pb-2 mb-1 space-y-2 border-b border-[#F0EFF6]">
+              {targets.map(t => (
+                <button key={t.key} type="button" onClick={() => setReceivedModal(t.label ? { label: t.label } : {})}
+                  className="w-full h-10 inline-flex items-center gap-2 px-3 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+                  <Check className="w-4 h-4 flex-shrink-0" />
+                  <span className="flex-1 text-left">Mark as Received</span>
+                  {t.name && <span className="max-w-[45%] truncate px-1.5 py-px rounded-md bg-white/25 text-[11px] font-semibold">{t.name}</span>}
+                </button>
+              ))}
+            </div>
+          );
+        })()}
+        {qaRow(<FileText />, 'View order form', () => setOrderFormOpen(true), 'Print or download')}
+        {(() => {
+          const scans = serviceItems.reduce((n, si) => n + (si.scanFileCount ?? 0), 0);
+          const files = serviceItems.reduce((n, si) => n + (si.attachmentCount ?? 0), 0);
+          return scans + files > 0 && qaRow(<Download />, 'Download all files',
+            () => toast.success(`Downloading ${scans + files} file${scans + files === 1 ? '' : 's'} for ${caseData.id} (zip)`),
+            `${scans} scan file${scans === 1 ? '' : 's'} · ${files} attachment${files === 1 ? '' : 's'}`);
+        })()}
+        {qaRow(<Eye />, 'Scans & full view', () => setFullViewOpen(true), '3D viewer, order form, teeth chart')}
+        {qaRow(<StickyNote />, 'Lab notes', () => setNotesOpen(true))}
+        {qaRow(<Clock />, 'Case timeline', () => setTimelineOpen(true), 'Every status, who and when')}
+        {onRequestStatusChange && qaRow(<Pencil />, 'Change status', onRequestStatusChange)}
+        {qaRow(<LockIcon />, 'Dentist’s private information', () => setPrivateInfoOpen(true), caseData.dentist)}
+        {relationship !== 'none' && qaRow(<GitBranch />, 'Related cases', () => setRelatedDrawerOpen(true), 'Original and rescans')}
+        {csEnabled && qaRow(<Plug />, 'CareStack appointment', () => setCsDrawerOpen(true), summaryLabel(csRecord))}
+        {onArchiveToggle && (
+          <div className="mt-1 pt-1 border-t border-[#F0EFF6]">
+            {caseData.archived
+              ? qaRow(<ArchiveRestore />, 'Unarchive case', onArchiveToggle, 'Back to the active list')
+              : qaRow(<Archive />, 'Archive case', onArchiveToggle, 'Hidden from the list, restorable', 'danger')}
+          </div>
+        )}
+      </section>
+    </aside>
+  );
+
+  // The case's heading: ID, status, who created it, archived / rescan marks. Classic: in the identity card. v2: up in the back row.
+  const caseHeading = (
+    <>
+          <h1 className="text-base font-bold text-[#030213] tracking-tight">{caseData.id}</h1>
+
+          {/* Live case status — split pill; ▾ opens the status list (live
+              portal pattern). The host applies the pick, or opens the compact
+              override / Smile Genius-only popup first. Also flips
+              automatically through the missing-info email loop. */}
+          {/* Multi-service / staged cases show status per service or stage instead. */}
+          {statusHost?.control ?? (!((caseData.serviceItems?.length ?? 0) > 1 || caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name))) && (
+            <StatusDropdown status={caseData.status} onPick={onPickStatus} />
+          ))}
+
+          <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />
+
+          {caseData.archived && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F3F5] text-[#616161] border border-[#BDBDBD]">
+              <Archive className="w-3 h-3" />
+              Archived
+            </span>
+          )}
+
+          {/* Original / Rescan identity — only on cases in a relationship.
+              A button: the related cases themselves live in a side drawer. */}
+          {relationship !== 'none' && (
+            <button
+              onClick={() => setRelatedDrawerOpen(true)}
+              title="View related cases"
+              className="inline-flex items-center gap-1.5 rounded-full hover:opacity-80 transition-opacity"
+            >
+              <RelationshipPill caseId={caseData.id} />
+            </button>
+          )}
+
+    </>
+  );
+
   return (
     <div className="flex flex-col h-full bg-[#F8F9FC]">
       {/* ── Back nav (with delivery-date warning on the right when applicable) ── */}
       <div className="px-6 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap">
+        {v2 ? (
+          /* v2 (9-Dec): the back arrow, then the case heading that used to top the identity card. */
+          <div className="flex items-center gap-3 flex-wrap min-w-0">
+            <button onClick={onBack} aria-label={`Back to ${listLabel}`} title={`Back to ${listLabel}`}
+              className="w-8 h-8 rounded-lg border border-[#E0E0E6] bg-white flex items-center justify-center text-[#5A5568] hover:text-[#030213] hover:bg-[#F6F7FA] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            {caseHeading}
+          </div>
+        ) : (
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors"
@@ -4809,17 +5083,29 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to {listLabel}
         </button>
+        )}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Case at a glance: patient · practice, how it arrived, and the two
               side-drawer entry points. Kept up here (not in the identity card
               header) so that header carries only status / timeline / alerts. */}
           {/* Received via — synced to the case source */}
+          {v2 ? (
+            /* v2 (9-Dec): how the case arrived, with the listing's source icon (scanner brand / email / post / manual). */
+            <span title="How this case arrived" className="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-white border border-[#E0E0E6]">
+              <SourceIcon source={caseData.source as any} scanner={caseData.scanner as any} size={24} />
+              <span className="leading-tight">
+                <span className="block text-[10px] text-[#6A6A7A]">Received via</span>
+                <span className="block text-xs font-semibold text-[#030213]">{receivedVia}</span>
+              </span>
+            </span>
+          ) : (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F3F3F5] text-[#5A5568] border border-[#E0E0E6]" title="How this case arrived">
             {caseData.source === 'email'
               ? <Mail className="w-3 h-3 text-[#717182]" />
               : <Paperclip className="w-3 h-3 text-[#717182]" />}
             {receivedVia}
           </span>
+          )}
           {/* Conversation — opens the case-level side drawer (email + WhatsApp).
               Hidden for now (SHOW_CONVERSATION_HUB) while the CareStack flow
               is reviewed; the drawer itself stays deep-linkable. */}
@@ -4834,6 +5120,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               {!replyReceived && <span className="w-1.5 h-1.5 rounded-full bg-[#D4183D]" />}
             </button>
           )}
+          {!v2 && <>
           <span className="hidden sm:block w-px h-6 bg-[#E0E0E6] mx-1" />
           {/* Completeness score + its follow-up action in ONE card — the score
               and "Email dentist" (or the thread state that replaces it) read
@@ -4890,13 +5177,14 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               </span>
             ) : null}
           </div>
+          </>}
           {missingDeliveryDate && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFEBEE] border border-[#FECDD3] text-[11px] font-medium text-[#BE123C]">
               <AlertTriangle className="w-3.5 h-3.5" />
               Warning — Please enter requested delivery date
             </span>
           )}
-          {onArchiveToggle && (
+          {onArchiveToggle && !v2 && (
             caseData.archived ? (
               <button
                 onClick={onArchiveToggle}
@@ -4920,6 +5208,9 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
         </div>
       </div>
 
+      {/* v2: main column + Quick actions column. Classic: both wrappers are display:contents, so nothing moves. */}
+      <div className={v2 ? 'flex-1 flex items-start min-h-0' : 'contents'}>
+      <div className={v2 ? 'flex-1 min-w-0 flex flex-col pb-6' : 'contents'}>
       {/* ── Potential rescan — the same recommendation the creation flow shows,
           for a case that reached the list without anyone deciding. Nothing is
           classified automatically: the user picks. It leads the notices because
@@ -5011,6 +5302,43 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
       {/* ── Status timeline strip — mirrors the live portal: each status the
             case has passed through, who did it and when, above the case card.
             Click any step for the full timeline modal. ── */}
+      {/* 7-Dec · v2: the status strip in the listing card's style — every step of the pipeline, done steps ticked,
+          the current one ringed (red when on hold / in refinement), who and when under each. Click for the full timeline. */}
+      {v2 && !statusHost ? (
+        <button
+          onClick={() => setTimelineOpen(true)}
+          title="Open the full case timeline"
+          className="mx-6 mt-2 bg-[#EEF4FF] border border-[#DBEAFE] rounded-xl px-5 pt-4 pb-3 text-left hover:bg-[#E6EFFF] transition-colors"
+        >
+          <ol className="flex items-start" aria-label="Progress">
+            {buildCasePipeline(caseData).map((st, i, arr) => {
+              const current = st.state === 'current';
+              const blocked = st.state === 'blocked';
+              const done = st.done && !current && !blocked;
+              const reached = done || current || blocked;
+              const actor = i <= 1 || st.label === 'Delivered' ? caseData.practice : (caseData.lab ?? 'Lab');
+              const last = i === arr.length - 1;
+              const when = st.timestamp && reached ? st.timestamp : last && caseData.requestedDelivery ? `Due ${caseData.requestedDelivery}` : null;
+              return (
+                <li key={st.label + i} className="flex-1 flex flex-col items-center relative min-w-0">
+                  {i > 0 && <span aria-hidden className={`absolute top-[9px] right-1/2 w-full h-[2px] ${reached ? 'bg-[#4D8EF7]' : 'bg-[#E6E6EC]'}`} />}
+                  <span className={`relative z-[1] w-5 h-5 rounded-full flex items-center justify-center border-2 ${
+                    done ? 'bg-[#4D8EF7] border-[#4D8EF7] text-white'
+                    : blocked ? 'bg-white border-[#BE123C]'
+                    : current ? 'bg-white border-[#4D8EF7]'
+                    : 'bg-white border-[#D4D4DC]'}`}>
+                    {done && <Check className="w-3 h-3" strokeWidth={3} />}
+                    {(current || blocked) && <span className={`w-2 h-2 rounded-full ${blocked ? 'bg-[#BE123C]' : 'bg-[#4D8EF7]'}`} />}
+                  </span>
+                  <span className={`mt-1.5 text-xs text-center leading-tight ${blocked ? 'font-semibold text-[#BE123C]' : current ? 'font-semibold text-[#030213]' : done ? 'text-[#1F1F2E]' : 'text-[#8A8A9A]'}`}>{st.label}</span>
+                  <span className="mt-0.5 text-[10.5px] text-[#6A6A7A] text-center truncate max-w-full px-1 h-3.5">{reached ? actor : ''}</span>
+                  <span className="text-[10.5px] text-[#6A6A7A] text-center h-3.5">{when ?? ''}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </button>
+      ) : (
       <button
         onClick={() => setTimelineOpen(true)}
         title="Open the full case timeline"
@@ -5043,46 +5371,18 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           );
         })}
       </button>
+      )}
 
       {/* ── Identity card (with compact timeline pill in the header row) ── */}
-      <div className="mx-6 mt-2 bg-white border border-[#E0E0E6] rounded-xl">
-        <div className="px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap">
-          <h1 className="text-base font-bold text-[#030213] tracking-tight">{caseData.id}</h1>
-
-          {/* Live case status — split pill; ▾ opens the status list (live
-              portal pattern). The host applies the pick, or opens the compact
-              override / Smile Genius-only popup first. Also flips
-              automatically through the missing-info email loop. */}
-          {/* Multi-service / staged cases show status per service or stage instead. */}
-          {statusHost?.control ?? (!((caseData.serviceItems?.length ?? 0) > 1 || caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name))) && (
-            <StatusDropdown status={caseData.status} onPick={onPickStatus} />
-          ))}
-
-          <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />
-
-          {caseData.archived && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F3F5] text-[#616161] border border-[#BDBDBD]">
-              <Archive className="w-3 h-3" />
-              Archived
-            </span>
-          )}
-
-          {/* Original / Rescan identity — only on cases in a relationship.
-              A button: the related cases themselves live in a side drawer. */}
-          {relationship !== 'none' && (
-            <button
-              onClick={() => setRelatedDrawerOpen(true)}
-              title="View related cases"
-              className="inline-flex items-center gap-1.5 rounded-full hover:opacity-80 transition-opacity"
-            >
-              <RelationshipPill caseId={caseData.id} />
-            </button>
-          )}
+      {/* v2: read-only info sits on light grey; what can be clicked stays white (9-Dec). */}
+      <div className={v2 ? 'mx-6 mt-2' : 'mx-6 mt-2 border rounded-xl bg-white border-[#E0E0E6]'}>
+        <div className={v2 ? 'hidden' : 'px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap'}>
+          {!v2 && caseHeading}
 
           {/* Right: primary action + overflow menu — the live case card's
               layout. The timeline is reachable from the strip above and the
               menu; the details grid below is always open. */}
-          <div className="ml-auto flex items-center gap-2 flex-shrink-0">
+          <div className={v2 ? 'hidden' : 'ml-auto flex items-center gap-2 flex-shrink-0'}>
             {/* Multi-service / multi-stage cases are received per service or stage on their cards. */}
             {caseData.status !== 'delivered' && caseData.status !== 'completed' && caseData.status !== 'ready-for-dispatch' && canMarkReceived
               && (caseData.serviceItems?.length ?? 0) <= 1
@@ -5106,8 +5406,100 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
         </div>
 
         {/* Details grid — always shown, like the live case card */}
-        {(
-          <div className="px-5 py-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5 border-t border-[#F0EFF6]">
+        {v2 ? (
+          /* 7-Dec · v2: four "who / when" blocks in the listing's type scale — an icon tile, the name, then
+             label · value rows. Same fields and controls as the classic grid. */
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            {([
+              { key: 'patient', title: 'Patient', tone: ['#EEF4FF', '#2F62D6', '#F6F9FF', '#DCE7FB'], icon: <UserIcon />, name: <>
+                  <span className="truncate">{caseData.patientName}</span>
+                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.patient} entity="Patient" />}
+                </>, rows: [
+                  ['Age / Gender', caseData.patientAge != null || caseData.patientGender ? `${caseData.patientAge ?? '—'} / ${caseData.patientGender ?? '—'}` : '—'],
+                  ['Patient ID', caseData.patientRef ?? '—'],
+                ] },
+              // The block shows the other side of the case: the clinic sees its lab, the lab sees the clinic.
+              viewerPortal === 'clinic'
+              ? { key: 'lab', title: offlineLabStatus ? 'Lab · Non-participating' : 'Lab', tone: ['#DDF5EA', '#047857', '#F3FBF7', '#D3EEE1'], icon: <Microscope />, name: <>
+                  <span className="truncate">{caseData.lab ?? 'Not assigned'}</span>
+                </>, rows: [
+                  ['Phone', '+44 20 7946 0012'],
+                  ['Address', LAB_POSTAL_ADDRESSES[caseData.lab ?? ''] ?? '—'],
+                  ['Submitted by', caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab ?? '—') : caseData.practice],
+                ] }
+              : { key: 'clinic', title: 'Clinic', tone: ['#DDF5EA', '#047857', '#F3FBF7', '#D3EEE1'], icon: <Building2 />, name: <>
+                  <span className="truncate">{caseData.practice}</span>
+                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.practice} entity="Practice" />}
+                </>, rows: [
+                  ['Phone', '+44 20 7946 0000'],
+                  ['Address', '—'],
+                  ['Submitted by', caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab ?? '—') : caseData.practice],
+                ] },
+              { key: 'dentist', title: 'Dentist', tone: ['#EDE8FF', '#6D28D9', '#F8F6FF', '#E4DDFA'], icon: <Stethoscope />, name: <>
+                  <span className="truncate">{caseData.dentist}</span>
+                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.dentist} entity="Dentist" />}
+                  <button type="button" onClick={() => setPrivateInfoOpen(true)}
+                    title={`Private information — the lab's own email, number and notes for ${caseData.dentist}`}
+                    className="flex-shrink-0 inline-flex items-center justify-center w-5 h-5 rounded text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors">
+                    <LockIcon className="w-3 h-3" />
+                  </button>
+                </>, rows: [
+                  ['Created by', `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})`],
+                  ['Received via', receivedVia],
+                ] },
+              { key: 'dates', title: 'Dates', tone: ['#FDEBD3', '#B45309', '#FFF9F2', '#F6E2C8'], icon: <CalendarDays />, name: <span className="truncate">Created {caseData.createdAt}</span>, rows: [
+                  ['Assignee', 'Unassigned'],
+                ] },
+            ] as { key: string; title: string; tone: [string, string, string, string]; icon: React.ReactNode; name: React.ReactNode; rows: [string, string][] }[]).map(b => (
+              <div key={b.key} className="px-4 py-3.5 min-w-0 rounded-xl border" style={{ background: b.tone[2], borderColor: b.tone[3] }}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4" style={{ background: b.tone[0], color: b.tone[1] }}>{b.icon}</span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: b.tone[1] }}>{b.title}</p>
+                    <p className="text-[14px] font-semibold text-[#030213] flex items-center gap-1.5 min-w-0">{b.name}</p>
+                  </div>
+                </div>
+                <dl className="mt-2.5 space-y-1">
+                  {b.rows.map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-2 text-xs min-w-0">
+                      <dt className="w-[84px] flex-shrink-0 text-[#6A6A7A]">{k}</dt>
+                      <dd className="text-[#1F1F2E] truncate" title={v}>{v}</dd>
+                    </div>
+                  ))}
+                  {b.key === 'dates' && !caseDateScope && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <dt className={`w-[84px] flex-shrink-0 ${missingDeliveryDate ? 'text-[#BE123C] font-semibold' : 'text-[#6A6A7A]'}`}>Delivery date</dt>
+                      <dd className="flex-1 min-w-0">
+                        <input type="date" aria-label="Delivery date" value={toIsoDate(deliveryDate)}
+                          onChange={(e) => {
+                            const next = fromIsoDate(e.target.value);
+                            if (csEnabled && next && next !== deliveryDate) { setDueDateModal({ previous: deliveryDate, next }); return; }
+                            ownDateEdit.current = true;
+                            setDeliveryDate(next);
+                            onDeliveryDateChange?.(next);
+                          }}
+                          className={`w-full h-7 text-xs px-2 rounded-md border outline-none transition-colors ${missingDeliveryDate ? 'border-[#FECDD3] bg-[#FFF1F2] focus:border-[#D4183D]' : 'border-[#E0E0E6] focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20'}`} />
+                      </dd>
+                    </div>
+                  )}
+                  {b.key === 'dates' && caseDateScope && (
+                    <div className="flex items-baseline gap-2 text-xs">
+                      <dt className="w-[84px] flex-shrink-0 text-[#6A6A7A]">Delivery</dt>
+                      <dd className="text-[#1F1F2E]">{caseDateScope === 'service' ? 'Per service' : 'Per stage'}</dd>
+                    </div>
+                  )}
+                  {b.key === 'dates' && csEnabled && (
+                    <button onClick={() => setCsDrawerOpen(true)} title="Open the CareStack integration for this case"
+                      className={`mt-1 inline-flex items-start gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold border hover:opacity-80 max-w-full text-left ${csMeta.cls}`}>
+                      <Plug className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="leading-snug">{summaryLabel(csRecord)}</span>
+                    </button>
+                  )}
+                </dl>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className={`px-5 py-5 grid gap-x-6 gap-y-5 border-t border-[#F0EFF6] ${v2 ? 'grid-cols-2 md:grid-cols-3 2xl:grid-cols-5' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'}`}>
             {/* Patient */}
             <div>
               <p className="text-[10px] text-[#A0A0B0] uppercase tracking-wider font-semibold mb-1">Patient</p>
@@ -5240,13 +5632,14 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
       )}
 
       {/* ── Top tab bar: Case Summary (multi-service only) + one tab per service ── */}
-      <div className="mx-6 mt-3 bg-white border border-[#E0E0E6] rounded-xl overflow-x-auto">
-        <div className="flex items-center px-1 min-w-0">
+      {/* v2: the same segmented track as the header menu (9-Dec). */}
+      <div className={v2 && !isMultiService && matchedDrafts.length === 0 ? 'hidden' : v2 ? 'mx-6 mt-3 self-start max-w-[calc(100%-3rem)] overflow-x-auto p-1 rounded-xl bg-[#F3F4F8] border border-[#E9E8F0]' : 'mx-6 mt-3 bg-white border border-[#E0E0E6] rounded-xl overflow-x-auto'}>
+        <div className={v2 ? 'flex items-center gap-0.5 min-w-0' : 'flex items-center px-1 min-w-0'}>
           {/* Case Summary tab — only when 2+ services exist */}
           {isMultiService && (
             <button
               onClick={() => setTopTab('summary')}
-              className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === 'summary' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                 topTab === 'summary'
                   ? 'border-[#4D8EF7] text-[#4D8EF7]'
                   : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5263,7 +5656,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               <button
                 key={si.id}
                 onClick={() => setTopTab(si.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+                className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === si.id ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                   topTab === si.id
                     ? 'border-[#4D8EF7] text-[#4D8EF7]'
                     : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5285,7 +5678,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           {matchedDrafts.length > 0 && (
             <button
               onClick={() => setTopTab('__drafts')}
-              className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === '__drafts' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                 topTab === '__drafts'
                   ? 'border-[#F59E0B] text-[#A16207]'
                   : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5312,6 +5705,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
             drafts={matchedDrafts}
             onOpenDraft={onOpenDraftCase}
             readOnlyStatus={viewerPortal === 'clinic'}
+            v2={v2}
           />
         </div>
       ) : topTab === '__drafts' ? (
@@ -5355,10 +5749,15 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 canEditDispatch={viewerPortal === 'clinic'}
                 canEditShipment={viewerPortal === 'lab'}
                 currentUser={currentUser}
+                v2={v2}
               />
             : null;
         })()
       )}
+
+      </div>
+      {v2 && quickActions}
+      </div>
 
       {/* Conversation side drawer — portalled so it covers the full viewport
           (over the top bar + sidebar), same right-slide pattern as elsewhere. */}
@@ -5467,6 +5866,8 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           onOpenNotes={() => setNotesOpen(true)}
         />
       )}
+
+      {orderFormOpen && <OrderFormModal caseData={caseData} onClose={() => setOrderFormOpen(false)} />}
 
       {/* Case Timeline modal — opens from the compact pill in the identity card */}
       {timelineOpen && (

@@ -71,9 +71,9 @@ export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: 
   // Compact: keep everything on one line, reveal the full missing list on click.
   if (compact) {
     return (
-      <span className="inline-flex items-center gap-2 min-w-0">
+      <span className="inline-flex items-center gap-2 min-w-0 max-w-full">
         {badge}
-        <span className="leading-tight min-w-0 max-w-[260px]">
+        <span className="leading-tight min-w-0 flex-1 max-w-[260px]">
           <span className={`block text-[11px] font-semibold truncate ${labelCls}`}>{label}</span>
           <span className="relative flex items-center gap-1 min-w-0">
             <span className="block text-[10px] text-[#A0A0B0] truncate">{sub}</span>

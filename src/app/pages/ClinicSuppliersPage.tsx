@@ -73,7 +73,7 @@ function canEditClinicDetails(s: Supplier): boolean {
 // Derive Lab / Non Lab from supplier categories or the explicit customField
 // the Create-New form sets. Default Non Lab if nothing obvious — the clinic
 // always sees a value in the table.
-function supplierType(s: Supplier): 'Lab' | 'Non Lab' {
+export function supplierType(s: Supplier): 'Lab' | 'Non Lab' {
   const explicit = s.customFields?.supplierType as 'Lab' | 'Non Lab' | undefined;
   if (explicit === 'Lab' || explicit === 'Non Lab') return explicit;
   const labLike = ['Lab', 'Dental Labs', 'Orthodontics'];
@@ -82,7 +82,7 @@ function supplierType(s: Supplier): 'Lab' | 'Non Lab' {
 
 // ─── Seed: a handful of suppliers the clinic has already added so the
 //     list isn't empty on first load. Real product reads this from API. ──
-const SEED_CLINIC_SUPPLIERS: Supplier[] = [
+export const SEED_CLINIC_SUPPLIERS: Supplier[] = [
   { ...mockSuppliers[0], ytdSpend: 8420,  invoiceCount: 6 },
   { ...mockSuppliers[1], ytdSpend: 12300, invoiceCount: 9 },
   { ...mockSuppliers[6], ytdSpend: 4150,  invoiceCount: 3, customFields: { supplierType: 'Lab' } },
@@ -112,17 +112,24 @@ const SEED_CLINIC_SUPPLIERS: Supplier[] = [
 interface ClinicSuppliersPageProps {
   initialSupplierId?: string;
   onSupplierSelected?: (id: string) => void;
+  /** Portal v2 (Flows only, 9-Dec): status / type come from the v2 sidebar, so the stat cards and the Type dropdown are left out. */
+  initialStatus?: SupplierRelationshipStatus | 'all';
+  initialType?: 'all' | 'Lab' | 'Non Lab';
+  sidebarFilters?: boolean;
 }
 
 export default function ClinicSuppliersPage({
   initialSupplierId,
   onSupplierSelected,
+  initialStatus = 'all',
+  initialType = 'all',
+  sidebarFilters = false,
 }: ClinicSuppliersPageProps) {
   const { toast } = useToast();
   const [suppliers, setSuppliers] = useState<Supplier[]>(SEED_CLINIC_SUPPLIERS);
   const [query, setQuery]   = useState('');
-  const [statusFilter, setStatusFilter] = useState<SupplierRelationshipStatus | 'all'>('all');
-  const [typeFilter, setTypeFilter]     = useState<'all' | 'Lab' | 'Non Lab'>('all');
+  const [statusFilter, setStatusFilter] = useState<SupplierRelationshipStatus | 'all'>(initialStatus);
+  const [typeFilter, setTypeFilter]     = useState<'all' | 'Lab' | 'Non Lab'>(initialType);
   const [addOpen, setAddOpen] = useState(false);
 
   const filtered = useMemo(() => {
@@ -229,7 +236,7 @@ export default function ClinicSuppliersPage({
       {/* Clickable stat cards (filter shortcuts). Mirrors the DSO 5-card
           grid — clinics never archive so we drop the Archived card; the
           Pending review card stands in for the awaiting-approval queue. */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      {!sidebarFilters && <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard
           label="Total"
           value={stats.total}
@@ -266,14 +273,14 @@ export default function ClinicSuppliersPage({
           activeStyle="amber"
           onClick={() => setStatusFilter('Pending review')}
         />
-      </div>
+      </div>}
 
       {/* Search + type filter row (matches the DSO Search+Sort+Filter row;
           clinics don't need the sort/grid toggle so we trim those). */}
       <div className="mb-6">
         <div className="flex items-center gap-3">
           <SearchInput placeholder="Search by name, vendor ID, GL code or country…" value={query} onChange={setQuery} />
-          <FilterDropdown
+          {!sidebarFilters && <FilterDropdown
             label="Type"
             value={typeFilter}
             options={[
@@ -282,7 +289,7 @@ export default function ClinicSuppliersPage({
               { value: 'Non Lab', label: 'Non Lab' },
             ]}
             onChange={(v) => setTypeFilter(v as typeof typeFilter)}
-          />
+          />}
         </div>
       </div>
 

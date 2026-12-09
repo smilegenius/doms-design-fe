@@ -16,7 +16,6 @@ import { useCreatedCases } from '../data/createdCases';
 import CreatedByIcon from '../components/CreatedByIcon';
 import { caseCreatedBy } from '../data/caseProvenance';
 import type { V2Portal } from './V2Layout';
-import { PrimaryButton } from '../newCase/ui';
 import V2Sidebar, { FilterGroup, FilterList, FilterOption, MoreFilters, useV2Sidebar } from './V2Sidebar';
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2';
@@ -179,7 +178,7 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
           <FilterList title="Dentist" counts={dentistCounts} value={f.dentist} onPick={v => set({ dentist: v })} />
         </MoreFilters>
         <SortMenu value={sort} onChange={setSort} />
-        <PrimaryButton onClick={onCreate} className="h-10"><Plus className="w-4 h-4" aria-hidden /> Add new Case</PrimaryButton>
+        <button type="button" onClick={onCreate} className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm ${FOCUS}`}><Plus className="w-4 h-4" aria-hidden /> Add new Case</button>
       </div>
 
       {chips.length > 0 && (
