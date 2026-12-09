@@ -3,12 +3,14 @@ import {
   ArrowLeft, ArrowRight, MessageCircle, FlaskConical, Stethoscope, Cpu, RotateCcw, LogIn,
   Link2, Unlink, ToggleRight, FileText, PenLine, Play, AlertTriangle, ShieldAlert, ScrollText,
   Sparkles, Smartphone, Send, UserCog, Inbox, HelpCircle, Undo2, ListChecks, CheckCheck,
+  Mail, Paperclip, ClipboardCheck, Reply, ChevronsUpDown,
 } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { removeWhatsAppCommunications } from '../data/caseCommunications';
 import { resetUnmatchedWhatsApp, UNMATCHED_REASON } from '../data/whatsappUnmatched';
+import { resetEmailReplyDemo, EMAIL_REPLY_DEMO_CASE_ID } from '../data/emailReplyDemo';
 import {
   connectWhatsApp,
   disconnectWhatsApp,
@@ -18,7 +20,7 @@ import {
   BLOCK_REASON_TEXT,
 } from '../data/whatsappComms';
 
-// ─── WhatsApp communication — flow walkthrough ───────────────────────────────
+// ─── WhatsApp and email — flow walkthrough ───────────────────────────────
 // Same shape as the CareStack walkthrough: every step of the epic in order,
 // with the persona, what the screen shows and a button that deep-links straight
 // to it (signing in first if needed). Standalone — no shell, no auth.
@@ -43,6 +45,8 @@ interface Step {
   path: string;
   /** The one to demo first. */
   highlight?: boolean;
+  /** Jira ticket this step covers. */
+  ticket?: string;
 }
 
 interface Stage {
@@ -63,6 +67,8 @@ const WA_SETTINGS = '/lab/settings?tab=case-scoring&sub=case-emails&channel=what
 const DEMO_CASE = '/lab/cases/CASE-WA-3001?conversation=1&channel=whatsapp';
 // Lab › WhatsApp Inbox — messages that couldn't be matched to a case.
 const WA_INBOX = '/lab/whatsapp';
+// The email reply demo — the dentist has replied to the automatic email.
+const EMAIL_CASE = `/lab/cases/${EMAIL_REPLY_DEMO_CASE_ID}?conversation=1&channel=email`;
 
 const STAGES: Stage[] = [
   {
@@ -193,6 +199,73 @@ const STAGES: Stage[] = [
     ],
   },
   {
+    label: 'Email replies — the Conversation hub',
+    blurb: 'When the dentist answers the lab’s email, the reply lands in the case’s Conversation hub, and the Cases list and case header flag it until the lab has dealt with it. CASE-EM-5001 (Liam Turner · Crown) has one: the automatic missing-info email went out yesterday and Dr. Sophie Clarke replied this morning with files and changes to the order form.',
+    steps: [
+      {
+        title: 'Find replies that need you: “Replies to review”',
+        persona: 'lab',
+        icon: <Inbox className="w-4 h-4" />,
+        description: 'The Cases list has a “Replies to review” quick filter with a red count of cases where the dentist replied and the lab still has something to do. Those rows also carry an amber “Reply to review” marker under the status, so they stand out without opening every case. Once the changes are saved the marker reads “3 files to link” until the files are linked, then it goes.',
+        shows: ['Replies to review · 1', 'Reply to review', '3 files to link'],
+        tryIt: ['Press “Replies to review”: only CASE-EM-5001 is left', 'Press the row’s “Reply to review” marker to open the hub on the reply'],
+        path: '/lab/cases',
+      },
+      {
+        title: 'On the case: the header says the dentist replied',
+        persona: 'lab',
+        icon: <Mail className="w-4 h-4" />,
+        description: 'Instead of “Conversation hub · awaiting Dr. Sophie Clarke”, the header shows “Dr. Sophie Clarke replied · 4 changes to review · 3 files to link”. It opens Edit Case on the reply directly. After saving it reads “Reply reviewed · 3 files to link”, and once everything is done “Dr. Sophie Clarke’s reply reviewed · case updated”.',
+        shows: ['Replied · 4 changes to review · 3 files to link', 'Reply reviewed · 3 files to link', 'Reply reviewed · case updated'],
+        tryIt: ['Press the amber header pill: Edit Case opens on the reply', 'Save, link the files in the hub, then watch the pill change'],
+        path: `/lab/cases/${EMAIL_REPLY_DEMO_CASE_ID}`,
+        highlight: true,
+      },
+      {
+        title: 'The dentist’s new message first, the thread behind “View thread”',
+        persona: 'lab',
+        icon: <ChevronsUpDown className="w-4 h-4" />,
+        ticket: 'DS-2460',
+        description: 'Email replies carry every earlier email quoted underneath. The hub shows only what the dentist just wrote and folds the quoted emails away, so the reply reads at a glance. “View thread” opens them, “Hide thread” folds them again. Every email reply works this way, the lab’s too.',
+        shows: ['Dentist’s new message only', 'View thread · 1 earlier email', 'Hide thread'],
+        tryIt: ['Open the Email tab and read Dr. Clarke’s reply', 'Press “View thread” under it to see the email it answers'],
+        path: EMAIL_CASE,
+      },
+      {
+        title: 'Attachments in the reply: preview and Link to case',
+        persona: 'lab',
+        icon: <Paperclip className="w-4 h-4" />,
+        ticket: 'DS-2457',
+        description: 'Files attached to the reply are listed on it: a rescan, a shade photo and an updated prescription. The eye icon previews a file without leaving the hub. “Link to case” adds it to the case’s Attachment files / Scans, so the reply’s files don’t stay buried in the email.',
+        shows: ['upper-arch-rescan.stl · shade-tab-A2.jpg · updated-prescription.pdf', 'Eye icon → preview', 'Link to case → Linked to case'],
+        tryIt: ['Press the eye on shade-tab-A2.jpg', 'Press “Link to case” in the preview, then link the STL from the list', 'Close the hub: the case’s scan and attachment counts went up'],
+        path: EMAIL_CASE,
+        highlight: true,
+      },
+      {
+        title: 'Review and update the case from the reply',
+        persona: 'lab',
+        icon: <ClipboardCheck className="w-4 h-4" />,
+        ticket: 'DS-2458',
+        description: 'The reply asks for shade A2, E.max, a second crown on 21 and delivery by 18 December. The case does not update by itself. “Review and update” opens the same Edit Case (Quick edit) form as the live product, on this case, with the reply’s values already in. The dentist’s reply sits in the left pane, where its files can be previewed and linked or unlinked. A banner lists each change (old → new) with Undo, and the changed fields are marked “From reply”. The lab can edit anything else too, then press Update. The thread records what changed and who updated it.',
+        shows: ['This reply asks for changes to the case', 'Edit Case · Quick edit', 'Dentist’s reply tab', 'Undo / Use reply', 'Update'],
+        tryIt: ['Press “Review and update” under the reply', 'Press Undo on Teeth: the tooth chart goes back to 11', 'Press Update, then read the record line in the thread and the updated case behind the hub'],
+        path: EMAIL_CASE,
+        highlight: true,
+      },
+      {
+        title: 'Reply to the dentist, back and forth in one thread',
+        persona: 'lab',
+        icon: <Reply className="w-4 h-4" />,
+        ticket: 'DS-2459',
+        description: '“Reply” under the dentist’s email opens a reply box in the hub: same subject (“Re: …”), sent from the lab’s connected address, with the earlier emails quoted under it. The dentist’s answer comes back into the same thread, and the lab can reply again.',
+        shows: ['Replying to Dr. Sophie Clarke', 'Re: Additional Information Required…', 'Send reply'],
+        tryIt: ['Press “Reply” under Dr. Clarke’s email, write a question about tooth 21 and send it', 'Press “Simulate Dr. Sophie Clarke’s answer”', 'Reply to her answer: the thread keeps going'],
+        path: EMAIL_CASE,
+      },
+    ],
+  },
+  {
     label: 'Record & audit',
     blurb: 'Every message — automated or manual, sent or failed — is written against the case rather than living in the drawer, so it survives a refresh.',
     steps: [
@@ -306,7 +379,8 @@ export default function WhatsAppFlowPage() {
   const reset = () => {
     removeWhatsAppCommunications();
     resetUnmatchedWhatsApp();
-    toast.success('WhatsApp demo data reset — clean case threads and the inbox back to its demo messages');
+    resetEmailReplyDemo();
+    toast.success('Demo data reset: clean case threads, the WhatsApp Inbox back to its demo messages and the email reply case as it arrived');
   };
 
   let n = 0;
@@ -332,12 +406,13 @@ export default function WhatsAppFlowPage() {
               <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[#4D8EF7] to-[#A59DFF] opacity-15 blur-xl" />
               <div className="relative w-16 h-16 rounded-3xl bg-white border border-[#E0E0E6] shadow-sm flex items-center justify-center">
                 <MessageCircle className="w-7 h-7 text-[#15803D]" />
+                <Mail className="absolute -right-1.5 -bottom-1.5 w-6 h-6 p-1 rounded-lg bg-white border border-[#E0E0E6] text-[#1565C0]" />
               </div>
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#F0FDF4] border border-[#BBF7D0] text-[#15803D] mb-3">
               Flow walkthrough · Communication
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#030213] mb-2">WhatsApp communication, step by step</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#030213] mb-2">WhatsApp and email, step by step</h1>
             <p className="text-sm text-[#717182] leading-relaxed max-w-xl mx-auto">
               Each step below opens the exact screen inside the Lab Portal. The steps read in order, but every button works on its own.
             </p>
@@ -371,7 +446,7 @@ export default function WhatsAppFlowPage() {
               <button
                 onClick={reset}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A5568] border border-[#E0E0E6] hover:bg-[#F8F9FC] transition-colors"
-                title="Clears every WhatsApp record written against a case and puts the WhatsApp Inbox back to its demo messages"
+                title="Clears every WhatsApp record written against a case, puts the WhatsApp Inbox back to its demo messages and undoes what was done on the email reply case"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset demo data
@@ -410,6 +485,9 @@ export default function WhatsAppFlowPage() {
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${p.cls}`}>
                                 {p.icon}{p.label}
                               </span>
+                              {step.ticket && (
+                                <span className="inline-flex px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#F3F3F5] text-[#5A5568] border border-[#E0E0E6]">{step.ticket}</span>
+                              )}
                               {step.highlight && (
                                 <span className="inline-flex px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">Key demo</span>
                               )}

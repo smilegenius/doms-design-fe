@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, Fragment, createContext, useContext } from 'react';
+import { useState, useRef, useEffect, useMemo, Fragment, createContext, useContext, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, AlertTriangle, MessageSquare, MessageCircle, ChevronDown, ChevronUp,
@@ -8,7 +8,7 @@ import {
   RotateCw, Maximize, Palette, FolderOpen, MoreHorizontal, Printer,
   Check, Clock, CheckCircle2, Archive, ArchiveRestore, Mail, Send, Info, Reply, Pencil,
   Copy, Plug, GitBranch, Lock as LockIcon, ChevronRight, ArrowUp, User as UserIcon, Building2, Microscope, Stethoscope, ScanLine, CalendarDays,
-  History as HistoryIcon, Truck, Package, Tag,
+  History as HistoryIcon, Truck, Package, Tag, Link2, Unlink, ClipboardCheck,
 } from 'lucide-react';
 import { PrintLabelsModal } from '../components/DispatchLabel';
 import SideDrawer from '../components/SideDrawer';
@@ -44,6 +44,18 @@ import PrivateInformationModal from '../components/PrivateInformationModal';
 import WhatsAppAutomationSimulator from '../components/WhatsAppAutomationSimulator';
 import { unmatchedAssignedTo, useUnmatchedWhatsApp } from '../data/whatsappUnmatched';
 import { WHATSAPP_DEMO_CASE_ID } from './CasesPage';
+import { ATTACHMENT_ICON } from '../components/DentistReplyPane';
+import type { Case as ListCase } from './CasesPage';
+// Edit Case is the Quick edit form (QuickCreateCasePage), as on the live
+// product. Loaded lazily: that page imports this one, so a static import
+// would be circular.
+const QuickEditCase = lazy(() => import('./QuickCreateCasePage'));
+import {
+  EMAIL_REPLY_DEMO_CASE_ID, DEMO_REPLY_ATTACHMENTS, DEMO_REPLY_BODY, DEMO_REPLY_PROPOSED, REPLY_FIELD_LABEL, formatReplyValue,
+  useEmailReplyDemo, linkAttachment, unlinkAttachment, applyReplyChanges, addDemoThreadMsg,
+  mergeEmailReplyDemo, replyActionFor, replyNeedsAction, replyActionLabel,
+  type ReplyAttachment, type ReplyFieldValues, type DemoThreadMsg,
+} from '../data/emailReplyDemo';
 import RelatedCasesCard, { RelationshipPill } from '../components/RelatedCasesCard';
 import RescanDecisionModal from '../components/RescanDecisionModal';
 import type { Case as RescanCase } from './CasesPage';
@@ -262,6 +274,12 @@ function fillMissingForScore(c: CaseForDetail): CaseForDetail {
       stages: (si.stages && si.stages.length) ? si.stages : ['Provided'],
     })),
   };
+}
+
+// ─── Email reply demo — saved changes and linked files on the case ──────────
+function useEmailReplyDemoCase(c: CaseForDetail): CaseForDetail {
+  const demo = useEmailReplyDemo();
+  return useMemo(() => mergeEmailReplyDemo(c, demo), [c, demo]);
 }
 
 interface CaseDetailPageProps {
@@ -2133,6 +2151,107 @@ interface ConvMsg {
   tag?: string;
   /** Small line under the bubble — e.g. where an inbox message came from. */
   note?: string;
+  /** Sent by the scoring automation — badged "Automatic", as the live hub does. */
+  auto?: boolean;
+  /** Email replies — the earlier emails quoted under the new text. Collapsed
+      behind "View thread" so the dentist's new message reads first (DS-2460). */
+  quoted?: string;
+  quotedCount?: number;
+  /** Files attached to an inbound email — preview and link to case (DS-2457). */
+  attachments?: ReplyAttachment[];
+  /** A record line in the thread (e.g. "Order form updated"), not a message. */
+  system?: boolean;
+}
+
+// The earlier emails of a thread, quoted the way a mail client does, newest first.
+function quoteThread(emails: { name: string; date: string; time: string; body: string }[]): string {
+  return emails
+    .slice()
+    .reverse()
+    .map(e => `On ${e.date} at ${e.time}, ${e.name} wrote:\n${e.body.split('\n').map(l => `> ${l}`).join('\n')}`)
+    .join('\n\n');
+}
+
+// "View thread" — the quoted earlier emails under a reply, collapsed by default.
+function QuotedThread({ text, count }: { text: string; count?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2 pt-2 border-t border-[#030213]/10">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4D8EF7] hover:text-[#3578E5]"
+        aria-expanded={open}
+      >
+        <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+        {open ? 'Hide thread' : `View thread${count ? ` · ${count} earlier email${count === 1 ? '' : 's'}` : ''}`}
+      </button>
+      {open && (
+        <pre className="mt-2 pl-2.5 border-l-2 border-[#C8D8FC] text-[11px] text-[#717182] whitespace-pre-wrap font-sans leading-relaxed">{text}</pre>
+      )}
+    </div>
+  );
+}
+
+// Attachments on a dentist's email — eye to preview, then link to the case.
+function ReplyAttachments({ files, linkedIds, onPreview, onLink, onUnlink }: {
+  files: ReplyAttachment[];
+  linkedIds: string[];
+  onPreview: (a: ReplyAttachment) => void;
+  onLink: (a: ReplyAttachment) => void;
+  onUnlink?: (a: ReplyAttachment) => void;
+}) {
+  return (
+    <div className="mt-2.5 pt-2.5 border-t border-[#030213]/10">
+      <p className="flex items-center gap-1 text-[10px] font-semibold text-[#717182] mb-1.5">
+        <Paperclip className="w-3 h-3" /> {files.length} attachment{files.length === 1 ? '' : 's'}
+      </p>
+      <ul className="space-y-1.5">
+        {files.map(a => {
+          const Icon = ATTACHMENT_ICON[a.kind];
+          const linked = linkedIds.includes(a.id);
+          return (
+            <li key={a.id} className="flex items-center gap-2 bg-white border border-[#E0E0E6] rounded-lg pl-2 pr-1 py-1">
+              <span className="w-7 h-7 rounded-md bg-[#F3F3F5] flex items-center justify-center flex-shrink-0"><Icon className="w-3.5 h-3.5 text-[#5A5568]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-[#030213] truncate">{a.name}</span>
+                <span className="block text-[10px] text-[#A0A0B0]">{a.size}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onPreview(a)}
+                title={`Preview ${a.name}`}
+                aria-label={`Preview ${a.name}`}
+                className="w-7 h-7 rounded-md text-[#717182] hover:text-[#4D8EF7] hover:bg-[#EEF4FF] flex items-center justify-center transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+              </button>
+              {linked ? (
+                <>
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0]">
+                    <Check className="w-3 h-3" /> Linked to case
+                  </span>
+                  {onUnlink && (
+                    <button type="button" onClick={() => onUnlink(a)} title="Remove it from the case’s files" aria-label={`Unlink ${a.name}`} className="w-7 h-7 rounded-md text-[#717182] hover:text-[#D4183D] hover:bg-[#FEF2F2] flex items-center justify-center transition-colors">
+                      <Unlink className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onLink(a)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#1565C0] bg-white border border-[#C8D8FC] hover:bg-[#EEF4FF] transition-colors"
+                >
+                  <Link2 className="w-3 h-3" /> Link to case
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 // First meaningful line of an email body — the quoted preview in replies.
@@ -2161,7 +2280,40 @@ function InfoTip({ text }: { text: string }) {
 }
 
 // A single conversation bubble — channel-aware (email = blue, whatsapp = green).
-function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boolean }) {
+function ChannelBubble({ msg, showChannel, linkedIds = [], onPreview, onLink, onUnlink, onReply, children }: {
+  msg: ConvMsg;
+  showChannel?: boolean;
+  /** Attachments already linked to the case. */
+  linkedIds?: string[];
+  onPreview?: (a: ReplyAttachment) => void;
+  onLink?: (a: ReplyAttachment) => void;
+  onUnlink?: (a: ReplyAttachment) => void;
+  /** Inbound email — answer it in the same thread (DS-2459). */
+  onReply?: (m: ConvMsg) => void;
+  /** Extra content under the bubble — e.g. the reply's proposed changes. */
+  children?: React.ReactNode;
+}) {
+  // A record line, not a message — full width in the message column.
+  if (msg.system) {
+    return (
+      <div className="flex gap-2.5">
+        {/* Same column as the message bubbles: an avatar-wide gap, then full width. */}
+        <span className="w-8 flex-shrink-0" aria-hidden />
+        <div className="flex-1 min-w-0 flex items-start gap-2 px-3 py-2.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0]">
+          <ClipboardCheck className="w-3.5 h-3.5 text-[#15803D] flex-shrink-0 mt-px" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#030213]">{msg.subject}</p>
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {msg.body.split('\n').filter(Boolean).map(line => (
+                <span key={line} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#BBF7D0] text-[#2F4F3A]">{line}</span>
+              ))}
+            </div>
+            <p className="text-[10px] text-[#A0A0B0] mt-1.5">{msg.name} · {msg.time}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const out = msg.dir === 'out';
   const wa = msg.channel === 'whatsapp';
   const ChIcon = wa ? MessageCircle : Mail;
@@ -2184,6 +2336,7 @@ function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boole
           <span className="text-xs font-semibold text-[#030213]">{msg.name}</span>
           <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-px rounded ${msg.tag ? 'bg-[#ECFEFF] text-[#0F766E]' : out ? 'bg-[#EEF4FF] text-[#1565C0]' : 'bg-[#F3F3F5] text-[#717182]'}`}>{msg.tag ?? (out ? 'Lab' : 'Dentist')}</span>
           {msg.urgent && <UrgentBadge />}
+          {msg.auto && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-px rounded bg-[#F3F3F5] text-[#717182]">Automatic</span>}
           {showChannel && (
             <span className={`inline-flex items-center gap-0.5 text-[9px] font-semibold ${wa ? 'text-[#15803D]' : 'text-[#1565C0]'}`}>
               <ChIcon className="w-2.5 h-2.5" />{wa ? 'WhatsApp' : 'Email'}
@@ -2210,12 +2363,29 @@ function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boole
             </div>
           )}
           <pre className="text-xs text-[#030213] whitespace-pre-wrap font-sans leading-relaxed">{msg.body}</pre>
+          {!wa && msg.attachments && msg.attachments.length > 0 && onPreview && onLink && (
+            <ReplyAttachments files={msg.attachments} linkedIds={linkedIds} onPreview={onPreview} onLink={onLink} onUnlink={onUnlink} />
+          )}
+          {!wa && msg.quoted && <QuotedThread text={msg.quoted} count={msg.quotedCount} />}
         </div>
         {msg.note && <p className="text-[10px] text-[#A0A0B0] mt-1">{msg.note}</p>}
+        {onReply && !wa && !out && (
+          <button
+            type="button"
+            onClick={() => onReply(msg)}
+            className="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#1565C0] hover:border-[#C8D8FC] transition-colors"
+          >
+            <Reply className="w-3 h-3" /> Reply
+          </button>
+        )}
+        {children}
       </div>
     </div>
   );
 }
+
+/** The dentist's reply on the email demo case — the one with the changes. */
+const EMAIL_REPLY_DEMO_REPLY_ID = 'em5001-reply';
 
 // Seed a mock email + WhatsApp conversation for the case (prototype — local).
 function buildConversation(caseData: CaseForDetail, replied: boolean, missing: string[]): ConvMsg[] {
@@ -2232,20 +2402,35 @@ function buildConversation(caseData: CaseForDetail, replied: boolean, missing: s
   const emailSubject = missing.length
     ? fillTemplate(MISSING_INFO_EMAIL.subject, vars)
     : `Prescription received for Case ${caseData.id}`;
+  // The email reply demo (CASE-EM-5001): the automatic missing-info email, then
+  // the dentist's reply with attachments, changes to the order form and the
+  // earlier email quoted underneath — the four email scenarios start here.
+  if (caseData.id === EMAIL_REPLY_DEMO_CASE_ID) {
+    const first = { name: 'Smile Genius Lab', date: 'Yesterday', time: '16:20', body: emailBody };
+    return [
+      { id: 'em-1', channel: 'email', dir: 'out', name: first.name, initials: 'SG', date: first.date, time: first.time, subject: emailSubject, body: emailBody, auto: true },
+      {
+        id: EMAIL_REPLY_DEMO_REPLY_ID, channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '09:42',
+        subject: `Re: ${emailSubject}`, replyTo: { name: first.name, date: first.date, time: first.time, snippet: bodySnippet(emailBody) },
+        body: DEMO_REPLY_BODY, attachments: DEMO_REPLY_ATTACHMENTS,
+        quoted: quoteThread([first]), quotedCount: 1,
+      },
+    ];
+  }
   const msgs: ConvMsg[] = [
-    { id: 'em-1', channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '09:12', subject: emailSubject, body: emailBody },
+    { id: 'em-1', channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '09:12', subject: emailSubject, body: emailBody, auto: true },
     { id: 'wa-1', channel: 'whatsapp', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '10:40', body: `Hi Dr ${last}, just emailed you about case ${caseData.id} — happy to take the files over WhatsApp if that's quicker 👍` },
     { id: 'wa-2', channel: 'whatsapp', dir: 'in', name: dentist, initials: dInit, date: 'Yesterday', time: '11:05', body: `Thanks! I'll get the outstanding bits over shortly.` },
   ];
   if (replied) {
-    msgs.push({ id: 'em-2', channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:30', subject: `Re: ${emailSubject}`, replyTo: { name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', snippet: bodySnippet(emailBody) }, body: `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.` });
+    msgs.push({ id: 'em-2', channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:30', subject: `Re: ${emailSubject}`, replyTo: { name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', snippet: bodySnippet(emailBody) }, body: `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.`, quoted: quoteThread([{ name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', body: emailBody }]), quotedCount: 1 });
   } else {
     msgs.push({ id: 'wa-3', channel: 'whatsapp', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:15', body: `Uploading now — should be done in 10 mins 🙌` });
   }
   return msgs;
 }
 
-function ConversationPanel({ caseData, service, replied = false, onMarkReceived, initialTab = 'latest', pendingOutbound }: { caseData: CaseForDetail; service?: ServiceItem; replied?: boolean; onMarkReceived?: () => void; initialTab?: 'latest' | 'email' | 'whatsapp' | 'ai'; pendingOutbound?: { channel: Channel; body: string } | null }) {
+function ConversationPanel({ caseData, service, replied = false, onMarkReceived, initialTab = 'latest', pendingOutbound, initialReview = false }: { caseData: CaseForDetail; service?: ServiceItem; replied?: boolean; onMarkReceived?: () => void; initialTab?: 'latest' | 'email' | 'whatsapp' | 'ai'; pendingOutbound?: { channel: Channel; body: string } | null; /** Email reply demo — open Edit Case on the reply's changes straight away (?review=1). */ initialReview?: boolean }) {
   const { scoreCase } = useCaseScoring();
   const { toast } = useToast();
   // With a service → score that one; without → score the whole case.
@@ -2268,6 +2453,17 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   });
   const [draft, setDraft] = useState('');
   const [composeChannel, setComposeChannel] = useState<Channel>('email');
+
+  // ── Email replies (DS-2457 … DS-2460) ──────────────────────────────────────
+  // Replying in the thread works on every case; the attachments and the
+  // reviewed changes belong to the seeded demo case, whose state is stored so
+  // it outlives the drawer.
+  const isEmailDemo = caseData.id === EMAIL_REPLY_DEMO_CASE_ID;
+  const emailDemo = useEmailReplyDemo();
+  const [previewFile, setPreviewFile] = useState<ReplyAttachment | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(initialReview && isEmailDemo && !emailDemo.applied);
+  const [replyingTo, setReplyingTo] = useState<ConvMsg | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
 
   // ── WhatsApp channel state ─────────────────────────────────────────────────
   // Manual WhatsApp obeys the lab's WhatsApp communication setting: off, or no
@@ -2357,18 +2553,31 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
     );
   }
 
-  const allMsgs = csMsgs.length || inboxMsgs.length ? [...msgs, ...inboxMsgs, ...csMsgs] : msgs;
-  const emailMsgs = allMsgs.filter(m => m.channel === 'email');
-  const waMsgs = allMsgs.filter(m => m.channel === 'whatsapp');
-  const shown = activeTab === 'email' ? emailMsgs : activeTab === 'whatsapp' ? waMsgs : allMsgs;
-  const hasReply = msgs.some(m => m.channel === 'email' && m.dir === 'in');
-
   // Follow-up emails thread under the original subject ("Re: …") and quote
   // which mail they answer.
   const threadSubject = (() => {
     const s = msgs.find(m => m.channel === 'email' && m.subject)?.subject;
     return s ? (s.startsWith('Re:') ? s : `Re: ${s}`) : undefined;
   })();
+
+  // What the lab and the dentist added to the demo thread after the seed.
+  const demoMsgs: ConvMsg[] = isEmailDemo ? emailDemo.thread.map((t: DemoThreadMsg) => {
+    const answered = [...msgs, ...emailDemo.thread].find(m => m.id === t.replyToId);
+    return {
+      id: t.id, channel: 'email', dir: t.dir, name: t.name,
+      initials: t.dir === 'out' ? 'SG' : nameInitials(t.name),
+      date: t.date, time: t.time, body: t.body,
+      subject: t.system ? 'Case updated from the dentist’s reply' : threadSubject,
+      replyTo: answered ? { name: answered.name, date: answered.date, time: answered.time, snippet: bodySnippet(answered.body) } : undefined,
+      quoted: t.quoted, quotedCount: t.quotedCount, system: t.system,
+    };
+  }) : [];
+
+  const allMsgs = [...msgs, ...demoMsgs, ...inboxMsgs, ...csMsgs];
+  const emailMsgs = allMsgs.filter(m => m.channel === 'email');
+  const waMsgs = allMsgs.filter(m => m.channel === 'whatsapp');
+  const shown = activeTab === 'email' ? emailMsgs : activeTab === 'whatsapp' ? waMsgs : allMsgs;
+  const hasReply = msgs.some(m => m.channel === 'email' && m.dir === 'in');
 
   // ── Compose from a case scoring template ────────────────────────────────────
   // "Use template" opens a compose MODAL (same model as the Settings preview):
@@ -2531,9 +2740,122 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
     if (urgentArmed) { setConfirmUrgentOpen(true); return; }
     deliver(t, false);
   };
+  // ── Reply in the thread (DS-2459) ──────────────────────────────────────────
+  // The lab answers the dentist's email from here: "Re:" the same subject, the
+  // earlier emails quoted underneath (collapsed, as the dentist's are).
+  const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const threadEmails = () => allMsgs.filter(m => m.channel === 'email' && !m.system && !m.tag);
+  const startReply = (m: ConvMsg) => {
+    setReplyingTo(m);
+    setComposeChannel('email');
+    setReplyDraft('');
+  };
+  const sendThreadReply = () => {
+    const body = replyDraft.trim();
+    if (!body || !replyingTo) return;
+    const earlier = threadEmails();
+    const quoted = quoteThread(earlier);
+    if (isEmailDemo) {
+      addDemoThreadMsg({ id: `em5001-out-${Date.now()}`, dir: 'out', name: 'Smile Genius Lab', date: 'Today', time: nowTime(), body, quoted, quotedCount: earlier.length, replyToId: replyingTo.id });
+    } else {
+      setMsgs(prev => [...prev, { id: `new-${++idRef.current}`, channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Today', time: nowTime(), subject: threadSubject, replyTo: quoteOf(replyingTo), body, quoted, quotedCount: earlier.length }]);
+    }
+    recordEmail({
+      caseId: caseData.id,
+      trigger: 'manual',
+      recipientName: caseData.dentist,
+      recipientAddress: dentistEmailOnFile ?? `${caseData.dentist} (on file)`,
+      sender: MOCK_LAB_EMAIL,
+      subject: threadSubject,
+      body,
+    });
+    toast.success(`Reply sent to ${caseData.dentist}, in the same email thread`);
+    setReplyingTo(null);
+    setReplyDraft('');
+  };
+  // Demo only: the dentist answers the lab's reply, so the back and forth shows.
+  const lastDemo = emailDemo.thread.filter(t => !t.system).slice(-1)[0];
+  const awaitingDentist = isEmailDemo && lastDemo?.dir === 'out';
+  const simulateDentistAnswer = () => {
+    const earlier = threadEmails();
+    const answers = emailDemo.thread.filter(t => t.dir === 'in').length;
+    addDemoThreadMsg({
+      id: `em5001-in-${Date.now()}`, dir: 'in', name: caseData.dentist, date: 'Today', time: nowTime(),
+      body: answers === 0
+        ? `Thanks for checking. Yes, 21 to match 11: same shade and material. If anything else is missing just reply here.\n\nSophie`
+        : `Perfect, thank you.\n\nSophie`,
+      quoted: quoteThread(earlier), quotedCount: earlier.length, replyToId: lastDemo?.id,
+    });
+  };
+
+  // ── The reply's attachments (DS-2457) ──────────────────────────────────────
+  const linkToCase = (a: ReplyAttachment) => {
+    linkAttachment(a.id);
+    toast.success(`${a.name} linked to ${caseData.id}. It’s now in the case’s ${a.kind === 'scan' ? 'scan files' : 'attachments'}.`);
+  };
+
+  const unlinkFromCase = (a: ReplyAttachment) => {
+    unlinkAttachment(a.id);
+    toast.success(`${a.name} unlinked from ${caseData.id}. It stays on the email.`);
+  };
+
+  // ── Review and update from the reply (DS-2458) ─────────────────────────────
+  const svc0 = items[0];
+  const currentValues: ReplyFieldValues = {
+    teeth: svc0?.fdi ?? [],
+    material: svc0?.material ?? '',
+    shade: svc0?.shade ?? '',
+    requestedDelivery: caseData.requestedDelivery ?? '',
+  };
+  const proposedKeys = (Object.keys(DEMO_REPLY_PROPOSED) as (keyof ReplyFieldValues)[]);
+  const saveReview = (values: ReplyFieldValues) => {
+    const keys = Object.keys(values) as (keyof ReplyFieldValues)[];
+    const lines = keys.map(k => `${REPLY_FIELD_LABEL[k]}: ${formatReplyValue(k, currentValues[k])} → ${formatReplyValue(k, values[k])}`);
+    applyReplyChanges(values, CURRENT_USER, {
+      id: `em5001-sys-${Date.now()}`, dir: 'out', name: CURRENT_USER, date: 'Today', time: nowTime(),
+      body: lines.join('\n'), system: true,
+    });
+    setReviewOpen(false);
+    toast.success(`Case updated from ${caseData.dentist}’s reply: ${keys.map(k => REPLY_FIELD_LABEL[k]).join(', ')}`);
+  };
+  // The card under the reply: what it asks for, and the way into Edit Case.
+  const proposalCard = (
+    <div className={`mt-2 rounded-xl border px-3 py-2.5 ${emailDemo.applied ? 'bg-[#F0FDF4] border-[#BBF7D0]' : 'bg-[#FFFBEB] border-[#FDE68A]'}`}>
+      {emailDemo.applied ? (
+        <>
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#030213]"><CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" /> Reviewed and saved to the case by {emailDemo.appliedBy}</p>
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {(Object.keys(emailDemo.applied) as (keyof ReplyFieldValues)[]).map(k => (
+              <span key={k} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#BBF7D0] text-[#2F4F3A]">{REPLY_FIELD_LABEL[k]}: {formatReplyValue(k, emailDemo.applied![k])}</span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]"><Pencil className="w-3 h-3" /> This reply asks for changes to the case</p>
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {proposedKeys.map(k => (
+              <span key={k} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#FDE68A] text-[#5A5568]">{REPLY_FIELD_LABEL[k]}: <span className="font-semibold text-[#030213]">{formatReplyValue(k, DEMO_REPLY_PROPOSED[k])}</span></span>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
+            <span className="text-[10px] text-[#717182]">Nothing on the case changes until you review and update.</span>
+            <button
+              type="button"
+              onClick={() => setReviewOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity"
+            >
+              Review and update <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const simulateReply = () => {
     const body = `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.`;
-    setMsgs(prev => [...prev, { id: `reply-${++idRef.current}`, channel: 'email', dir: 'in', name: caseData.dentist, initials: nameInitials(caseData.dentist), date: 'Today', time: 'now', subject: threadSubject, replyTo: quoteOf(lastOutEmail), body }]);
+    setMsgs(prev => [...prev, { id: `reply-${++idRef.current}`, channel: 'email', dir: 'in', name: caseData.dentist, initials: nameInitials(caseData.dentist), date: 'Today', time: 'now', subject: threadSubject, replyTo: quoteOf(lastOutEmail), body, quoted: quoteThread(threadEmails()), quotedCount: threadEmails().length }]);
     // Recorded as well as shown, so the cases list flags the reply once this
     // drawer is closed — same as the WhatsApp side.
     recordInboundEmail({
@@ -2674,10 +2996,30 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
                       <span className="px-3 py-1 text-[10px] font-medium text-[#717182] bg-white border border-[#E0E0E6] rounded-full">{m.date}</span>
                     </div>
                   )}
-                  <ChannelBubble msg={m} showChannel={activeTab === 'latest'} />
+                  <ChannelBubble
+                    msg={m}
+                    showChannel={activeTab === 'latest'}
+                    linkedIds={emailDemo.linked}
+                    onPreview={setPreviewFile}
+                    onLink={linkToCase}
+                    onUnlink={unlinkFromCase}
+                    onReply={m.tag ? undefined : startReply}
+                  >
+                    {isEmailDemo && m.id === EMAIL_REPLY_DEMO_REPLY_ID && proposalCard}
+                  </ChannelBubble>
                 </Fragment>
               );
             })}
+
+            {/* Email demo: the lab replied — let the dentist answer back. */}
+            {awaitingDentist && activeTab !== 'whatsapp' && (
+              <div className="rounded-xl border border-dashed border-[#C8D8FC] bg-white px-4 py-3 flex flex-col items-center text-center gap-1.5">
+                <p className="text-[11px] text-[#717182]">Waiting on {caseData.dentist} to answer your reply.</p>
+                <button onClick={simulateDentistAnswer} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[#1565C0] bg-[#EEF4FF] border border-[#C8D8FC] hover:bg-[#E0EBFF] transition-colors">
+                  <Reply className="w-3.5 h-3.5" /> Simulate {caseData.dentist}’s answer
+                </button>
+              </div>
+            )}
 
             {/* Awaiting-reply nudge keeps the missing-info → score loop working */}
             {!hasReply && missing.length > 0 && onMarkReceived && (
@@ -2749,7 +3091,34 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
               {BLOCK_REASON_TEXT[waBlocked!]} WhatsApp messages can&apos;t be sent from this case.
             </p>
           )}
-          {composeChannel === 'email' ? (
+          {composeChannel === 'email' && replyingTo ? (
+            /* Replying in the thread — same subject, earlier emails quoted. */
+            <div className="border border-[#C8D8FC] rounded-xl overflow-hidden">
+              <div className="flex items-center gap-2 px-3 py-2 bg-[#F5F8FF] border-b border-[#E0E7FF]">
+                <Reply className="w-3.5 h-3.5 text-[#4D8EF7] flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-[#030213] truncate">Replying to {replyingTo.name}</p>
+                  {threadSubject && <p className="text-[10px] text-[#717182] truncate">{threadSubject}</p>}
+                </div>
+                <button onClick={() => { setReplyingTo(null); setReplyDraft(''); }} aria-label="Stop replying" className="w-6 h-6 rounded-md hover:bg-white flex items-center justify-center text-[#717182]"><X className="w-3.5 h-3.5" /></button>
+              </div>
+              <textarea
+                autoFocus
+                value={replyDraft}
+                onChange={(e) => setReplyDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendThreadReply(); }}
+                rows={4}
+                placeholder={`Write your reply to ${caseData.dentist}…`}
+                className="w-full px-3 py-2.5 text-sm text-[#030213] bg-white outline-none resize-none placeholder-[#A0A0B0]"
+              />
+              <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[#F0EFF6]">
+                <p className="text-[10px] text-[#A0A0B0] min-w-0 truncate">From {MOCK_LAB_EMAIL}{dentistEmailOnFile ? ` to ${dentistEmailOnFile}` : ''} · earlier emails are quoted below your reply</p>
+                <button onClick={sendThreadReply} disabled={!replyDraft.trim()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity disabled:opacity-40 flex-shrink-0">
+                  <Send className="w-3.5 h-3.5" /> Send reply
+                </button>
+              </div>
+            </div>
+          ) : composeChannel === 'email' ? (
             /* Emails start from a draft, not free-typing: one click opens the
                email draft modal seeded with this case's configured template —
                switch template, edit everything, then send. */
@@ -2807,6 +3176,97 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
             </>
           )}
         </div>
+      )}
+
+      {/* Attachment preview (DS-2457) — the eye icon on a reply's file. */}
+      {previewFile && (() => {
+        const Icon = ATTACHMENT_ICON[previewFile.kind];
+        const linked = emailDemo.linked.includes(previewFile.id);
+        return (
+          <ModalPortal>
+            <div className="fixed inset-0 z-[170] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setPreviewFile(null)} />
+              <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+                <div className="flex items-center gap-3 px-5 py-3.5 border-b border-[#F0EFF6]">
+                  <span className="w-8 h-8 rounded-lg bg-[#F3F3F5] flex items-center justify-center"><Icon className="w-4 h-4 text-[#5A5568]" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#030213] truncate">{previewFile.name}</p>
+                    <p className="text-[11px] text-[#717182]">{previewFile.size} · from {caseData.dentist}’s reply</p>
+                  </div>
+                  <button onClick={() => setPreviewFile(null)} aria-label="Close" className="w-8 h-8 rounded-lg hover:bg-[#F8F9FC] flex items-center justify-center text-[#717182]"><X className="w-4 h-4" /></button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto bg-[#F8F9FC] p-5 flex items-center justify-center">
+                  {previewFile.kind === 'image' ? (
+                    <div className="w-full max-w-md aspect-[4/3] rounded-xl bg-gradient-to-br from-[#3B3B48] to-[#1E1E26] flex items-end justify-center gap-3 pb-10 shadow-inner">
+                      {['A1', 'A2', 'A3'].map((t, i) => (
+                        <div key={t} className="flex flex-col items-center gap-1.5">
+                          <div className={`w-10 h-16 rounded-t-full rounded-b-lg ${i === 1 ? 'ring-2 ring-[#FBBF24]' : ''}`} style={{ background: ['#F4EEDF', '#EFE4CC', '#E7D7B6'][i] }} />
+                          <span className={`text-[10px] font-semibold ${i === 1 ? 'text-[#FBBF24]' : 'text-white/60'}`}>{t}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : previewFile.kind === 'scan' ? (
+                    <div className="w-full max-w-md aspect-[4/3] rounded-xl bg-white border border-[#E0E0E6] flex flex-col items-center justify-center gap-2">
+                      <svg viewBox="0 0 200 120" className="w-56 text-[#C8D8FC]" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round"><path d="M20 100 C 20 30, 180 30, 180 100" /></svg>
+                      <p className="text-xs font-semibold text-[#030213]">Upper arch · 3D scan</p>
+                      <p className="text-[11px] text-[#A0A0B0]">Drag to rotate in the 3D viewer once linked</p>
+                    </div>
+                  ) : (
+                    <div className="w-full max-w-sm aspect-[1/1.3] rounded-lg bg-white border border-[#E0E0E6] shadow-sm p-6 space-y-2.5">
+                      <p className="text-xs font-bold text-[#030213]">Prescription · {caseData.patientName}</p>
+                      <p className="text-[10px] text-[#717182]">{caseData.dentist} · {caseData.practice}</p>
+                      <div className="pt-2 space-y-1.5">
+                        {['Crown · UR1 (11), UL1 (21)', 'Material: E.max', 'Shade: A2', 'Return by 18-Dec-2026'].map(l => <p key={l} className="text-[11px] text-[#030213]">{l}</p>)}
+                      </div>
+                      {[80, 92, 70, 85, 60].map((w, i) => <div key={i} className="h-1.5 rounded bg-[#F0EFF6]" style={{ width: `${w}%` }} />)}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-[#F0EFF6]">
+                  {linked ? (<>
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0]"><Check className="w-3.5 h-3.5" /> Linked to case</span>
+                    <button onClick={() => unlinkFromCase(previewFile)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#D4183D] hover:border-[#FECACA] transition-colors"><Unlink className="w-3.5 h-3.5" /> Unlink</button>
+                  </>
+                  ) : (
+                    <button onClick={() => linkToCase(previewFile)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity">
+                      <Link2 className="w-3.5 h-3.5" /> Link to case
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </ModalPortal>
+        );
+      })()}
+
+      {/* Edit Case from the reply (DS-2458) — the live Quick edit form, opened
+          on the case with the reply's values filled in. Nothing updates until Save. */}
+      {reviewOpen && isEmailDemo && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[160] bg-[#F8F9FC]">
+            <Suspense fallback={null}>
+              <QuickEditCase
+                counterparty="lab"
+                prefillDraft={mergeEmailReplyDemo(caseData, { applied: emailDemo.applied ? null : DEMO_REPLY_PROPOSED, linked: [], thread: [] }) as unknown as ListCase}
+                onCancel={() => setReviewOpen(false)}
+                onSubmitted={() => setReviewOpen(false)}
+                editFromReply={{
+                  dentist: caseData.dentist,
+                  replyTime: 'Today, 09:42',
+                  replyBody: DEMO_REPLY_BODY,
+                  attachments: DEMO_REPLY_ATTACHMENTS,
+                  linkedIds: emailDemo.linked,
+                  onPreviewAttachment: setPreviewFile,
+                  onLinkAttachment: linkToCase,
+                  onUnlinkAttachment: unlinkFromCase,
+                  current: currentValues,
+                  proposed: emailDemo.applied ? {} : DEMO_REPLY_PROPOSED,
+                  onSave: saveReview,
+                }}
+              />
+            </Suspense>
+          </div>
+        </ModalPortal>
       )}
 
       <UrgentConfirmModal
@@ -4598,7 +5058,10 @@ export function ReadyForDispatchPanel({ lab, caseId, patient, dentist, clinic, o
   );
 }
 
-export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false, layout = 'classic' }: CaseDetailPageProps) {
+export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false, layout = 'classic' }: CaseDetailPageProps) {
+  // The email reply demo case picks up what the lab saved from the reply and
+  // the files it linked, so the page and the score show them.
+  const caseData = useEmailReplyDemoCase(caseDataIn);
   const v2 = layout === 'v2';
   const [orderFormOpen, setOrderFormOpen] = useState(false);
   const statusHost = useContext(CaseStatusSlot);
@@ -4618,7 +5081,9 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
     ownDateEdit.current = false;
     const was = seenRequested.current;
     seenRequested.current = { id: caseData.id, date: caseData.requestedDelivery };
-    if (!followRequestedDelivery || was.id !== caseData.id || was.date === caseData.requestedDelivery || own || latestDueDateChange(caseData.id)) return;
+    // The email reply demo saves its date from the reply here, so it follows too.
+    const follows = followRequestedDelivery || caseData.id === EMAIL_REPLY_DEMO_CASE_ID;
+    if (!follows || was.id !== caseData.id || was.date === caseData.requestedDelivery || own || latestDueDateChange(caseData.id)) return;
     setDeliveryDate(caseData.requestedDelivery ?? '');
   }, [caseData.id, caseData.requestedDelivery, deliveryDate]);
   // Conversion helpers — the rest of the app uses "DD-MMM-YYYY"; the date input expects ISO.
@@ -4696,13 +5161,19 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // and survives refresh / back-forward — e.g. /lab/cases/CASE-054?conversation=1.
   const [searchParams, setSearchParams] = useSearchParams();
   const threadOpen = searchParams.get('conversation') === '1';
-  const setThreadOpen = (open: boolean, channel?: 'email' | 'whatsapp' | 'ai') => {
+  const setThreadOpen = (open: boolean, channel?: 'email' | 'whatsapp' | 'ai', review = false) => {
     const next = new URLSearchParams(searchParams);
     if (open) next.set('conversation', '1'); else next.delete('conversation');
     if (open && channel) next.set('channel', channel);
     if (!open) next.delete('channel');
+    // ?review=1 opens Edit Case on the dentist's reply as the hub opens.
+    if (open && review) next.set('review', '1'); else next.delete('review');
     setSearchParams(next);
   };
+  // A dentist's email reply that still needs the lab (changes to review, files
+  // to link) — the header pill says so instead of "awaiting".
+  const emailReplyDemoState = useEmailReplyDemo();
+  const replyAction = replyActionFor(caseData.id, emailReplyDemoState);
   // A message the header just sent, handed to the hub so the bubble is there
   // when it opens. The panel is unmounted while the drawer is closed, so it
   // reads this once in its initialiser and never needs to clear it.
@@ -4953,7 +5424,19 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           <p className="mt-2 text-[11px] text-[#6A6A7A] leading-snug">Missing: {Array.from(new Set(missingRequirements)).join(', ')}</p>
         )}
         <div className="mt-3 space-y-2">
-          {replyReceived ? (
+          {replyAction ? (
+            replyNeedsAction(replyAction) ? (
+              <button type="button" onClick={() => setThreadOpen(true, 'email', replyAction.changes > 0)} className={`w-full flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
+                <Mail className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+                <span className="min-w-0 flex-1">{replyAction.changes > 0 ? `${caseData.dentist} replied` : 'Reply reviewed'}<span className="block font-normal text-[#5A5568]">{replyActionLabel(replyAction)}</span></span>
+                <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+              </button>
+            ) : (
+              <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+                <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist}’s reply reviewed · case updated
+              </p>
+            )
+          ) : replyReceived ? (
             <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
               <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist} replied · score {baseScore.percent}% → 100%
             </p>
@@ -5127,11 +5610,45 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               as a single unit: score on the left, what-to-do-about-it right. */}
           <div className="flex items-center gap-2.5 pl-2.5 pr-1.5 py-1 rounded-xl border border-[#E0E0E6] bg-white">
             <ScoreBadge score={caseScore} withDetails compact />
-            {(replyReceived || emailSent || isIncomplete) && (
+            {(replyReceived || emailSent || isIncomplete || replyAction) && (
               <span className="w-px self-stretch my-1 bg-[#F0EFF6] flex-shrink-0" />
             )}
             {/* Email-thread state when this case is in the missing-info loop. */}
-            {replyReceived ? (
+            {replyAction ? (
+              replyAction.changes > 0 ? (
+                // Replied with changes — straight into Edit Case on the reply.
+                <button
+                  onClick={() => setThreadOpen(true, 'email', true)}
+                  title={`${caseData.dentist} replied — review the changes they asked for`}
+                  className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[11px] font-semibold text-[#B45309] hover:bg-[#FEF3C7] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  {caseData.dentist} replied · {replyActionLabel(replyAction)}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#D4183D] ring-2 ring-white" />
+                </button>
+              ) : replyNeedsAction(replyAction) ? (
+                // Changes saved, files still in the email.
+                <button
+                  onClick={() => setThreadOpen(true, 'email')}
+                  title="Open the reply to link its files to the case"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF4FF] border border-[#C8D8FC] text-[11px] font-semibold text-[#1565C0] hover:bg-[#DBEAFE] transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
+                  Reply reviewed · {replyActionLabel(replyAction)}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => setThreadOpen(true, 'email')}
+                  title="Open the conversation"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D] hover:bg-[#DCFCE7] transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {caseData.dentist}’s reply reviewed · case updated
+                </button>
+              )
+            ) : replyReceived ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {caseData.dentist} replied · score updated {baseScore.percent}% → 100%
@@ -5782,6 +6299,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 replied={replyReceived}
                 onMarkReceived={markReplyReceived}
                 pendingOutbound={pendingOutbound}
+                initialReview={searchParams.get('review') === '1'}
                 initialTab={(() => {
                   // ?channel=whatsapp|email|ai opens the hub straight on that
                   // tab — the WhatsApp walkthrough deep-links to the WhatsApp

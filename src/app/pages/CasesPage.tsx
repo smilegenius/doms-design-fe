@@ -65,6 +65,7 @@ import { offlineLabStatusFor } from '../components/OfflineLabNotice';
 import ShipmentDetailsModal from '../components/carestack/ShipmentDetailsModal';
 import AddAppointmentModal from '../components/carestack/AddAppointmentModal';
 import AppointmentNotRequiredModal from '../components/carestack/AppointmentNotRequiredModal';
+import { EMAIL_REPLY_DEMO_CASE_ID, useEmailReplyDemo, replyActionFor, replyNeedsAction, replyActionLabel, mergeEmailReplyDemo } from '../data/emailReplyDemo';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1187,6 +1188,35 @@ export const whatsappDemoCase: Case = {
 };
 mockCases.unshift(whatsappDemoCase);
 
+// ── Email reply demo case ────────────────────────────────────────────────────
+// The lab's automatic missing-info email went out and the dentist has replied
+// with attachments and changes to the order form. Its Conversation hub carries
+// the four email scenarios (data/emailReplyDemo.ts): View thread, preview and
+// link attachments, review the changes in Edit Case, and reply in the thread.
+export const emailReplyDemoCase: Case = {
+  id: EMAIL_REPLY_DEMO_CASE_ID,
+  patientName: 'Liam Turner',
+  practice: 'Smile Genius Leeds',
+  dentist: 'Dr. Sophie Clarke',
+  lab: 'Smile Genius Lab',
+  services: ['Crown'],
+  serviceItems: [{
+    id: 'em5001-s1', name: 'Crown', status: 'sent-for-review', deliveryDate: null,
+    fdi: [11], material: '', shade: '', orderType: 'Private',
+    instructions: 'Crown UR1. Patient prefers a natural look.',
+    scanFileCount: 2,
+    attachmentCount: 0,
+  }],
+  status: 'sent-for-review',
+  createdAt: '08-Dec-2026',
+  updatedAt: '09-Dec-2026',
+  requestedDelivery: null,
+  hasAlert: false,
+  scanner: 'iTero',
+  source: 'email',
+};
+mockCases.unshift(emailReplyDemoCase);
+
 // ── Ready-for-dispatch demo case (clinic portal) ─────────────────────────────
 // A manual impressions case waiting to be printed and shipped — the example the
 // "new stage in manual case creation" walkthrough opens. Dispatching it from
@@ -1984,6 +2014,10 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   const [appointmentFilter, setAppointmentFilter] = useState<'all' | 'linked' | 'required' | 'not-required' | 'mapping-incomplete' | 'checking'>('all');
   // Quick time-window chip — operates on the case's last updated timestamp.
   const [timeFilter, setTimeFilter] = useState<'all' | '1h' | '1d' | '7d'>('all');
+  // Quick filter: dentist replies that still need the lab (changes to review,
+  // files to link). Lab only — the clinic is the side that replies.
+  const replyDemo = useEmailReplyDemo();
+  const [replyFilter, setReplyFilter] = useState(false);
 
   // ── Column visibility — saved per-user in localStorage so preferences persist ──
   type ColId = 'status' | 'caseId' | 'scannerDate' | 'createdAt' | 'updatedAt' | 'deliveryDate' | 'patient' | 'service' | 'score' | 'practice' | 'dentist' | 'lab' | 'carestack';
@@ -2276,9 +2310,16 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
         const s: CaseCareStackSummary = summariseCase(csRecords[c.id]);
         matchAppointment = appointmentFilter === 'checking' ? (s === 'pending' || s === 'checking' || s === 'searching') : s === appointmentFilter;
       }
-      return matchSearch && matchStatus && matchService && matchPractice && matchDentist && matchScanner && matchAlert && matchDelivery && matchTime && matchRescan && matchAppointment;
+      const matchReply = !replyFilter || replyNeedsAction(replyActionFor(c.id, replyDemo));
+      return matchSearch && matchStatus && matchService && matchPractice && matchDentist && matchScanner && matchAlert && matchDelivery && matchTime && matchRescan && matchAppointment && matchReply;
     });
-  }, [cases, showArchived, searchQuery, statusFilter, serviceFilter, practiceFilter, dentistFilter, scannerFilter, alertFilter, deliveryFilter, timeFilter, rescanFilter, rescanLinks, appointmentFilter, csRecords]);
+  }, [cases, showArchived, searchQuery, statusFilter, serviceFilter, practiceFilter, dentistFilter, scannerFilter, alertFilter, deliveryFilter, timeFilter, rescanFilter, rescanLinks, appointmentFilter, csRecords, replyFilter, replyDemo]);
+
+  // How many replies are waiting on the lab — the quick filter's red count.
+  const repliesToReview = useMemo(
+    () => cases.filter(c => !c.archived && replyNeedsAction(replyActionFor(c.id, replyDemo))).length,
+    [cases, replyDemo],
+  );
 
   // Archived count for the toggle label.
   const archivedCount = useMemo(() => cases.filter(c => c.archived).length, [cases]);
@@ -2342,6 +2383,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
 
   function clearFilters() {
     setSearchQuery('');
+    setReplyFilter(false);
     setStatusFilter('all');
     setServiceFilter('all');
     setPracticeFilter('all');
@@ -2396,6 +2438,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   if (alertFilter    !== 'all') activeFilters.push({ label: 'Alerts',    value: 'With alerts',                            onClear: () => setAlertFilter('all') });
   if (deliveryFilter !== 'all') activeFilters.push({ label: 'Delivery',  value: deliveryOptions.find(o => o.value === deliveryFilter)?.label ?? deliveryFilter, onClear: () => setDeliveryFilter('all') });
   if (rescanFilter   !== 'all') activeFilters.push({ label: 'Rescan',    value: rescanOptions.find(o => o.value === rescanFilter)?.label ?? rescanFilter,       onClear: () => setRescanFilter('all') });
+  if (replyFilter) activeFilters.push({ label: 'Quick filter', value: 'Replies to review', onClear: () => setReplyFilter(false) });
   if (appointmentFilter !== 'all') activeFilters.push({ label: 'Appointment', value: appointmentOptions.find(o => o.value === appointmentFilter)?.label ?? appointmentFilter, onClear: () => setAppointmentFilter('all') });
 
   const sortOptions = [
@@ -2710,6 +2753,29 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           </button>
         </div>
 
+        {/* Quick filters (lab) — what needs acting on, with a red count. */}
+        {!isClinic && !showArchived && (
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <button
+              type="button"
+              onClick={() => { setReplyFilter(f => !f); setCurrentPage(1); }}
+              aria-pressed={replyFilter}
+              title="Cases where the dentist replied and the lab still has changes to review or files to link"
+              className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                replyFilter
+                  ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]'
+                  : 'bg-white border-[#E0E0E6] text-[#5A5568] hover:border-[#FDE68A] hover:bg-[#FFFBEB]'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Replies to review
+              <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${repliesToReview > 0 ? 'bg-[#D4183D] text-white' : 'bg-[#F3F3F5] text-[#A0A0B0]'}`}>
+                {repliesToReview}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Active filter chips — surfaces every drawer filter that's been applied */}
         {activeFilters.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -2928,7 +2994,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                     : null;
                   const effectiveDelivery = dueDateChange?.next ?? (dateScope ? null : c.requestedDelivery);
                   const overdue = isOverdue(effectiveDelivery);
-                  const caseScore = scoreCase(c);
+                  // The email reply demo shows what the lab saved from the reply.
+                  const caseScore = scoreCase(mergeEmailReplyDemo(c, replyDemo));
+                  const replyAction = replyActionFor(c.id, replyDemo);
                   // Plan-limit teaser (lab): the paywalled demo case appears in the
                   // list with its data blurred and an "Upgrade plan" CTA where the
                   // status would be. Clicking anywhere raises the upgrade modal.
@@ -2939,7 +3007,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                   // news, and the lab shouldn't have to hover every row to
                   // find it.
                   const waReply = !locked && (c.whatsappReplyReceived || hasWhatsAppReply(c.id, allComms));
-                  const emailReply = !locked && (c.emailReplyReceived || hasEmailReply(c.id, allComms));
+                  const emailReply = !locked && (c.emailReplyReceived || hasEmailReply(c.id, allComms) || replyNeedsAction(replyAction));
                   return (
                     <React.Fragment key={c.id}>
                     {/* ── Parent row ── */}
@@ -3050,6 +3118,18 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                           )}
                           {!locked && followUpRows.length === 0 && needsReview(c) && (
                             <div className="mt-1"><AiReviewTag /></div>
+                          )}
+                          {/* The dentist replied and the lab has something to do. */}
+                          {!locked && replyAction && replyNeedsAction(replyAction) && (
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); openCase(c, { conversation: 'email' }); }}
+                              title={`${c.dentist} replied · ${replyActionLabel(replyAction)}`}
+                              className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7] transition-colors"
+                            >
+                              <Mail className="w-3 h-3" />
+                              {replyAction.changes > 0 ? 'Reply to review' : `${replyAction.filesToLink} file${replyAction.filesToLink === 1 ? '' : 's'} to link`}
+                            </button>
                           )}
                           {!locked && !visibleCols.caseId && (
                             <div className="text-[11px] font-semibold text-[#030213] mt-1">{c.id}</div>

@@ -4,7 +4,7 @@ import {
   Plus, X, Check, ChevronDown, ChevronRight,
   Pencil, Zap, Star, Upload, UploadCloud, Box, Image as ImageIcon,
   AlertCircle, Mail, Paperclip, ArrowLeft, PanelLeftClose, PanelLeftOpen, Copy, ExternalLink, Building2,
-  CloudOff, Loader2, CalendarDays, GitMerge, Info,
+  CloudOff, Loader2, CalendarDays, GitMerge, Info, ArrowRight,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useCaseScoring } from '../context/CaseScoringContext';
@@ -115,6 +115,35 @@ import {
 import { ArchPicker, StageDatePicker, StageDateList, stagesComplete } from '../components/DentureStages';
 import CreateCustomServiceModal from '../components/CreateCustomServiceModal';
 import { useCustomServices } from '../data/customServices';
+import DentistReplyPane from '../components/DentistReplyPane';
+import { REPLY_FIELD_LABEL, formatReplyValue, type ReplyAttachment, type ReplyFieldValues } from '../data/emailReplyDemo';
+
+/** Edit Case opened from a dentist's email reply (DS-2458). The form opens on
+    the case with the reply's values already in; nothing changes until Save. */
+export interface EditFromReply {
+  dentist: string;
+  replyTime: string;
+  replyBody: string;
+  attachments: ReplyAttachment[];
+  linkedIds: string[];
+  onPreviewAttachment?: (a: ReplyAttachment) => void;
+  onLinkAttachment?: (a: ReplyAttachment) => void;
+  onUnlinkAttachment?: (a: ReplyAttachment) => void;
+  /** The case as it is now. */
+  current: ReplyFieldValues;
+  /** What the reply asks for. */
+  proposed: ReplyFieldValues;
+  onSave: (values: ReplyFieldValues) => void;
+}
+
+// A field the dentist's reply changed — sits where the AI marks sit.
+function FromReplyTag() {
+  return (
+    <span title="Changed by the dentist’s reply — review before saving" className="inline-flex items-center gap-0.5 px-1 py-px rounded-full text-[8px] font-bold uppercase tracking-wider bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] flex-shrink-0">
+      <Mail className="w-2.5 h-2.5" /> From reply
+    </span>
+  );
+}
 
 // ── Per-category visibility + completeness rules ────────────────────────────
 // Some categories don't ask for material/shade (Orthodontics, Appliances) —
@@ -1136,7 +1165,7 @@ function IteroUploadPane({ uploadedCount, onUploadZip, onView3D, orderNumber = '
   );
 }
 
-export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraft, counterparty = 'clinic' }: {
+export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraft, counterparty = 'clinic', editFromReply }: {
   onCancel: () => void;
   onSubmitted: () => void;
   /** No longer rendered — kept on the parent so the route survives, but
@@ -1151,6 +1180,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
       case to a lab → step asks for the Lab. 'lab' = the lab is entering a case
       received from a clinic → the same step asks for the Clinic. */
   counterparty?: 'lab' | 'clinic';
+  /** Edit Case from a dentist's reply — Quick edit mode. */
+  editFromReply?: EditFromReply;
 }) {
   // Lab portal enters cases on behalf of a clinic; clinic portal picks a lab.
   const isLab = counterparty === 'lab';
@@ -1167,7 +1198,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   const whatsappComms = useWhatsAppComms();
   // Fields seeded from an email/document-sourced draft were extracted by AI, so
   // they're flagged with a sparkle for the user to review.
-  const aiPrefilled = !!prefillDraft && prefillDraft.source === 'email';
+  const aiPrefilled = !editFromReply && !!prefillDraft && prefillDraft.source === 'email';
   // CareStack mapping state for this draft — drives the tick / cross shown
   // next to the Patient and Dentist labels while the integration is on.
   const csEnabled = useCareStackEnabled();
@@ -1246,7 +1277,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(draft?.savedAt ?? null);
 
   // Auto-populated defaults — sit in a small strip at the top, all editable.
-  const [orderType, setOrderType]       = useState(draft?.orderType ?? ORDER_TYPES[0]);
+  const [orderType, setOrderType]       = useState(draft?.orderType ?? (editFromReply ? prefillDraft?.serviceItems?.[0]?.orderType : undefined) ?? ORDER_TYPES[0]);
   const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? defaultDeliveryISO());
   // Case Source — the way the case data reached the lab. Left blank by
   // default so the user explicitly picks Via Scanner / Impressions / SMS
@@ -1261,7 +1292,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
 
   // Required minimum surface — Patient name, Lab/Clinic, Services.
   const [patientName, setPatientName] = useState(draft?.patientName ?? prefillDraftSeed?.patientName ?? '');
-  const [labId, setLabId]             = useState(draft?.labId ?? prefillDraftSeed?.labId ?? '');
+  const [labId, setLabId]             = useState(draft?.labId ?? (editFromReply && isLab ? 'edit-clinic' : prefillDraftSeed?.labId) ?? '');
   const [selections, setSelections]   = useState<ServiceSelection[]>(draft?.selections ?? prefillDraftSeed?.selections ?? []);
 
   // ── Lab portal: create clinics & dentists inline (like patient creation) ──
@@ -1269,8 +1300,16 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   // types a new name to create one on the fly. New records live in local state
   // (merged into the pickers) and would persist on submit.
   const newIdRef = useRef(0);
-  const [customClinics, setCustomClinics]   = useState<NewClinic[]>([]);
-  const [customDentists, setCustomDentists] = useState<typeof mockStaffMembers>([]);
+  // Edit Case opens on an existing case: its clinic and dentist join the
+  // pickers (as the live form shows them) even when the demo directory
+  // doesn't list them.
+  const editClinic: NewClinic | null = editFromReply && prefillDraft && isLab
+    ? { id: 'edit-clinic', name: prefillDraft.practice, initials: initialsFor(prefillDraft.practice), avatarColor: CLINIC_AVATAR_COLORS[0] } as NewClinic
+    : null;
+  const [customClinics, setCustomClinics]   = useState<NewClinic[]>(() => (editClinic ? [editClinic] : []));
+  const [customDentists, setCustomDentists] = useState<typeof mockStaffMembers>(() => (editClinic && prefillDraft
+    ? [{ ...mockStaffMembers.find(m => m.staffType === 'Dentist')!, id: 'edit-dentist', practiceId: editClinic.id, practiceName: editClinic.name, name: prefillDraft.dentist }]
+    : []));
   // Reuse the group-portal's Add Practice / Add Staff modals for consistency.
   const [practiceModalOpen, setPracticeModalOpen] = useState(false);
   const [staffModalOpen, setStaffModalOpen]       = useState(false);
@@ -1287,7 +1326,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
     return [...custom, ...all.filter(d => d.practiceId === labId)];
   }, [isLab, labId, customDentists]);
   const [dentistId, setDentistId] = useState(() =>
-    draft?.dentistId ?? prefillDraftSeed?.dentistId ??
+    draft?.dentistId ?? (editFromReply && isLab ? 'edit-dentist' : prefillDraftSeed?.dentistId) ??
     (isLab ? '' : (mockStaffMembers.find(s => s.staffType === 'Dentist')?.id ?? ''))
   );
   // When the lab switches clinic, re-point the dentist to that clinic's first
@@ -2041,6 +2080,44 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
     if (sel) setActiveDetailsId(sel.itemId);
   };
 
+  // ── Edit from a dentist's reply ─────────────────────────────────────────────
+  // The reply's changes live on the first service. Reading them back from the
+  // form keeps the banner, the marks and the save in step with what the lab
+  // edits by hand.
+  const replyFormValues = (): ReplyFieldValues => {
+    const sel = selections[0];
+    return {
+      teeth: (sel?.teeth ?? []).map(codeToFdiNumber).filter((n): n is number => n !== null).sort((a, b) => a - b),
+      material: sel?.material ?? '',
+      shade: sel?.shade ?? '',
+      requestedDelivery: sel?.requestedDelivery ? isoToCaseDate(sel.requestedDelivery) : '',
+    };
+  };
+  const sameReplyValue = (a: unknown, b: unknown) => {
+    const norm = (v: unknown) => (v == null || v === '' || (Array.isArray(v) && !v.length) ? '' : JSON.stringify(v));
+    return norm(a) === norm(b);
+  };
+  const replyKeys = editFromReply
+    ? (Object.keys(editFromReply.proposed) as (keyof ReplyFieldValues)[]).filter(k => !sameReplyValue(editFromReply.proposed[k], editFromReply.current[k]))
+    : [];
+  const formNow = editFromReply ? replyFormValues() : null;
+  const replyChanges = replyKeys.map(key => ({ key, usingReply: sameReplyValue(formNow?.[key], editFromReply!.proposed[key]) }));
+  const setReplyField = (key: keyof ReplyFieldValues, v: ReplyFieldValues[keyof ReplyFieldValues]) => {
+    setSelections(prev => prev.map((sel, i) => {
+      if (i > 0) return sel;
+      if (key === 'teeth') return { ...sel, teeth: ((v as number[] | undefined) ?? []).map(fdiNumberToCode).filter(Boolean) };
+      if (key === 'requestedDelivery') return { ...sel, requestedDelivery: v ? caseDateToISO(v as string) : undefined };
+      return { ...sel, [key]: (v as string) ?? '' };
+    }));
+  };
+  const saveEditFromReply = () => {
+    if (!editFromReply) return;
+    const now = replyFormValues();
+    const keys = (Object.keys(now) as (keyof ReplyFieldValues)[]).filter(k => !sameReplyValue(now[k], editFromReply.current[k]));
+    if (keys.length === 0) { toast.info('No changes to save'); onCancel(); return; }
+    editFromReply.onSave(Object.fromEntries(keys.map(k => [k, now[k]])) as ReplyFieldValues);
+  };
+
   // Left-pane primary tab — exactly ONE of Order Form / iTero / Email / Add
   // Prescription, depending on how the case data arrives:
   //   • Case Source "Via Scanner" → live Order Form preview (no email here)
@@ -2048,7 +2125,9 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   //   • other email-fetched draft → the source email + prescription
   //   • manual / everything else  → upload card to auto-fetch the details
   // The 3D Model tab is always available next to it.
-  const primaryTab = caseSource === 'Via Scanner'
+  const primaryTab = editFromReply
+    ? { label: 'Dentist’s reply', icon: Mail, hint: 'The email the changes come from' }
+    : caseSource === 'Via Scanner'
     ? { label: 'Order Form',       icon: FileText,    hint: 'Preview the order form the lab will receive' }
     : isIteroEmail
       ? { label: 'iTero',            icon: IteroLogo,   hint: 'iTero scans received by email — upload the zip' }
@@ -2069,17 +2148,28 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
         <button
           onClick={onCancel}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#5A5568] hover:bg-[#F0EFF6] hover:text-[#030213] transition-colors"
-          title="Back to Cases"
+          title={editFromReply ? 'Back to the case' : 'Back to Cases'}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Back to Cases</span>
+          <span className="hidden sm:inline">{editFromReply ? 'Back to case' : 'Back to Cases'}</span>
         </button>
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-[#030213] truncate">Create Case</h1>
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${sourcePillTone}`}>
-            <SourcePillIcon className="w-2.5 h-2.5" />
-            {sourcePillLabel}
-          </span>
+          <h1 className="text-sm sm:text-base font-bold text-[#030213] truncate">{editFromReply ? 'Edit Case' : 'Create Case'}</h1>
+          {editFromReply ? (
+            <>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-[#ECFEFF] text-[#0F766E] border-[#A5F3FC]">
+                <Pencil className="w-2.5 h-2.5" /> Quick edit
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]">
+                <Mail className="w-2.5 h-2.5" /> From {editFromReply.dentist}’s reply
+              </span>
+            </>
+          ) : (
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${sourcePillTone}`}>
+              <SourcePillIcon className="w-2.5 h-2.5" />
+              {sourcePillLabel}
+            </span>
+          )}
         </div>
         <button
           onClick={onCancel}
@@ -2176,7 +2266,18 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               <PanelLeftClose className="w-3.5 h-3.5" />
             </button>
           </div>
-          {previewTab === 'primary' && (caseSource === 'Via Scanner' ? (
+          {previewTab === 'primary' && editFromReply ? (
+            <DentistReplyPane
+              dentist={editFromReply.dentist}
+              time={editFromReply.replyTime}
+              body={editFromReply.replyBody}
+              attachments={editFromReply.attachments}
+              linkedIds={editFromReply.linkedIds}
+              onPreview={editFromReply.onPreviewAttachment}
+              onLink={editFromReply.onLinkAttachment}
+              onUnlink={editFromReply.onUnlinkAttachment}
+            />
+          ) : previewTab === 'primary' && (caseSource === 'Via Scanner' ? (
             <OrderFormPane
               patientName={patientName}
               patientExtras={patientExtras}
@@ -2269,9 +2370,9 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
           return (
             <div className="mb-4 flex items-center justify-between gap-3 flex-wrap">
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl font-bold text-[#030213] leading-tight">Create Case</h1>
+                <h1 className="text-lg sm:text-xl font-bold text-[#030213] leading-tight">{editFromReply ? 'Edit Case' : 'Create Case'}</h1>
                 <p className="text-[11px] text-[#717182] leading-tight">
-                  Fill the essentials — everything else has defaults.
+                  {editFromReply ? 'Update the case details below.' : 'Fill the essentials — everything else has defaults.'}
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
@@ -2424,6 +2525,31 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
         {/* ── AI-review notice (email-made drafts only) — PM copy, red, same
             component on the case page and the list tag. ── */}
         {aiPrefilled && <AiReviewNotice className="max-w-6xl mx-auto mb-3" />}
+        {editFromReply && replyChanges.length > 0 && (
+          <div className="max-w-6xl mx-auto mb-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B45309]">
+              <Mail className="w-3.5 h-3.5" />
+              {editFromReply.dentist}’s reply asks for {replyChanges.length} change{replyChanges.length === 1 ? '' : 's'}. They’re filled in below. Nothing on the case changes until you press Update.
+            </p>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {replyChanges.map(c => (
+                <span key={c.key} className={`inline-flex items-center gap-1.5 pl-2 pr-1 py-0.5 rounded-lg text-[11px] border ${c.usingReply ? 'bg-white border-[#FDE68A] text-[#5A5568]' : 'bg-[#F8F9FC] border-[#E0E0E6] text-[#A0A0B0]'}`}>
+                  <span className="font-semibold text-[#030213]">{REPLY_FIELD_LABEL[c.key]}</span>
+                  {c.usingReply
+                    ? <>{formatReplyValue(c.key, editFromReply.current[c.key])} <ArrowRight className="w-3 h-3" /> <span className="font-semibold text-[#B45309]">{formatReplyValue(c.key, editFromReply.proposed[c.key])}</span></>
+                    : <>kept as {formatReplyValue(c.key, editFromReply.current[c.key])}</>}
+                  <button
+                    type="button"
+                    onClick={() => setReplyField(c.key, c.usingReply ? editFromReply.current[c.key] : editFromReply.proposed[c.key])}
+                    className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-[#4D8EF7] hover:bg-[#EEF4FF]"
+                  >
+                    {c.usingReply ? 'Undo' : 'Use reply'}
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Offline-lab notice — appears the moment a Low Potential or
             Non-participating lab is picked and STAYS pinned to the top of
@@ -2443,7 +2569,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
             cases until an account is connected. ── */}
         {isLab && liveScore.applicable && scoringEmails.connection.status !== 'connected' && (
           <div className="max-w-6xl mx-auto mb-3">
-            <ConnectEmailNotice variant="compact" />
+            {!editFromReply && <ConnectEmailNotice variant="compact" />}
           </div>
         )}
 
@@ -2747,6 +2873,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                                   {cat}
                                 </span>
                                 {aiPrefilled && hasDetails && <AiSparkle label title="Teeth, material & shade extracted from the prescription by AI — please review" />}
+                                {editFromReply && sel === selections[0] && replyChanges.some(c => c.usingReply) && <FromReplyTag />}
                                 {!aiPrefilled && aiFields[`service:${sel.itemId}`] != null && <AiSparkle label confidence={aiFields[`service:${sel.itemId}`]} />}
                               </div>
                               {hasDetails ? (
@@ -2972,11 +3099,13 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                                   <span className="flex items-center gap-1 text-[10px] font-semibold text-[#030213] min-w-0">
                                     <span className="truncate">{sel.material || <span className="text-[#A0A0B0] italic font-normal">—</span>}</span>
                                     {aiPrefilled && sel.material && <AiSparkle label />}
+                                    {editFromReply && sel === selections[0] && replyChanges.some(c => c.key === 'material' && c.usingReply) && <FromReplyTag />}
                                     {!aiPrefilled && sel.material && aiFields[`service:${sel.itemId}:material`] != null && <AiSparkle label confidence={aiFields[`service:${sel.itemId}:material`]} />}
                                   </span>
                                   <span className="flex items-center gap-1 text-[10px] font-semibold text-[#030213] min-w-0">
                                     <span className="truncate">{sel.shade || <span className="text-[#A0A0B0] italic font-normal">—</span>}</span>
                                     {aiPrefilled && sel.shade && <AiSparkle label />}
+                                    {editFromReply && sel === selections[0] && replyChanges.some(c => c.key === 'shade' && c.usingReply) && <FromReplyTag />}
                                     {!aiPrefilled && sel.shade && aiFields[`service:${sel.itemId}:shade`] != null && <AiSparkle label confidence={aiFields[`service:${sel.itemId}:shade`]} />}
                                   </span>
                                 </div>
@@ -3119,14 +3248,14 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
             >
               Cancel
             </button>
-            <button
+            {!editFromReply && <button
               onClick={handleSaveDraft}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:bg-[#F8F9FC] hover:border-[#BFDBFE] hover:text-[#1565C0] transition-colors"
               title="Save the current form state so you can finish it later"
             >
               <FileText className="w-4 h-4" />
               Save as draft
-            </button>
+            </button>}
           </div>
           <div className="flex items-center gap-4 ml-auto flex-wrap">
             {/* Status pills — each essential field gets its own coloured
@@ -3164,6 +3293,15 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                 </span>
               )}
               <div className="flex items-stretch">
+            {editFromReply ? (
+              <button
+                onClick={saveEditFromReply}
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-95 shadow-[0_4px_12px_rgba(77,142,247,0.35)] transition-all"
+              >
+                <Check className="w-4 h-4" strokeWidth={3} />
+                Update
+              </button>
+            ) : (
             <button
               onClick={handleSubmit}
               disabled={!canSubmit}
@@ -3173,6 +3311,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               {followUp ? <GitMerge className="w-4 h-4" /> : <Check className="w-4 h-4" strokeWidth={3} />}
               {followUp ? `Add to ${followUp.case.id}` : !isLab && caseSource === 'Impressions (By Post)' ? 'Ready for Dispatch' : 'Create case'}
             </button>
+            )}
 
                 {followUpMatch && (
                   <button

@@ -32,6 +32,20 @@ export interface FlowEntry {
 
 export const FLOWS: FlowEntry[] = [
   {
+    // WhatsApp and email epic — lab settings + the case Conversation hub.
+    // 9-Dec: email replies added (DS-2457 … DS-2460), so it moves to December.
+    title: 'WhatsApp and email',
+    description: 'Step-by-step walkthrough of how the lab talks to dentists over WhatsApp and email: connecting the Business account, automated messages on scoring outcomes, manual sends from the Conversation hub, the audit trail and the WhatsApp Inbox for unmatched messages. Updated 9 Dec: email replies. A reply shows only the dentist’s new message, with earlier emails behind “View thread”. Attachments can be previewed and linked to the case. Changes the dentist asks for open in Edit Case for the lab to review and save, so nothing updates by itself. The lab can reply in the same email thread.',
+    detail: 'Lab · Conversation hub · Email replies · WhatsApp Inbox',
+    icon: <MessageCircle className="w-5 h-5 text-[#15803D]" />,
+    badge: 'Walkthrough',
+    accent: '#15803D',
+    accentSoft: '#F0FDF4',
+    path: '/flows/whatsapp',
+    date: '9 Dec 2026',
+    month: '2026-12',
+  },
+  {
     // Portal v2 (7-Dec): a proposed new shell, Flows only. Modules move to the header,
     // the sidebar holds the open module's quick filters, and cases list as cards.
     title: 'Portal v2 — header menu & case cards',
@@ -44,20 +58,6 @@ export const FLOWS: FlowEntry[] = [
     path: '/flows/v2',
     date: '7 Dec 2026',
     month: '2026-12',
-  },
-  {
-    // WhatsApp communication epic — lab settings + the case Conversation hub.
-    // 13-Nov: updated (WhatsApp Inbox for unmatched messages), so it leads November.
-    title: 'WhatsApp communication',
-    description: 'Step-by-step walkthrough of the lab’s WhatsApp channel: connecting the Business account, automated messages on scoring outcomes, manual sends from the Conversation hub and the recorded audit trail. Updated 13 Nov: messages that can’t be matched to a case wait in the WhatsApp Inbox, where the lab assigns each one to one of the dentist’s open cases. It then shows in that case’s thread, and can be unassigned or reassigned.',
-    detail: 'Lab · Conversation hub · WhatsApp Inbox',
-    icon: <MessageCircle className="w-5 h-5 text-[#15803D]" />,
-    badge: 'Walkthrough',
-    accent: '#15803D',
-    accentSoft: '#F0FDF4',
-    path: '/flows/whatsapp',
-    date: '13 Nov 2026',
-    month: '2026-11',
   },
   {
     // 13-Nov: updated (lab settings, full statement page 2, case label, split Print), so it leads November.
