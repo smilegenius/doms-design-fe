@@ -2,21 +2,24 @@
 // Flows only. The same cases as the portal's list (mockCases + Quick Create
 // cases), shown as horizontal cards instead of table rows, so each one can
 // carry its progress timeline, every service with its teeth, the due-date
-// countdown and the files on the case. The left column holds the module's
-// key quick filters (More filters holds the rest); each count is worked out against the other filters in use.
+// countdown and the files on the case. 10-Dec (user): no filter sidebar —
+// six quick-filter cards sit above the cases, and Status went back into the
+// main filter, which is v1's own "Filter By" drawer (FilterDrawer), same
+// fields, same Active Filters chips. Each card's count is worked out against
+// the other filters in use.
 // A card opens the portal's own Case Details inside the v2 shell.
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, ArrowUpDown, Building2, CalendarClock, CalendarX, Check, ChevronRight, FileText, FlaskConical, FolderOpen,
-  Layers, Paperclip, Plus, ScanLine, Search, SlidersHorizontal, Stethoscope, X,
+  AlertTriangle, ArrowUpDown, Building2, CalendarClock, CalendarX, Check, ChevronRight, Filter, FlaskConical,
+  Layers, Paperclip, PencilLine, Plus, ScanLine, Search, Stethoscope, Truck, Workflow, X,
 } from 'lucide-react';
 import { Case, CaseStatus, STATUS_STYLE, SourceIcon, StatusBadge, mockCases, sourceLabel } from '../pages/CasesPage';
 import { useCreatedCases } from '../data/createdCases';
 import CreatedByIcon from '../components/CreatedByIcon';
 import { caseCreatedBy } from '../data/caseProvenance';
 import type { V2Portal } from './V2Layout';
-import V2Sidebar, { FilterGroup, FilterList, FilterOption, MoreFilters, useV2Sidebar } from './V2Sidebar';
+import FilterDrawer from '../components/FilterDrawer';
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2';
 
@@ -49,17 +52,28 @@ const STATUS_LABEL: Record<CaseStatus, string> = {
   refinement: 'Refinement', 'on-hold': 'On Hold', completed: 'Completed',
 };
 
-type View = 'all' | 'attention' | 'overdue' | 'week' | 'open';
+type View = 'all' | 'progress' | 'drafts' | 'dispatch' | 'attention' | 'overdue' | 'week';
 type Sort = 'due' | 'updated' | 'created';
-interface Filters { view: View; status: CaseStatus | null; party: string | null; service: string | null; dentist: string | null }
-const NO_FILTERS: Filters = { view: 'all', status: null, party: null, service: null, dentist: null };
+type Delivery = 'all' | 'overdue' | 'upcoming' | 'no-date';
+interface Filters {
+  view: View; status: CaseStatus | null; party: string | null; service: string | null; dentist: string | null;
+  scanner: string | null; delivery: Delivery; alerts: boolean;
+}
+const NO_FILTERS: Filters = { view: 'all', status: null, party: null, service: null, dentist: null, scanner: null, delivery: 'all', alerts: false };
 
-const VIEW_TEST: Record<View, (c: Case) => boolean> = {
-  all: () => true,
-  open: c => !DONE.includes(c.status),
-  attention: needsAttention,
-  overdue: isOverdue,
-  week: dueThisWeek,
+// Ready for Dispatch: on the clinic side it's the status (made, waiting to be
+// posted to the lab). The lab never sees that status, so on the lab side it is
+// the cases through quality check — the next step is shipping them.
+const viewTest = (v: View, isLab: boolean) => (c: Case): boolean => {
+  switch (v) {
+    case 'all': return true;
+    case 'progress': return !DONE.includes(c.status) && c.status !== 'draft' && c.status !== 'ready-for-dispatch';
+    case 'drafts': return c.status === 'draft';
+    case 'dispatch': return isLab ? c.status === 'quality-check' : c.status === 'ready-for-dispatch';
+    case 'attention': return needsAttention(c);
+    case 'overdue': return isOverdue(c);
+    case 'week': return dueThisWeek(c);
+  }
 };
 
 export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
@@ -84,16 +98,22 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('due');
   const [shown, setShown] = useState(12);
-  const side = useV2Sidebar();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const set = (patch: Partial<Filters>) => { setF(prev => ({ ...prev, ...patch })); setShown(12); };
 
   const term = q.trim().toLowerCase();
-  const matches = (c: Case, skip?: keyof Filters) =>
-    (skip === 'view' || VIEW_TEST[f.view](c))
-    && (skip === 'status' || !f.status || c.status === f.status)
-    && (skip === 'party' || !f.party || partyOf(c) === f.party)
-    && (skip === 'service' || !f.service || c.services.includes(f.service))
-    && (skip === 'dentist' || !f.dentist || c.dentist === f.dentist)
+  const matches = (c: Case, skipView = false) =>
+    (skipView || viewTest(f.view, isLab)(c))
+    && (!f.status || c.status === f.status)
+    && (!f.party || partyOf(c) === f.party)
+    && (!f.service || c.services.includes(f.service))
+    && (!f.dentist || c.dentist === f.dentist)
+    && (!f.scanner || c.scanner === f.scanner)
+    && (f.delivery === 'all'
+      || (f.delivery === 'overdue' && isOverdue(c))
+      || (f.delivery === 'upcoming' && !!c.requestedDelivery && !isOverdue(c))
+      || (f.delivery === 'no-date' && !c.requestedDelivery))
+    && (!f.alerts || c.hasAlert)
     && (!term || [c.id, c.patientName, c.dentist, c.lab, c.practice, ...c.services].some(s => s.toLowerCase().includes(term)));
 
   const visible = useMemo(() => {
@@ -104,52 +124,38 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
     return [...list].sort((a, b) => key(a) - key(b));
   }, [all, f, term, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Counts for one group, against every filter except that group's own.
-  const countBy = (skip: keyof Filters, keyOf: (c: Case) => string | string[]) => {
-    const m = new Map<string, number>();
-    all.filter(c => matches(c, skip)).forEach(c => [keyOf(c)].flat().forEach(k => m.set(k, (m.get(k) ?? 0) + 1)));
-    return m;
-  };
-  const viewBase = all.filter(c => matches(c, 'view'));
-  const statusCounts = countBy('status', c => c.status);
-  const partyCounts = countBy('party', partyOf);
-  const serviceCounts = countBy('service', c => c.services);
-  const dentistCounts = countBy('dentist', c => c.dentist);
+  // Card counts: every filter in use except the quick view itself.
+  const viewBase = all.filter(c => matches(c, true));
 
-  const chips: { label: string; clear: () => void }[] = [
-    ...(f.view !== 'all' ? [{ label: VIEWS.find(v => v.id === f.view)!.label, clear: () => set({ view: 'all' }) }] : []),
-    ...(f.status ? [{ label: STATUS_LABEL[f.status], clear: () => set({ status: null }) }] : []),
-    ...(f.party ? [{ label: f.party, clear: () => set({ party: null }) }] : []),
-    ...(f.service ? [{ label: f.service, clear: () => set({ service: null }) }] : []),
-    ...(f.dentist ? [{ label: f.dentist, clear: () => set({ dentist: null }) }] : []),
+  // v1's drawer options — 'all' plus every value in this portal's cases.
+  const uniq = (xs: string[]) => Array.from(new Set(xs.filter(Boolean))).sort();
+  const opt = (allLabel: string, xs: string[]) => [{ value: 'all', label: allLabel }, ...uniq(xs).map(x => ({ value: x, label: x }))];
+  const statusOptions = [{ value: 'all', label: 'All Statuses' }, ...STATUS_ORDER.filter(st => isLab ? st !== 'ready-for-dispatch' : true).map(st => ({ value: st, label: STATUS_LABEL[st] }))];
+  const partyLabel = isLab ? 'Practice' : 'Lab';
+  const deliveryOptions = [
+    { value: 'all', label: 'All delivery dates' },
+    { value: 'overdue', label: 'Overdue' },
+    { value: 'upcoming', label: 'Upcoming (not yet due)' },
+    { value: 'no-date', label: 'No delivery date set' },
   ];
+  const alertOptions = [
+    { value: 'all', label: 'All cases (with or without alert)' },
+    { value: 'alerts', label: 'Cases with active alerts' },
+  ];
+  const toVal = (v: string) => (v === 'all' ? null : v);
 
-  // The sidebar keeps the filters people reach for every day: the quick views and status,
-  // each with its badge's own icon and colour. Lab / practice, service and dentist sit
-  // under More filters on the right of the toolbar.
-  const keyActive = (f.view !== 'all' ? 1 : 0) + (f.status ? 1 : 0);
-  const moreActive = (f.party ? 1 : 0) + (f.service ? 1 : 0) + (f.dentist ? 1 : 0);
-  const sidebar = (
-    <V2Sidebar state={side} active={keyActive} onReset={() => set({ view: 'all', status: null })}>
-      <FilterGroup title="Quick views">
-        {VIEWS.map(v => (
-          <FilterOption key={v.id} on={f.view === v.id} onClick={() => set({ view: v.id })} count={viewBase.filter(VIEW_TEST[v.id]).length} icon={v.icon} color={v.color} alert={v.id === "attention" || v.id === "overdue" || v.id === "week"}>
-            {v.label}
-          </FilterOption>
-        ))}
-      </FilterGroup>
-      <FilterGroup title="Status">
-        {STATUS_ORDER.filter(s => statusCounts.get(s)).map(s => {
-          const Icon = STATUS_STYLE[s].icon;
-          return (
-            <FilterOption key={s} on={f.status === s} onClick={() => set({ status: f.status === s ? null : s })} count={statusCounts.get(s)!} icon={<Icon />} color={STATUS_STYLE[s].text}>
-              {STATUS_LABEL[s]}
-            </FilterOption>
-          );
-        })}
-      </FilterGroup>
-    </V2Sidebar>
-  );
+  // The Active Filters chips, as v1 shows them.
+  const chips: { label: string; value: string; clear: () => void }[] = [
+    ...(f.view !== 'all' ? [{ label: 'Quick filter', value: QUICK.find(v => v.id === f.view)!.label, clear: () => set({ view: 'all' }) }] : []),
+    ...(f.status ? [{ label: 'Status', value: STATUS_LABEL[f.status], clear: () => set({ status: null }) }] : []),
+    ...(f.service ? [{ label: 'Service', value: f.service, clear: () => set({ service: null }) }] : []),
+    ...(f.party ? [{ label: partyLabel, value: f.party, clear: () => set({ party: null }) }] : []),
+    ...(f.dentist ? [{ label: 'Dentist', value: f.dentist, clear: () => set({ dentist: null }) }] : []),
+    ...(f.scanner ? [{ label: 'Scanner', value: f.scanner, clear: () => set({ scanner: null }) }] : []),
+    ...(f.delivery !== 'all' ? [{ label: 'Delivery', value: deliveryOptions.find(o => o.value === f.delivery)!.label, clear: () => set({ delivery: 'all' }) }] : []),
+    ...(f.alerts ? [{ label: 'Alerts', value: 'With alerts', clear: () => set({ alerts: false }) }] : []),
+  ];
+  const drawerActive = chips.filter(c => c.label !== 'Quick filter').length;
 
   const body = (
     <div className="p-4 sm:p-6 max-w-[1400px]">
@@ -159,9 +165,6 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
         <span className="px-2 py-0.5 rounded-full bg-[#F0EFF6] text-xs font-semibold text-[#3A3A4A] tabular-nums mr-2" title={`${visible.length} of ${all.length} cases`}>
           {visible.length === all.length ? all.length : `${visible.length} / ${all.length}`}
         </span>
-        <button type="button" onClick={() => side.setDrawer(true)} className={`lg:hidden inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-[#E0E0E6] bg-white text-sm font-medium text-[#1F1F2E] ${FOCUS}`}>
-          <SlidersHorizontal className="w-4 h-4" aria-hidden /> Quick filters{keyActive ? ` · ${keyActive}` : ''}
-        </button>
         <label className="relative flex-1 min-w-[220px] max-w-[420px]">
           <Search className="w-4 h-4 text-[#4A4A5A] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
           <input
@@ -172,24 +175,54 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
             className={`w-full h-10 pl-9 pr-3 rounded-lg border border-[#E0E0E6] bg-white text-sm placeholder:text-[#8A8A9A] ${FOCUS}`}
           />
         </label>
-        <MoreFilters active={moreActive} onClear={() => set({ party: null, service: null, dentist: null })} summary={`${visible.length} of ${all.length} cases`} className="ml-auto">
-          <FilterList title={isLab ? 'Practice' : 'Lab'} counts={partyCounts} value={f.party} onPick={v => set({ party: v })} />
-          <FilterList title="Service" counts={serviceCounts} value={f.service} onPick={v => set({ service: v })} />
-          <FilterList title="Dentist" counts={dentistCounts} value={f.dentist} onPick={v => set({ dentist: v })} />
-        </MoreFilters>
+        <span className="ml-auto" />
         <SortMenu value={sort} onChange={setSort} />
+        {/* v1's filter button — opens the same "Filter By" drawer. */}
+        <button type="button" onClick={() => setDrawerOpen(true)} title="Filters" aria-label={`Filters${drawerActive ? ` · ${drawerActive} active` : ''}`}
+          className={`relative w-10 h-10 rounded-lg bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity flex items-center justify-center flex-shrink-0 ${FOCUS}`}>
+          <Filter className="w-4 h-4 text-white" aria-hidden />
+          {drawerActive > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#4D8EF7] text-[10px] font-bold flex items-center justify-center ring-2 ring-white shadow">{drawerActive}</span>
+          )}
+        </button>
         <button type="button" onClick={onCreate} className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm ${FOCUS}`}><Plus className="w-4 h-4" aria-hidden /> Add new Case</button>
+      </div>
+
+      {/* Quick filters — one card each, the count against the other filters in use. Click again to clear. */}
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4" role="group" aria-label="Quick filters">
+        {QUICK.map(v => {
+          const on = f.view === v.id;
+          const n = viewBase.filter(viewTest(v.id, isLab)).length;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => set({ view: on ? 'all' : v.id })}
+              title={v.id === 'dispatch' && isLab ? 'Through quality check — ready to ship' : v.label}
+              className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left min-w-0 transition-all ${FOCUS} ${on ? 'bg-white shadow-[0_4px_14px_rgba(3,2,19,0.08)]' : 'bg-white border-[#E0E0E6] hover:border-[#C9C5D9]'}`}
+              style={on ? { borderColor: v.color, boxShadow: `0 0 0 1px ${v.color}` } : undefined}
+            >
+              <span className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color: v.color, background: `${v.color}14` }} aria-hidden>{v.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-[#4A4A5A] truncate leading-tight">{v.label}</span>
+                <span className={`block text-[17px] font-semibold tabular-nums leading-tight ${v.alert && n > 0 ? '' : 'text-[#030213]'}`} style={v.alert && n > 0 ? { color: v.color } : undefined}>{n}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
+          <span className="text-sm text-[#717182]">Active Filters:</span>
           {chips.map(c => (
-            <span key={c.label} className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full bg-[#EEF4FF] border border-[#C8D8FC] text-xs font-medium text-[#1E4FB8]">
-              {c.label}
-              <button type="button" onClick={c.clear} aria-label={`Remove ${c.label}`} className={`p-0.5 rounded-full hover:bg-[#DCE8FF] ${FOCUS}`}><X className="w-3 h-3" /></button>
+            <span key={`${c.label}-${c.value}`} className="inline-flex items-center gap-2 px-3 py-1 bg-[#E3F2FD] text-[#1565C0] rounded-full text-sm">
+              <span><span className="font-medium">{c.label}:</span> {c.value}</span>
+              <button type="button" onClick={c.clear} aria-label={`Remove ${c.label}`} className={`hover:text-[#D4183D] transition-colors rounded ${FOCUS}`}><X className="w-3.5 h-3.5" /></button>
             </span>
           ))}
-          <button type="button" onClick={() => set(NO_FILTERS)} className={`text-xs font-medium text-[#4A4A5A] hover:text-[#030213] underline underline-offset-2 rounded ${FOCUS}`}>Clear all</button>
+          <button type="button" onClick={() => set(NO_FILTERS)} className={`px-2 py-1 text-sm font-medium text-[#5A5568] hover:text-[#030213] rounded ${FOCUS}`}>Clear All</button>
         </div>
       )}
 
@@ -214,18 +247,38 @@ export default function V2CasesPage({ portal, frame, onOpen, onCreate }: {
     </div>
   );
 
-  return <>{frame(sidebar, body)}</>;
+  return (
+    <>
+      {frame(null, body)}
+      <FilterDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        filters={[
+          { label: 'Status', value: f.status ?? 'all', options: statusOptions, onChange: v => set({ status: toVal(v) as CaseStatus | null }) },
+          { label: 'Service', value: f.service ?? 'all', options: opt('All Services', all.flatMap(c => c.services)), onChange: v => set({ service: toVal(v) }) },
+          { label: partyLabel, value: f.party ?? 'all', options: opt(isLab ? 'All Practices' : 'All Labs', all.map(partyOf)), onChange: v => set({ party: toVal(v) }) },
+          { label: 'Dentist', value: f.dentist ?? 'all', options: opt('All Dentists', all.map(c => c.dentist)), onChange: v => set({ dentist: toVal(v) }) },
+          { label: 'Scanner', value: f.scanner ?? 'all', options: opt('All Scanners', all.map(c => c.scanner)), onChange: v => set({ scanner: toVal(v) }) },
+          { label: 'Delivery Date', value: f.delivery, options: deliveryOptions, onChange: v => set({ delivery: v as Delivery }) },
+          { label: 'Alerts', value: f.alerts ? 'alerts' : 'all', options: alertOptions, onChange: v => set({ alerts: v === 'alerts' }) },
+        ]}
+        onApply={() => setDrawerOpen(false)}
+        onReset={() => { set({ ...NO_FILTERS, view: f.view }); setDrawerOpen(false); }}
+      />
+    </>
+  );
 }
 
 // ── Quick views ──────────────────────────────────────────────────────────────
 // Colours from the status badges: amber for attention, rose for overdue (On Hold's).
 
-const VIEWS: { id: View; label: string; icon: ReactNode; color: string }[] = [
-  { id: 'all', label: 'All cases', icon: <Layers />, color: '#4D8EF7' },
-  { id: 'open', label: 'Open', icon: <FolderOpen />, color: '#7C3AED' },
-  { id: 'attention', label: 'Needs attention', icon: <AlertTriangle />, color: '#B45309' },
-  { id: 'overdue', label: 'Overdue', icon: <CalendarX />, color: '#BE123C' },
-  { id: 'week', label: 'Due in 7 days', icon: <CalendarClock />, color: '#E65100' },
+const QUICK: { id: Exclude<View, 'all'>; label: string; icon: ReactNode; color: string; alert?: boolean }[] = [
+  { id: 'progress', label: 'In progress', icon: <Workflow />, color: '#4D8EF7' },
+  { id: 'drafts', label: 'Drafts', icon: <PencilLine />, color: '#7C3AED' },
+  { id: 'dispatch', label: 'Ready for Dispatch', icon: <Truck />, color: '#0F766E' },
+  { id: 'attention', label: 'Need Attention', icon: <AlertTriangle />, color: '#B45309', alert: true },
+  { id: 'overdue', label: 'Overdue', icon: <CalendarX />, color: '#BE123C', alert: true },
+  { id: 'week', label: 'Due in 7 Days', icon: <CalendarClock />, color: '#E65100', alert: true },
 ];
 
 // ── Sort: an icon button (7-Dec, user) with the choices in a small menu ──

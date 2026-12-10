@@ -3,9 +3,9 @@
 // v2 moves them into the header (same icons as the v1 sidebar) and gives the
 // left column to the open module's own quick filters. A module that has none
 // (yet) runs full width. The real portals and their Layout are unchanged.
-// 7-Dec: the menu follows the LIVE product's items (Clinic: Overview, Lab Work, Patients, Invoices, Analytics, Help — Lab Work
+// 7-Dec: the menu follows the LIVE product's items (Clinic: Home — renamed from Overview 10-Dec, Lab Work, Patients, Invoices, Analytics, Help — Lab Work
 // stays 2nd, the user's call;
-// Lab: Overview, Cases, Practices, Dentists, Patients, Help) plus the prototype's extra modules. The lab's
+// Lab: Home, Cases, Practices, Dentists, Patients, Help) plus the prototype's extra modules. The lab's
 // Invoices sits in the menu (the compact track has room); Analytics and WhatsApp under More. Help opens the support chat (V2Help), as live.
 
 import { ComponentType, ReactNode, useEffect, useState } from 'react';
@@ -29,7 +29,7 @@ export interface V2NavItem { id: string; label: string; icon: Icon; iconClass?: 
 
 export const V2_NAV: Record<V2Portal, V2NavItem[]> = {
   clinic: [
-    { id: 'overview', label: 'Overview', icon: OverviewIcon },
+    { id: 'overview', label: 'Home', icon: OverviewIcon },
     { id: 'cases', label: 'Lab Work', icon: CasesIcon },
     { id: 'patients', label: 'Patients', icon: Users },
     { id: 'invoices', label: 'Invoices', icon: FilledFileText },
@@ -38,7 +38,7 @@ export const V2_NAV: Record<V2Portal, V2NavItem[]> = {
     { id: 'help', label: 'Help', icon: CircleHelp },
   ],
   lab: [
-    { id: 'overview', label: 'Overview', icon: OverviewIcon },
+    { id: 'overview', label: 'Home', icon: OverviewIcon },
     { id: 'cases', label: 'Cases', icon: CasesIcon },
     { id: 'practices', label: 'Practices', icon: Hospital },
     { id: 'dentists', label: 'Dentists', icon: Contact },
@@ -102,7 +102,7 @@ export default function V2Layout({ portal, active, onNavigate, sidebar, children
         <button type="button" onClick={() => setMenuOpen(o => !o)} aria-label="Menu" aria-expanded={menuOpen} className={`lg:hidden ${iconBtn}`}>
           {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
-        <button type="button" onClick={() => go('overview')} aria-label="Overview" className={`flex-shrink-0 rounded ${FOCUS}`}>
+        <button type="button" onClick={() => go('overview')} aria-label="Home" className={`flex-shrink-0 rounded ${FOCUS}`}>
           <SmileGeniusWordmark gradientId="v2_wordmark" smileFill="url(#v2_wordmark)" className="w-[118px] h-auto" />
         </button>
 

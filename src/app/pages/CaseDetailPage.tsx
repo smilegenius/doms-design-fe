@@ -49,7 +49,18 @@ import type { Case as ListCase } from './CasesPage';
 // Edit Case is the Quick edit form (QuickCreateCasePage), as on the live
 // product. Loaded lazily: that page imports this one, so a static import
 // would be circular.
+/** v2 info strip column (11-Dec). */
+const InfoCol = ({ label, children, sub, last }: { label: string; children: React.ReactNode; sub?: React.ReactNode; last?: boolean }) => (
+  <div className={`min-w-0 px-4 py-2.5 ${last ? '' : 'md:border-r border-[#EEEEF3]'}`}>
+    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9A9AAA] leading-tight">{label}</p>
+    <div className="mt-0.5 text-[13px] font-semibold text-[#030213] flex items-center gap-1 min-w-0 leading-tight">{children}</div>
+    {sub && <div className="mt-0.5 text-[11px] text-[#6A6A7A] truncate leading-tight">{sub}</div>}
+  </div>
+);
+
 const QuickEditCase = lazy(() => import('./QuickCreateCasePage'));
+// Lazy too: OrderForm's imports lead back here (rules.ts), a static import breaks load order.
+const OrderFormFullView = lazy(() => import('../newCase/OrderForm').then(m => ({ default: m.OrderFormFullView })));
 import {
   EMAIL_REPLY_DEMO_CASE_ID, DEMO_REPLY_ATTACHMENTS, DEMO_REPLY_BODY, DEMO_REPLY_PROPOSED, REPLY_FIELD_LABEL, formatReplyValue,
   useEmailReplyDemo, linkAttachment, unlinkAttachment, applyReplyChanges, addDemoThreadMsg,
@@ -84,6 +95,7 @@ import {
 import { DENTURE_SERVICES, DENTURE_STAGES, archLabel, isDentureService, findFollowUpMatch, nextStageRow, stageOrdersFor, stageRowsFor, stageRowsFromOrders, isoToCaseDate as isoToStageDate, caseDateToISO, type StageRow } from '../data/dentureStages';
 import { StageDatePicker, StageStatusCell } from '../components/DentureStages';
 import EmailComposer, { type EmailComposerHandle, type ComposerFile } from '../components/EmailComposer';
+import { portalOrderFormModel } from '../newCase/portalOrderForm';
 
 // Conversation hub entry point — parked while the CareStack flow is reviewed.
 const SHOW_CONVERSATION_HUB = false;
@@ -5415,45 +5427,27 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
   );
   const quickActions = (
     <aside aria-label="Quick actions" className="w-[300px] flex-shrink-0 mr-6 mt-2 mb-6 sticky top-2 space-y-3">
-      {/* Completeness + chase */}
-      <section className="bg-white border border-[#E0E0E6] rounded-xl p-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A] mb-3">Case completeness</p>
-        <ScoreBadge score={caseScore} withDetails compact />
-        {isIncomplete && !emailSent && !replyReceived && missingRequirements.length > 0 && (
-          <p className="mt-2 text-[11px] text-[#6A6A7A] leading-snug">Missing: {Array.from(new Set(missingRequirements)).join(', ')}</p>
-        )}
-        <div className="mt-3 space-y-2">
-          {replyAction ? (
-            replyNeedsAction(replyAction) ? (
-              <button type="button" onClick={() => setThreadOpen(true, 'email')} className={`w-full flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
-                <Mail className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
-                <span className="min-w-0 flex-1">{replyAction.changes > 0 ? `${caseData.dentist} replied` : 'Reply reviewed'}<span className="block font-normal text-[#5A5568]">{replyActionLabel(replyAction)}</span></span>
-                <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
-              </button>
-            ) : (
-              <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
-                <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist}’s reply reviewed · case updated
-              </p>
-            )
-          ) : replyReceived ? (
-            <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
-              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist} replied · score {baseScore.percent}% → 100%
-            </p>
-          ) : emailSent ? (
-            <button type="button" onClick={() => setThreadOpen(true)} className="w-full flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-medium text-[#4338CA] hover:bg-[#E0E7FF]">
-              <MessageSquare className="w-3.5 h-3.5" />Awaiting {caseData.dentist}
-            </button>
-          ) : isIncomplete ? (
-            <>
-              <button type="button" onClick={() => sendMissingInfoEmail()} className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90">
-                <Send className="w-3.5 h-3.5" />Email dentist
-              </button>
-              <button type="button" onClick={sendMissingInfoWhatsApp} className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534]">
-                <MessageCircle className="w-3.5 h-3.5" />WhatsApp dentist
-              </button>
-            </>
-          ) : null}
-        </div>
+      {/* 10-Dec (user): the order form comes first, then Scans & full view, then the actions;
+          completeness and its Email / WhatsApp chase sit below them. */}
+      <section className="bg-white border border-[#E0E0E6] rounded-xl p-3 space-y-2">
+        <button type="button" onClick={() => setOrderFormOpen(true)}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg border border-[#C8D8FC] bg-[#EEF4FF] text-left hover:bg-[#E3EDFF] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+          <span className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 text-[#2F62D6]"><FileText className="w-[18px] h-[18px]" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[#1E4FB8]">View order form</span>
+            <span className="block text-[11px] text-[#4A5A7A]">Print or download</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#2F62D6] flex-shrink-0" />
+        </button>
+        <button type="button" onClick={() => setFullViewOpen(true)}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg border border-[#E0E0E6] bg-white text-left hover:bg-[#F6F7FA] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+          <span className="w-9 h-9 rounded-lg bg-[#F3F6FF] flex items-center justify-center flex-shrink-0 text-[#2F62D6]"><Eye className="w-[18px] h-[18px]" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[#1F1F2E]">Scans &amp; full view</span>
+            <span className="block text-[11px] text-[#6A6A7A]">3D viewer, order form, teeth chart</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#A0A0B0] flex-shrink-0" />
+        </button>
       </section>
 
       {/* Everything else for this case */}
@@ -5468,19 +5462,30 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               : [];
           if (!targets.length) return null;
           return (
-            <div className="px-1 pt-1 pb-2 mb-1 space-y-2 border-b border-[#F0EFF6]">
-              {targets.map(t => (
-                <button key={t.key} type="button" onClick={() => setReceivedModal(t.label ? { label: t.label } : {})}
-                  className="w-full h-10 inline-flex items-center gap-2 px-3 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
-                  <Check className="w-4 h-4 flex-shrink-0" />
-                  <span className="flex-1 text-left">Mark as Received</span>
-                  {t.name && <span className="max-w-[45%] truncate px-1.5 py-px rounded-md bg-white/25 text-[11px] font-semibold">{t.name}</span>}
-                </button>
-              ))}
+            // 10-Dec (user): one row per service — its chip, in the service's own colour, then a primary button.
+            <div className="px-1 pt-1 pb-2 mb-1 space-y-1.5 border-b border-[#F0EFF6]">
+              {targets.map(t => {
+                const st = t.name ? (SERVICE_ICON_COLOR[t.name] ?? { bg: '#F6F7FA', color: '#3A3A4A' }) : null;
+                return (
+                  <div key={t.key} className="flex items-center gap-1.5 pl-1.5 pr-1 py-1 rounded-lg border border-[#F0EFF6]">
+                    {t.name && st ? (
+                      <span title={t.name} className="min-w-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold whitespace-nowrap" style={{ background: st.bg, color: st.color }}>
+                        <span className="w-3.5 h-3.5 rounded flex items-center justify-center text-[8px] font-bold bg-white/70 flex-shrink-0">{t.name[0]}</span>
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                    ) : (
+                      <span className="text-[12px] font-semibold text-[#1F1F2E]">Whole case</span>
+                    )}
+                    <button type="button" onClick={() => setReceivedModal(t.label ? { label: t.label } : {})}
+                      className="ml-auto flex-shrink-0 h-7 inline-flex items-center gap-1 px-2 rounded-md text-[10.5px] font-semibold whitespace-nowrap text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+                      <Check className="w-3 h-3" /> Mark as Received
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           );
         })()}
-        {qaRow(<FileText />, 'View order form', () => setOrderFormOpen(true), 'Print or download')}
         {(() => {
           const scans = serviceItems.reduce((n, si) => n + (si.scanFileCount ?? 0), 0);
           const files = serviceItems.reduce((n, si) => n + (si.attachmentCount ?? 0), 0);
@@ -5488,7 +5493,6 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
             () => toast.success(`Downloading ${scans + files} file${scans + files === 1 ? '' : 's'} for ${caseData.id} (zip)`),
             `${scans} scan file${scans === 1 ? '' : 's'} · ${files} attachment${files === 1 ? '' : 's'}`);
         })()}
-        {qaRow(<Eye />, 'Scans & full view', () => setFullViewOpen(true), '3D viewer, order form, teeth chart')}
         {qaRow(<StickyNote />, 'Lab notes', () => setNotesOpen(true))}
         {qaRow(<Clock />, 'Case timeline', () => setTimelineOpen(true), 'Every status, who and when')}
         {onRequestStatusChange && qaRow(<Pencil />, 'Change status', onRequestStatusChange)}
@@ -5504,6 +5508,47 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
         )}
       </section>
     </aside>
+  );
+  const completenessBar = (
+    <ModalPortal>
+      {/* 10-Dec (user): completeness and its chase float at the bottom right, in one row. */}
+      <section aria-label="Case completeness" className="fixed bottom-5 right-6 z-40 max-w-[calc(100vw-3rem)] flex items-center gap-3 pl-3 pr-2 py-2 bg-white/95 backdrop-blur border border-[#E0E0E6] rounded-2xl shadow-[0_8px_28px_rgba(3,2,19,0.14)]">
+        <span className="min-w-0 max-w-[300px]"><ScoreBadge score={caseScore} withDetails compact /></span>
+        <div className="flex items-center gap-2 flex-shrink-0 empty:hidden">
+          {replyAction ? (
+            replyNeedsAction(replyAction) ? (
+              <button type="button" onClick={() => setThreadOpen(true, 'email')} className={`max-w-[280px] flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
+                <Mail className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+                <span className="min-w-0 flex-1">{replyAction.changes > 0 ? `${caseData.dentist} replied` : 'Reply reviewed'}<span className="block font-normal text-[#5A5568]">{replyActionLabel(replyAction)}</span></span>
+                <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+              </button>
+            ) : (
+              <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+                <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist}’s reply reviewed · case updated
+              </p>
+            )
+          ) : replyReceived ? (
+            <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist} replied · score {baseScore.percent}% → 100%
+            </p>
+          ) : emailSent ? (
+            <button type="button" onClick={() => setThreadOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-medium text-[#4338CA] hover:bg-[#E0E7FF]">
+              <MessageSquare className="w-3.5 h-3.5" />Awaiting {caseData.dentist}
+            </button>
+          ) : isIncomplete ? (
+            <>
+              <button type="button" onClick={() => sendMissingInfoEmail()} className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90">
+                <Send className="w-3.5 h-3.5" />Email dentist
+              </button>
+              <button type="button" onClick={sendMissingInfoWhatsApp} className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534]">
+                <MessageCircle className="w-3.5 h-3.5" />WhatsApp dentist
+              </button>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+    </ModalPortal>
   );
 
   // The case's heading: ID, status, who created it, archived / rescan marks. Classic: in the identity card. v2: up in the back row.
@@ -5924,35 +5969,28 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
 
         {/* Details grid — always shown, like the live case card */}
         {v2 ? (
-          /* 7-Dec · v2: four "who / when" blocks in the listing's type scale — an icon tile, the name, then
-             label · value rows. Same fields and controls as the classic grid. */
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
-            {([
-              { key: 'patient', title: 'Patient', tone: ['#EEF4FF', '#2F62D6', '#F6F9FF', '#DCE7FB'], icon: <UserIcon />, name: <>
+          /* 11-Dec (user: "very messy … should take less space"): one white strip, four columns split by
+             hairlines — a small label, the name, then a single muted line built only from values that exist.
+             Received via (header pill) and Created by (header) aren't repeated here. */
+          (() => {
+            const join = (...v: (string | null | undefined | false)[]) => v.filter(Boolean).join(' · ');
+            const submittedBy = caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab) : undefined;
+            const age = join(caseData.patientAge != null && `${caseData.patientAge} y`, caseData.patientGender, caseData.patientRef && `ID ${caseData.patientRef}`);
+            const other = viewerPortal === 'clinic'
+              ? { label: offlineLabStatus ? 'Lab · Non-participating' : 'Lab', name: caseData.lab ?? 'Not assigned', mapping: null as React.ReactNode,
+                  sub: join('+44 20 7946 0012', LAB_POSTAL_ADDRESSES[caseData.lab ?? '']) }
+              : { label: 'Clinic', name: caseData.practice, mapping: csEnabled && csRecord ? <MappingIcon mapping={csRecord.practice} entity="Practice" /> : null,
+                  sub: join('+44 20 7946 0000', submittedBy && `Submitted by ${submittedBy}`) };
+            return (
+              <div className="grid grid-cols-2 md:grid-cols-4 rounded-xl border border-[#E6E6EE] bg-white">
+                <InfoCol label="Patient" sub={age || undefined}>
                   <span className="truncate">{caseData.patientName}</span>
                   {csEnabled && csRecord && <MappingIcon mapping={csRecord.patient} entity="Patient" />}
-                </>, rows: [
-                  ['Age / Gender', caseData.patientAge != null || caseData.patientGender ? `${caseData.patientAge ?? '—'} / ${caseData.patientGender ?? '—'}` : '—'],
-                  ['Patient ID', caseData.patientRef ?? '—'],
-                ] },
-              // The block shows the other side of the case: the clinic sees its lab, the lab sees the clinic.
-              viewerPortal === 'clinic'
-              ? { key: 'lab', title: offlineLabStatus ? 'Lab · Non-participating' : 'Lab', tone: ['#DDF5EA', '#047857', '#F3FBF7', '#D3EEE1'], icon: <Microscope />, name: <>
-                  <span className="truncate">{caseData.lab ?? 'Not assigned'}</span>
-                </>, rows: [
-                  ['Phone', '+44 20 7946 0012'],
-                  ['Address', LAB_POSTAL_ADDRESSES[caseData.lab ?? ''] ?? '—'],
-                  ['Submitted by', caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab ?? '—') : caseData.practice],
-                ] }
-              : { key: 'clinic', title: 'Clinic', tone: ['#DDF5EA', '#047857', '#F3FBF7', '#D3EEE1'], icon: <Building2 />, name: <>
-                  <span className="truncate">{caseData.practice}</span>
-                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.practice} entity="Practice" />}
-                </>, rows: [
-                  ['Phone', '+44 20 7946 0000'],
-                  ['Address', '—'],
-                  ['Submitted by', caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab ?? '—') : caseData.practice],
-                ] },
-              { key: 'dentist', title: 'Dentist', tone: ['#EDE8FF', '#6D28D9', '#F8F6FF', '#E4DDFA'], icon: <Stethoscope />, name: <>
+                </InfoCol>
+                <InfoCol label={other.label} sub={other.sub ? <span title={other.sub}>{other.sub}</span> : undefined}>
+                  <span className="truncate">{other.name}</span>{other.mapping}
+                </InfoCol>
+                <InfoCol label="Dentist">
                   <span className="truncate">{caseData.dentist}</span>
                   {csEnabled && csRecord && <MappingIcon mapping={csRecord.dentist} entity="Dentist" />}
                   <button type="button" onClick={() => setPrivateInfoOpen(true)}
@@ -5960,33 +5998,12 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                     className="flex-shrink-0 inline-flex items-center justify-center w-5 h-5 rounded text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors">
                     <LockIcon className="w-3 h-3" />
                   </button>
-                </>, rows: [
-                  ['Created by', `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})`],
-                  ['Received via', receivedVia],
-                ] },
-              { key: 'dates', title: 'Dates', tone: ['#FDEBD3', '#B45309', '#FFF9F2', '#F6E2C8'], icon: <CalendarDays />, name: <span className="truncate">Created {caseData.createdAt}</span>, rows: [
-                  ['Assignee', 'Unassigned'],
-                ] },
-            ] as { key: string; title: string; tone: [string, string, string, string]; icon: React.ReactNode; name: React.ReactNode; rows: [string, string][] }[]).map(b => (
-              <div key={b.key} className="px-4 py-3.5 min-w-0 rounded-xl border" style={{ background: b.tone[2], borderColor: b.tone[3] }}>
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4" style={{ background: b.tone[0], color: b.tone[1] }}>{b.icon}</span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: b.tone[1] }}>{b.title}</p>
-                    <p className="text-[14px] font-semibold text-[#030213] flex items-center gap-1.5 min-w-0">{b.name}</p>
-                  </div>
-                </div>
-                <dl className="mt-2.5 space-y-1">
-                  {b.rows.map(([k, v]) => (
-                    <div key={k} className="flex items-baseline gap-2 text-xs min-w-0">
-                      <dt className="w-[84px] flex-shrink-0 text-[#6A6A7A]">{k}</dt>
-                      <dd className="text-[#1F1F2E] truncate" title={v}>{v}</dd>
-                    </div>
-                  ))}
-                  {b.key === 'dates' && !caseDateScope && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <dt className={`w-[84px] flex-shrink-0 ${missingDeliveryDate ? 'text-[#BE123C] font-semibold' : 'text-[#6A6A7A]'}`}>Delivery date</dt>
-                      <dd className="flex-1 min-w-0">
+                </InfoCol>
+                <InfoCol label="Created" last sub={
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {caseDateScope ? <span>Delivery {caseDateScope === 'service' ? 'per service' : 'per stage'}</span> : (
+                      <>
+                        <span className={missingDeliveryDate ? 'text-[#BE123C] font-semibold' : ''}>Delivery</span>
                         <input type="date" aria-label="Delivery date" value={toIsoDate(deliveryDate)}
                           onChange={(e) => {
                             const next = fromIsoDate(e.target.value);
@@ -5995,26 +6012,23 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                             setDeliveryDate(next);
                             onDeliveryDateChange?.(next);
                           }}
-                          className={`w-full h-7 text-xs px-2 rounded-md border outline-none transition-colors ${missingDeliveryDate ? 'border-[#FECDD3] bg-[#FFF1F2] focus:border-[#D4183D]' : 'border-[#E0E0E6] focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20'}`} />
-                      </dd>
-                    </div>
-                  )}
-                  {b.key === 'dates' && caseDateScope && (
-                    <div className="flex items-baseline gap-2 text-xs">
-                      <dt className="w-[84px] flex-shrink-0 text-[#6A6A7A]">Delivery</dt>
-                      <dd className="text-[#1F1F2E]">{caseDateScope === 'service' ? 'Per service' : 'Per stage'}</dd>
-                    </div>
-                  )}
-                  {b.key === 'dates' && csEnabled && (
-                    <button onClick={() => setCsDrawerOpen(true)} title="Open the CareStack integration for this case"
-                      className={`mt-1 inline-flex items-start gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold border hover:opacity-80 max-w-full text-left ${csMeta.cls}`}>
-                      <Plug className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="leading-snug">{summaryLabel(csRecord)}</span>
+                          className={`h-5 min-w-0 text-[11px] px-1 rounded border outline-none ${missingDeliveryDate ? 'border-[#FECDD3] bg-[#FFF1F2]' : 'border-[#E0E0E6] focus:border-[#4D8EF7]'}`} />
+                      </>
+                    )}
+                    <span className="text-[#C0C0CC]">·</span><span className="truncate">Unassigned</span>
+                  </span>
+                }>
+                  <span className="truncate">{caseData.createdAt}</span>
+                  {csEnabled && (
+                    <button onClick={() => setCsDrawerOpen(true)} title={summaryLabel(csRecord)}
+                      className={`ml-auto flex-shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border hover:opacity-80 ${csMeta.cls}`}>
+                      <Plug className="w-3 h-3" />
                     </button>
                   )}
-                </dl>
+                </InfoCol>
               </div>
-            ))}
-          </div>
+            );
+          })()
         ) : (
           <div className={`px-5 py-5 grid gap-x-6 gap-y-5 border-t border-[#F0EFF6] ${v2 ? 'grid-cols-2 md:grid-cols-3 2xl:grid-cols-5' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'}`}>
             {/* Patient */}
@@ -6274,7 +6288,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
 
       </div>
       {v2 && quickActions}
+      {v2 && completenessBar}
       </div>
+      {/* Room under the page so the floating completeness bar never covers the last content. */}
+      {v2 && <div aria-hidden className="h-20 flex-shrink-0" />}
 
       {/* Conversation side drawer — portalled so it covers the full viewport
           (over the top bar + sidebar), same right-slide pattern as elsewhere. */}
@@ -6385,7 +6402,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
         />
       )}
 
-      {orderFormOpen && <OrderFormModal caseData={caseData} onClose={() => setOrderFormOpen(false)} />}
+      {/* 10-Dec (user): v2 opens the latest Dental Order Form (the A4 sheet, the lab's Settings › Order Form look). */}
+      {orderFormOpen && (v2
+        ? <Suspense fallback={null}><OrderFormFullView model={portalOrderFormModel(caseData, LAB_POSTAL_ADDRESSES[caseData.lab ?? 'Smile Genius Lab'] ?? '—')} onClose={() => setOrderFormOpen(false)} /></Suspense>
+        : <OrderFormModal caseData={caseData} onClose={() => setOrderFormOpen(false)} />)}
 
       {/* Case Timeline modal — opens from the compact pill in the identity card */}
       {timelineOpen && (
