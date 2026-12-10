@@ -83,6 +83,7 @@ import {
 } from '../data/rescanDetection';
 import { DENTURE_SERVICES, DENTURE_STAGES, archLabel, isDentureService, findFollowUpMatch, nextStageRow, stageOrdersFor, stageRowsFor, stageRowsFromOrders, isoToCaseDate as isoToStageDate, caseDateToISO, type StageRow } from '../data/dentureStages';
 import { StageDatePicker, StageStatusCell } from '../components/DentureStages';
+import EmailComposer, { type EmailComposerHandle, type ComposerFile } from '../components/EmailComposer';
 
 // Conversation hub entry point — parked while the CareStack flow is reviewed.
 const SHOW_CONVERSATION_HUB = false;
@@ -2161,6 +2162,10 @@ interface ConvMsg {
   attachments?: ReplyAttachment[];
   /** A record line in the thread (e.g. "Order form updated"), not a message. */
   system?: boolean;
+  /** Emails written in the open composer keep their formatting. */
+  html?: string;
+  /** Files the lab attached to an email it sent. */
+  sentFiles?: ComposerFile[];
 }
 
 // The earlier emails of a thread, quoted the way a mail client does, newest first.
@@ -2357,7 +2362,24 @@ function ChannelBubble({ msg, showChannel, linkedIds = [], onPreview, onLink, on
               <p className="text-[10px] text-[#A0A0B0] italic truncate">“{msg.replyTo.snippet}”</p>
             </div>
           )}
-          <pre className="text-xs text-[#030213] whitespace-pre-wrap font-sans leading-relaxed">{msg.body}</pre>
+          {msg.html ? (
+            <div
+              className="text-xs text-[#030213] leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#1565C0] [&_a]:underline"
+              // Sanitised by cleanEmailHtml when it was sent.
+              dangerouslySetInnerHTML={{ __html: msg.html }}
+            />
+          ) : (
+            <pre className="text-xs text-[#030213] whitespace-pre-wrap font-sans leading-relaxed">{msg.body}</pre>
+          )}
+          {!wa && msg.sentFiles && msg.sentFiles.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {msg.sentFiles.map((f, i) => (
+                <span key={`${f.name}-${i}`} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/70 border border-[#E0E0E6] text-[10px] text-[#030213]">
+                  <Paperclip className="w-3 h-3 text-[#717182]" /> {f.name} <span className="text-[#A0A0B0]">{f.size}</span>
+                </span>
+              ))}
+            </div>
+          )}
           {!wa && msg.attachments && msg.attachments.length > 0 && onPreview && onLink && (
             <ReplyAttachments files={msg.attachments} linkedIds={linkedIds} onPreview={onPreview} onLink={onLink} onUnlink={onUnlink} />
           )}
@@ -2458,7 +2480,9 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   const [previewFile, setPreviewFile] = useState<ReplyAttachment | null>(null);
   const [reviewOpen, setReviewOpen] = useState(initialReview && isEmailDemo && !emailDemo.applied);
   const [replyingTo, setReplyingTo] = useState<ConvMsg | null>(null);
-  const [replyDraft, setReplyDraft] = useState('');
+  // "Write a new email instead" — the composer stops answering the latest email.
+  const [freshEmail, setFreshEmail] = useState(false);
+  const composerRef = useRef<EmailComposerHandle>(null);
 
   // ── WhatsApp channel state ─────────────────────────────────────────────────
   // Manual WhatsApp obeys the lab's WhatsApp communication setting: off, or no
@@ -2564,7 +2588,7 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
       date: t.date, time: t.time, body: t.body,
       subject: t.system ? 'Case updated from the dentist’s reply' : threadSubject,
       replyTo: answered ? { name: answered.name, date: answered.date, time: answered.time, snippet: bodySnippet(answered.body) } : undefined,
-      quoted: t.quoted, quotedCount: t.quotedCount, system: t.system,
+      quoted: t.quoted, quotedCount: t.quotedCount, system: t.system, html: t.html, sentFiles: t.sentFiles,
     };
   }) : [];
 
@@ -2740,20 +2764,26 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   // earlier emails quoted underneath (collapsed, as the dentist's are).
   const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const threadEmails = () => allMsgs.filter(m => m.channel === 'email' && !m.system && !m.tag);
+  // The composer answers the email the lab pressed Reply on, else the latest
+  // email from the dentist — so typing below just carries the thread on.
+  const latestInbound = [...allMsgs].reverse().find(m => m.channel === 'email' && m.dir === 'in' && !m.system && !m.tag) ?? null;
+  const replyTarget = freshEmail ? null : (replyingTo ?? latestInbound);
   const startReply = (m: ConvMsg) => {
     setReplyingTo(m);
+    setFreshEmail(false);
     setComposeChannel('email');
-    setReplyDraft('');
+    requestAnimationFrame(() => composerRef.current?.focus());
   };
-  const sendThreadReply = () => {
-    const body = replyDraft.trim();
-    if (!body || !replyingTo) return;
-    const earlier = threadEmails();
-    const quoted = quoteThread(earlier);
+  const sendThreadReply = (html: string, body: string, files: ComposerFile[]) => {
+    if (!body) return;
+    const target = replyTarget;
+    const earlier = target ? threadEmails() : [];
+    const quoted = target ? quoteThread(earlier) : undefined;
+    const sentFiles = files.length ? files : undefined;
     if (isEmailDemo) {
-      addDemoThreadMsg({ id: `em5001-out-${Date.now()}`, dir: 'out', name: 'Smile Genius Lab', date: 'Today', time: nowTime(), body, quoted, quotedCount: earlier.length, replyToId: replyingTo.id });
+      addDemoThreadMsg({ id: `em5001-out-${Date.now()}`, dir: 'out', name: 'Smile Genius Lab', date: 'Today', time: nowTime(), body, html, sentFiles, quoted, quotedCount: earlier.length || undefined, replyToId: target?.id });
     } else {
-      setMsgs(prev => [...prev, { id: `new-${++idRef.current}`, channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Today', time: nowTime(), subject: threadSubject, replyTo: quoteOf(replyingTo), body, quoted, quotedCount: earlier.length }]);
+      setMsgs(prev => [...prev, { id: `new-${++idRef.current}`, channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Today', time: nowTime(), subject: target ? threadSubject : `${caseData.id} · ${caseData.patientName}`, replyTo: target ? quoteOf(target) : undefined, body, html, sentFiles, quoted, quotedCount: earlier.length || undefined }]);
     }
     recordEmail({
       caseId: caseData.id,
@@ -2764,9 +2794,9 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
       subject: threadSubject,
       body,
     });
-    toast.success(`Reply sent to ${caseData.dentist}, in the same email thread`);
+    toast.success(target ? `Reply sent to ${caseData.dentist}, in the same email thread` : `Email sent to ${caseData.dentist}`);
     setReplyingTo(null);
-    setReplyDraft('');
+    setFreshEmail(false);
   };
   // Demo only: the dentist answers the lab's reply, so the back and forth shows.
   const lastDemo = emailDemo.thread.filter(t => !t.system).slice(-1)[0];
@@ -3086,53 +3116,22 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
               {BLOCK_REASON_TEXT[waBlocked!]} WhatsApp messages can&apos;t be sent from this case.
             </p>
           )}
-          {composeChannel === 'email' && replyingTo ? (
-            /* Replying in the thread — same subject, earlier emails quoted. */
-            <div className="border border-[#C8D8FC] rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-[#F5F8FF] border-b border-[#E0E7FF]">
-                <Reply className="w-3.5 h-3.5 text-[#4D8EF7] flex-shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold text-[#030213] truncate">Replying to {replyingTo.name}</p>
-                  {threadSubject && <p className="text-[10px] text-[#717182] truncate">{threadSubject}</p>}
-                </div>
-                <button onClick={() => { setReplyingTo(null); setReplyDraft(''); }} aria-label="Stop replying" className="w-6 h-6 rounded-md hover:bg-white flex items-center justify-center text-[#717182]"><X className="w-3.5 h-3.5" /></button>
-              </div>
-              <textarea
-                autoFocus
-                value={replyDraft}
-                onChange={(e) => setReplyDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendThreadReply(); }}
-                rows={4}
-                placeholder={`Write your reply to ${caseData.dentist}…`}
-                className="w-full px-3 py-2.5 text-sm text-[#030213] bg-white outline-none resize-none placeholder-[#A0A0B0]"
-              />
-              <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[#F0EFF6]">
-                <p className="text-[10px] text-[#A0A0B0] min-w-0 truncate">From {MOCK_LAB_EMAIL}{dentistEmailOnFile ? ` to ${dentistEmailOnFile}` : ''} · earlier emails are quoted below your reply</p>
-                <button onClick={sendThreadReply} disabled={!replyDraft.trim()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity disabled:opacity-40 flex-shrink-0">
-                  <Send className="w-3.5 h-3.5" /> Send reply
-                </button>
-              </div>
-            </div>
-          ) : composeChannel === 'email' ? (
-            /* Emails start from a draft, not free-typing: one click opens the
-               email draft modal seeded with this case's configured template —
-               switch template, edit everything, then send. */
-            <button
-              onClick={openEmailDraft}
-              className="w-full flex items-center gap-2.5 border border-[#E0E0E6] rounded-xl px-3 py-2.5 text-left hover:border-[#4D8EF7] hover:bg-[#F5F8FF] transition-colors group"
-              title={`Open an email draft to ${caseData.dentist}`}
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] flex items-center justify-center flex-shrink-0">
-                <Pencil className="w-3.5 h-3.5 text-[#4D8EF7]" />
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-medium text-[#030213]">Write email to {caseData.dentist}</span>
-                <span className="block text-[10px] text-[#A0A0B0] truncate">
-                  Opens a draft from your case scoring template — review and edit before sending.
-                </span>
-              </span>
-              <Send className="w-4 h-4 text-[#4D8EF7] opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-            </button>
+          {composeChannel === 'email' ? (
+            /* An open email box (DS-2459 feedback): after the first email the
+               lab drives the conversation, so it writes freely — formatting,
+               attachments — in the case's thread. The template is one click
+               away ("Use template") for when items are still missing. */
+            <EmailComposer
+              ref={composerRef}
+              to={caseData.dentist}
+              toAddress={dentistEmailOnFile ?? undefined}
+              from={MOCK_LAB_EMAIL}
+              subject={replyTarget ? threadSubject : undefined}
+              replyingToName={replyTarget?.name}
+              onClearReplyTo={replyTarget ? () => { setReplyingTo(null); setFreshEmail(true); } : undefined}
+              onUseTemplate={openEmailDraft}
+              onSend={sendThreadReply}
+            />
           ) : (
             <>
               {/* Recipient — the case's dentist, the same recipient the manual
@@ -5426,7 +5425,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
         <div className="mt-3 space-y-2">
           {replyAction ? (
             replyNeedsAction(replyAction) ? (
-              <button type="button" onClick={() => setThreadOpen(true, 'email', replyAction.changes > 0)} className={`w-full flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
+              <button type="button" onClick={() => setThreadOpen(true, 'email')} className={`w-full flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
                 <Mail className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
                 <span className="min-w-0 flex-1">{replyAction.changes > 0 ? `${caseData.dentist} replied` : 'Reply reviewed'}<span className="block font-normal text-[#5A5568]">{replyActionLabel(replyAction)}</span></span>
                 <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
@@ -5616,9 +5615,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
             {/* Email-thread state when this case is in the missing-info loop. */}
             {replyAction ? (
               replyAction.changes > 0 ? (
-                // Replied with changes — straight into Edit Case on the reply.
+                // Replied with changes — open the thread first, so the lab reads
+                // the reply; "Review and update" there opens Edit Case.
                 <button
-                  onClick={() => setThreadOpen(true, 'email', true)}
+                  onClick={() => setThreadOpen(true, 'email')}
                   title={`${caseData.dentist} replied — review the changes they asked for`}
                   className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[11px] font-semibold text-[#B45309] hover:bg-[#FEF3C7] transition-colors"
                 >

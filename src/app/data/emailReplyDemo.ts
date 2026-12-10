@@ -52,6 +52,9 @@ export interface DemoThreadMsg {
   replyToId?: string;
   /** A record line, not an email — e.g. "Order form updated from the reply". */
   system?: boolean;
+  /** Written in the open composer: formatted text and attached files. */
+  html?: string;
+  sentFiles?: { name: string; size: string }[];
 }
 
 interface State {
