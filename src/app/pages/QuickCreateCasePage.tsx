@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { Fragment, useMemo, useState, useEffect, useRef } from 'react';
 import {
   User, FlaskConical, Stethoscope, Calendar, FileText, Search,
   Plus, X, Check, ChevronDown, ChevronRight,
@@ -69,7 +69,8 @@ import { mockCases, CURRENT_USER } from './CasesPage';
 import { AiReviewNotice } from '../components/AiReviewNotice';
 import type { Case, EmailPrescription } from './CasesPage';
 import { LAB_POSTAL_ADDRESSES } from './CaseDetailPage';
-import { ScoreBadge } from '../components/ScoreBadge';
+import { ScoreBadge, StageScoreStrip } from '../components/ScoreBadge';
+import { partScore } from '../data/caseScoring';
 import { AiSparkle } from '../components/AiSparkle';
 import {
   SERVICE_CATEGORIES,
@@ -2027,6 +2028,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
       scanFileCount,
       attachmentCount: caseInstructionsFiles.length + caseSourceExtraFiles.length,
       stages: sel.stages,
+      // 11-Dec: stages are scored one by one — each needs its own date.
+      stageDates: sel.stageDates,
+      doneElsewhere: sel.doneElsewhere,
+      deliveryDate: sel.requestedDelivery || null,
     })),
     requestedDelivery: earliestRequestedISO,
   } as any);
@@ -2035,24 +2040,31 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   // instructions, delivery…) dedupe across services; per-service fields keep
   // the service name in the label when more than one service is being scored.
   const scoredServiceCount = liveScore.services.filter(s => s.configured).length;
-  const missingRequirements: { key: string; fieldId: string; serviceName: string; label: string }[] = [];
+  // 11-Dec (user): grouped under headings — the whole case (scans, instructions,
+  // delivery…) first, then each service, and a staged service by stage.
+  const missingRequirements: { key: string; fieldId: string; serviceName: string; label: string; group: string; stage?: string }[] = [];
   {
     const seen = new Set<string>();
+    const nice = (id: string, label: string) => (id.startsWith('scan_') && !/scan/i.test(label) ? `${label} scan` : label);
+    const add = (svc: string, fld: { id: string; label: string }, stage?: string) => {
+      const caseLevel = CASE_LEVEL_SCORE_FIELDS.has(fld.id);
+      const key = caseLevel ? fld.id : `${svc}:${stage ?? ''}:${fld.id}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      missingRequirements.push({ key, fieldId: fld.id, serviceName: svc, label: nice(fld.id, fld.label),
+        group: caseLevel ? 'Whole case' : svc, stage: caseLevel ? undefined : stage });
+    };
     for (const svc of liveScore.services.filter(s => s.configured)) {
-      for (const fld of svc.fields.filter(f => !f.filled)) {
-        const caseLevel = CASE_LEVEL_SCORE_FIELDS.has(fld.id);
-        const key = caseLevel ? fld.id : `${svc.serviceName}:${fld.id}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        missingRequirements.push({
-          key,
-          fieldId: fld.id,
-          serviceName: svc.serviceName,
-          label: caseLevel || scoredServiceCount === 1 ? fld.label : `${fld.label} · ${svc.serviceName}`,
-        });
+      if (svc.stages?.length) {
+        for (const st of svc.stages) for (const fld of st.fields.filter(f => !f.filled)) add(svc.serviceName, fld, st.name);
+      } else {
+        for (const fld of svc.fields.filter(f => !f.filled)) add(svc.serviceName, fld);
       }
     }
+    // Whole case first, then services in order.
+    missingRequirements.sort((x, y) => (x.group === 'Whole case' ? 0 : 1) - (y.group === 'Whole case' ? 0 : 1));
   }
+  void scoredServiceCount;
 
   // Clicking a missing requirement jumps to the field that fills it: inline
   // fields scroll into view + flash; fields living inside the Case Source
@@ -2435,20 +2447,35 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                           <span className="fixed inset-0 z-20" onClick={() => setScoreMenuOpen(false)} />
                           <div className="absolute top-full right-0 mt-1 z-30 w-64 rounded-lg border border-[#E0E0E6] bg-white shadow-lg p-2.5">
                             <span className="block text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0] mb-1">Missing requirements</span>
-                            <div className="space-y-0.5">
-                              {missingRequirements.map(m => (
+                            <div className="max-h-[320px] overflow-y-auto -mx-1 px-1">
+                              {missingRequirements.map((m, i) => {
+                                const prev = missingRequirements[i - 1];
+                                const newGroup = !prev || prev.group !== m.group;
+                                const newStage = m.stage && (newGroup || prev?.stage !== m.stage);
+                                return (
+                                <Fragment key={m.key}>
+                                {newGroup && (
+                                  <span className={`flex items-center gap-1.5 px-1.5 pb-0.5 text-[10.5px] font-semibold text-[#030213] ${i ? 'mt-2 pt-2 border-t border-[#F0EFF6]' : ''}`}>
+                                    {m.group}
+                                    <span className="text-[10px] font-normal text-[#A0A0B0]">{missingRequirements.filter(x => x.group === m.group).length}</span>
+                                  </span>
+                                )}
+                                {newStage && (
+                                  <span className="block px-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-[#8A8A9A]">{m.stage}</span>
+                                )}
                                 <button
-                                  key={m.key}
                                   type="button"
                                   onClick={() => { setScoreMenuOpen(false); goToRequirement(m); }}
-                                  title={`Jump to ${m.label}`}
+                                  title={`Jump to ${m.label}${m.stage ? ` (${m.stage})` : ''}`}
                                   className="group w-full flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[11px] text-[#5A5568] hover:bg-[#FFF8E1] hover:text-[#92610A] text-left transition-colors"
                                 >
                                   <span className="w-1 h-1 rounded-full bg-[#B45309] flex-shrink-0" />
                                   <span className="flex-1 truncate">{m.label}</span>
                                   <ChevronRight className="w-3 h-3 text-[#B45309] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
                                 </button>
-                              ))}
+                                </Fragment>
+                                );
+                              })}
                             </div>
                             <p className="mt-1.5 pt-1.5 border-t border-[#F0EFF6] text-[10px] text-[#A0A0B0]">
                               Click an item to jump to the field that fills it.
@@ -2877,6 +2904,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                                 <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded-full bg-[#F0EFF6] text-[9px] font-bold text-[#5A5568] uppercase tracking-wider">
                                   {cat}
                                 </span>
+                                {/* 11-Dec: this service's own score. */}
+                                {liveScore.services[idx]?.configured && <ScoreBadge score={partScore(displayName, liveScore.services[idx])} size="xxs" />}
                                 {aiPrefilled && hasDetails && <AiSparkle label title="Teeth, material & shade extracted from the prescription by AI — please review" />}
                                 {editFromReply && sel === selections[0] && replyChanges.some(c => c.usingReply) && <FromReplyTag />}
                                 {!aiPrefilled && aiFields[`service:${sel.itemId}`] != null && <AiSparkle label confidence={aiFields[`service:${sel.itemId}`]} />}
@@ -2951,6 +2980,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
                               existing={followUp?.existing}
                               onChange={(stages, stageDates, doneElsewhere) => updateService(sel.itemId, { stages, stageDates, doneElsewhere })}
                             />
+                            <StageScoreStrip service={liveScore.services[idx]} className="mt-2" />
                           </div>
                         )}
                         {/* Detail strip — small chips showing the spec at a

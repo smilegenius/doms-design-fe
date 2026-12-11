@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
-import type { CaseScore } from '../data/caseScoring';
+import type { CaseScore, ScoredService } from '../data/caseScoring';
 
 // ─── Case completeness score badge ───────────────────────────────────────────
 // Shared between the Cases list, the Case Detail page and the QuickCreate draft
@@ -18,20 +18,44 @@ const SCORE_TEXT: Record<'red' | 'amber' | 'green', string> = {
   green: 'text-[#047857]', amber: 'text-[#B45309]', red: 'text-[#B91C1C]',
 };
 
-// Full hover tooltip — the per-field breakdown.
+// What's missing, named by service and stage when the case has more than one
+// part (11-Dec: services and stages are scored on their own).
+export function missingItems(score: CaseScore): string[] {
+  const svcs = score.services.filter(s => s.configured);
+  const several = svcs.length > 1;
+  return svcs.flatMap(s => {
+    const pre = several ? `${s.serviceName} · ` : '';
+    if (s.stages?.length) return s.stages.flatMap(st => st.fields.filter(f => !f.filled).map(f => `${pre}${st.name}: ${f.label}`));
+    return s.fields.filter(f => !f.filled).map(f => `${pre}${f.label}`);
+  });
+}
+
+/** The missing items with their service and stage, for headed lists (11-Dec). */
+export function missingRows(score: CaseScore): { group: string; stage?: string; label: string }[] {
+  return score.services.filter(s => s.configured).flatMap(s =>
+    s.stages?.length
+      ? s.stages.flatMap(st => st.fields.filter(f => !f.filled).map(f => ({ group: s.serviceName, stage: st.name, label: f.label })))
+      : s.fields.filter(f => !f.filled).map(f => ({ group: s.serviceName, label: f.label })));
+}
+
+// Full hover tooltip — the per-service (and per-stage) breakdown.
 function scoreDetail(score: CaseScore): string {
-  const head = `${score.tierLabel} — ${score.percent}% (${score.earned}/${score.total} weight)`;
-  const lines = score.services
-    .filter(s => s.configured)
-    .flatMap(s => s.fields.map(f => `${f.filled ? '✓' : '✗'} ${f.label}${f.weight ? ` · ${f.weight}` : ''}`));
+  const head = `${score.tierLabel} — ${score.percent}%`;
+  const svcs = score.services.filter(s => s.configured);
+  const lines = svcs.flatMap(s => {
+    const parts = s.stages?.length
+      ? s.stages.map(st => `   ${st.name} ${st.percent}%${st.fields.some(f => !f.filled) ? ` — missing ${st.fields.filter(f => !f.filled).map(f => f.label).join(', ')}` : ''}`)
+      : s.fields.filter(f => !f.filled).map(f => `   ✗ ${f.label}`);
+    return svcs.length > 1 || s.stages?.length ? [`${s.serviceName} ${s.percent ?? ''}%`, ...parts] : parts;
+  });
   return [head, ...lines].join('\n');
 }
 
 // A round score badge (colour = band, number = completeness %). With
 // `withDetails` it also prints the tier label + what's missing (or earned/total)
 // beside the circle so the score reads at a glance — no hover needed.
-export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: { score: CaseScore; size?: 'sm' | 'xs'; onFix?: () => void; withDetails?: boolean; compact?: boolean }) {
-  const dim = size === 'xs' ? 'w-7 h-7 text-[9px]' : 'w-8 h-8 text-[10px]';
+export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: { score: CaseScore; size?: 'sm' | 'xs' | 'xxs'; onFix?: () => void; withDetails?: boolean; compact?: boolean }) {
+  const dim = size === 'xxs' ? 'w-[22px] h-[22px] text-[8.5px]' : size === 'xs' ? 'w-7 h-7 text-[9px]' : 'w-8 h-8 text-[10px]';
   const base = `${dim} rounded-full inline-flex items-center justify-center font-bold border flex-shrink-0`;
   // `compact` keeps the "Missing: …" line to ONE line (truncated) with a chevron
   // that reveals the full list in a small click-popover — used inside the case
@@ -62,7 +86,7 @@ export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: 
     label = score.tierLabel; labelCls = SCORE_TEXT[score.band];
     // For anything short of complete, surface WHAT is missing — not just the
     // numbers — so the gap is readable without hovering.
-    missing = score.services.filter(s => s.configured).flatMap(s => s.fields.filter(f => !f.filled).map(f => f.label));
+    missing = missingItems(score);
     sub = missing.length ? `Missing: ${missing.join(', ')}` : `${score.earned}/${score.total} weight`;
   }
 
@@ -92,13 +116,32 @@ export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: 
                     <span className="fixed inset-0 z-20" onClick={(e) => { e.stopPropagation(); setOpen(false); }} />
                     <span className="absolute top-full left-0 mt-1 z-30 w-56 rounded-lg border border-[#E0E0E6] bg-white shadow-lg p-2.5">
                       <span className="block text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0] mb-1">Missing requirements</span>
-                      <span className="block space-y-0.5">
-                        {missing.map((m) => (
-                          <span key={m} className="flex items-center gap-1.5 text-[11px] text-[#5A5568]">
-                            <span className="w-1 h-1 rounded-full bg-[#B45309] flex-shrink-0" />
-                            {m}
-                          </span>
-                        ))}
+                      {/* 11-Dec (user): headed by service, then stage — no headings for a lone, unstaged service. */}
+                      <span className="block max-h-[320px] overflow-y-auto">
+                        {(() => {
+                          const rows = missingRows(score);
+                          const headed = new Set(rows.map(x => x.group)).size > 1 || rows.some(x => x.stage);
+                          return rows.map((m, i) => {
+                            const prev = rows[i - 1];
+                            const newGroup = headed && (!prev || prev.group !== m.group);
+                            const newStage = m.stage && (newGroup || prev?.stage !== m.stage);
+                            return (
+                              <span key={`${m.group}:${m.stage ?? ''}:${m.label}`} className="block">
+                                {newGroup && (
+                                  <span className={`flex items-center gap-1.5 pb-0.5 text-[10.5px] font-semibold text-[#030213] ${i ? 'mt-2 pt-2 border-t border-[#F0EFF6]' : ''}`}>
+                                    {m.group}
+                                    <span className="text-[10px] font-normal text-[#A0A0B0]">{rows.filter(x => x.group === m.group).length}</span>
+                                  </span>
+                                )}
+                                {newStage && <span className="block pt-1 text-[10px] font-semibold uppercase tracking-wider text-[#8A8A9A]">{m.stage}</span>}
+                                <span className="flex items-center gap-1.5 py-0.5 text-[11px] text-[#5A5568]">
+                                  <span className="w-1 h-1 rounded-full bg-[#B45309] flex-shrink-0" />
+                                  {m.label}
+                                </span>
+                              </span>
+                            );
+                          });
+                        })()}
                       </span>
                     </span>
                   </>
@@ -119,5 +162,28 @@ export function ScoreBadge({ score, size = 'sm', onFix, withDetails, compact }: 
         <span className="block text-[10px] text-[#A0A0B0] whitespace-normal leading-tight">{sub}</span>
       </span>
     </span>
+  );
+}
+
+// ─── Stage scores (11-Dec) ───────────────────────────────────────────────────
+// A staged service's stages as small chips — the stage, its % in the band's
+// colour, and what it's missing on hover. Used on the draft screen under the
+// stage picker and on Case Details under a denture's stage list.
+export function StageScoreStrip({ service, className = '' }: { service?: ScoredService; className?: string }) {
+  if (!service?.stages?.length) return null;
+  return (
+    <div className={`flex items-center flex-wrap gap-1 ${className}`}>
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A8A9A] mr-0.5">Stage scores</span>
+      {service.stages.map(st => {
+        const miss = st.fields.filter(f => !f.filled).map(f => f.label);
+        return (
+          <span key={st.name} title={miss.length ? `${st.name} · ${st.tierLabel} — missing ${miss.join(', ')}` : `${st.name} · ${st.tierLabel}`}
+            className={`inline-flex items-center gap-1 h-5 pl-1.5 pr-1 rounded-full border text-[10.5px] font-medium ${SCORE_BAND_STYLES[st.band]}`}>
+            <span className="text-[#3A3A4A]">{st.name}</span>
+            <span className="font-bold tabular-nums">{st.percent}</span>
+          </span>
+        );
+      })}
+    </div>
   );
 }

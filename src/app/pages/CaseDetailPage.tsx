@@ -23,6 +23,7 @@ import ConnectEmailNotice from '../components/ConnectEmailNotice';
 import { useCaseScoringEmails, DEFAULT_TEMPLATES, CATEGORY_META, MOCK_LAB_EMAIL, findTemplate, categoryForTier } from '../data/caseScoringEmails';
 import type { ScoringEmailCategory, ScoringEmailTemplate } from '../data/caseScoringEmails';
 import { ScoreBadge } from '../components/ScoreBadge';
+import { partScore, type ScoredService } from '../data/caseScoring';
 import { AiSparkle } from '../components/AiSparkle';
 import { useCaseScoring } from '../context/CaseScoringContext';
 import { useToast } from '../context/ToastContext';
@@ -1515,6 +1516,9 @@ function CaseSummaryOverview({
   const [addedStages, setAddedStages] = useState<Record<string, StageRow[]>>({});
   const [receivedStages, setReceivedStages] = useState<Set<string>>(new Set());
   const [stagePickerFor, setStagePickerFor] = useState<ServiceItem | null>(null);
+  // 11-Dec: every service (and each stage of a staged one) carries its own score.
+  const { scoreCase: scoreSvc } = useCaseScoring();
+  const svcScoreOf = (si: ServiceItem): ScoredService | undefined => scoreSvc({ ...caseData, serviceItems: [si] } as any).services[0];
   const dentureRowsOf = (si: ServiceItem): StageRow[] =>
     [...stageRowsFor(caseData.id, caseData.createdAt, si), ...(addedStages[si.id] ?? [])]
       .map(r => receivedStages.has(`${si.id}::${r.stage}`) ? { ...r, status: 'delivered' as CaseStatus } : r)
@@ -1595,6 +1599,7 @@ function CaseSummaryOverview({
           ? dateEdits[dateKey]
           : isDentureService(si.name) ? (nextStage?.date ?? null) : si.deliveryDate;
         const countdown    = deliveryCountdown(cardDelivery);
+        const svcScore     = svcScoreOf(si);
         const countdownTone =
           countdown?.tone === 'overdue' ? 'bg-[#FFEBEE] text-[#C62828] border-[#F9DCDC]' :
           countdown?.tone === 'today'   ? 'bg-[#FFF7ED] text-[#B45309] border-[#FED7AA]' :
@@ -1609,8 +1614,8 @@ function CaseSummaryOverview({
               ? "relative bg-white border border-[#E0E0E6] rounded-xl px-4 py-3 hover:shadow-[0_4px_14px_rgba(3,2,19,0.07)] transition-shadow cursor-pointer group flex flex-col gap-2.5"
               : "relative bg-white border border-[#E0E0E6] rounded-xl p-5 hover:shadow-md hover:border-[#C8C0F0] transition-all cursor-pointer group flex flex-col gap-3 overflow-hidden"}
           >
-            {/* ── Decorative dental-arch corner cue ── */}
-            {!v2 && <img
+            {/* ── Decorative dental-arch corner cue (gives way to the service score) ── */}
+            {!v2 && !svcScore?.configured && <img
               src="/dental-arch.svg"
               alt=""
               aria-hidden
@@ -1644,6 +1649,13 @@ function CaseSummaryOverview({
                 </div>
               </div>
 
+              <div className="flex items-center gap-2 flex-shrink-0">
+              {/* 11-Dec: the service's own score (a staged service averages its stages). */}
+              {svcScore?.configured && (
+                <span onClick={(e) => e.stopPropagation()} className="relative z-10">
+                  <ScoreBadge score={partScore(si.name, svcScore)} size="xs" />
+                </span>
+              )}
               {/* Clickable status pill → opens per-card status-change dropdown */}
               <div className={`relative flex-shrink-0 z-10 ${dentureRows ? "hidden" : ""}`} onClick={(e) => e.stopPropagation()}>
                 <button
@@ -1677,6 +1689,7 @@ function CaseSummaryOverview({
                     })}
                   </div>
                 )}
+              </div>
               </div>
             </div>
 
@@ -1764,6 +1777,12 @@ function CaseSummaryOverview({
                   return (
                     <div key={r.stage} className={`flex items-center gap-x-2 gap-y-1 px-3 py-1.5 ${v2 ? '' : 'flex-wrap '}${r.doneEarlier ? 'bg-[#FAFAFB]' : 'bg-white'}`}>
                       <p className={`flex-1 min-w-0 text-xs font-semibold truncate ${v2 ? '' : 'basis-[110px] '} ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
+                      {(() => {
+                        const st = svcScore?.stages?.find(x => x.name === r.stage);
+                        return st && !r.doneEarlier
+                          ? <ScoreBadge score={partScore(`${si.name} · ${r.stage}`, st)} size="xxs" />
+                          : <span className="w-[22px] flex-shrink-0" aria-hidden />;
+                      })()}
                       <StageStatusCell row={r} size="xs" />
                       {r.doneEarlier ? (
                         <span className="w-[124px] text-[11px] text-[#A0A0B0] whitespace-nowrap text-right">{r.date ? `Done ${r.date}` : 'Done'}</span>
@@ -3640,6 +3659,9 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   const effectiveDelivery = (staging && activeStageOrder) ? activeStageOrder.deliveryDate : service.deliveryDate;
   const s = useContext(CaseStatusSlot)?.look ?? STATUS_MAP[effectiveStatus];
   const iStyle = SERVICE_ICON_COLOR[service.name] ?? { bg: '#FFF7ED', color: '#F59E0B' };
+  // 11-Dec: this service's score — a staged one is scored stage by stage (live with the stage dates edited here).
+  const { scoreCase: scoreSvc } = useCaseScoring();
+  const svcScore: ScoredService | undefined = scoreSvc({ ...caseData, serviceItems: [{ ...service, stageOrders: staging ? stageOrders : service.stageOrders }] } as any).services[0];
 
   // The email thread now lives in a case-level side drawer (opened from the
   // header), not a per-service tab.
@@ -3756,6 +3778,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
               <thead>
                 <tr className="text-[10px] text-[#A0A0B0] uppercase tracking-wider">
                   <th className="text-left font-semibold px-4 py-1.5">Stage</th>
+                  <th className="text-left font-semibold px-4 py-1.5">Score</th>
                   <th className="text-left font-semibold px-4 py-1.5">Status</th>
                   <th className="text-left font-semibold px-4 py-1.5">Created on</th>
                   <th className="text-left font-semibold px-4 py-1.5">Updated on</th>
@@ -3767,6 +3790,12 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                 {activeDentureTab.rows.map(r => (
                   <tr key={r.stage} className="border-t border-[#F5F5F9]">
                     <td className="px-4 py-2 font-semibold whitespace-nowrap text-[#030213]">{r.stage}</td>
+                    <td className="px-4 py-1.5">
+                      {(() => {
+                        const st = svcScore?.stages?.find(x => x.name === r.stage);
+                        return st && !r.doneEarlier ? <ScoreBadge score={partScore(`${service.name} · ${r.stage}`, st)} size="xxs" withDetails compact /> : <span className="text-[#A0A0B0]">—</span>;
+                      })()}
+                    </td>
                     <td className="px-4 py-2"><StageStatusCell row={r} size="xs" /></td>
                     <td className="px-4 py-2 whitespace-nowrap text-[#030213]">{activeDentureTab.order.createdAt || caseData.createdAt}</td>
                     <td className="px-4 py-2 whitespace-nowrap text-[#030213]">{caseData.updatedAt}</td>
@@ -3912,6 +3941,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                {svcScore?.configured && <ScoreBadge score={partScore(service.name, svcScore)} size="xs" withDetails compact />}
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
                   style={{ background: s.bg, color: s.color, borderColor: s.border }}

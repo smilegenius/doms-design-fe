@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop, Gauge } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { setUserId, setUx } from '../newCase/store';
@@ -31,6 +31,19 @@ export interface FlowEntry {
 }
 
 export const FLOWS: FlowEntry[] = [
+  {
+    // 11-Dec: scoring moves to where a case is ordered — per service, and per stage for dentures.
+    title: 'Case scoring by service & stage',
+    description: 'A case is now scored where it’s ordered. Single service: the case score is that service’s score. Several services: each service has its own score (one with no scoring set up shows “No score”), and the case score combines them. Staged services (dentures, alone or with other services): each stage is scored on its own date and the instructions of its stage order, and the service averages its stages. Shown on the draft (a score on each service card, stage scores under the stage dates) and Case Details (service cards, the service tab and a Score column in the stage table).',
+    detail: 'Lab · Drafts · Case Details',
+    icon: <Gauge className="w-5 h-5 text-[#B45309]" />,
+    badge: 'Walkthrough',
+    accent: '#B45309',
+    accentSoft: '#FFF8E1',
+    path: '/flows/case-scoring',
+    date: '11 Dec 2026',
+    month: '2026-12',
+  },
   {
     // WhatsApp and email epic — lab settings + the case Conversation hub.
     // 9-Dec: email replies added (DS-2457 … DS-2460), so it moves to December.

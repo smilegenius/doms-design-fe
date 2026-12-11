@@ -1295,6 +1295,92 @@ export const multiDispatchedDemoCase: Case = {
 };
 mockCases.unshift(multiDispatchedDemoCase, offlineDispatchDemoCase, multiDispatchDemoCase, ...dispatchDemoExtras, dispatchDemoCase);
 
+// ── Case scoring by service & stage (11-Dec) ────────────────────────────────
+// Three kinds of case, each scored where it's ordered: a single service, several
+// services (each its own score, an unscored one shows "No score"), and staged
+// services (dentures: each stage scored on its own date and instructions, the
+// service averaging its stages). Seeded as cases (Case Details) and drafts
+// (Quick Create) for the /flows/case-scoring walkthrough.
+const SC = { practice: 'Smile Genius Manchester', dentist: 'Dr. Webb', lab: 'Smile Genius Lab', hasAlert: false, scanner: '3Shape' as const, source: 'scanner' as const };
+export const scoringDemoCases: Case[] = [
+  {
+    ...SC, id: 'CASE-SC-4001', patientName: 'Ella Hughes', services: ['Crown'],
+    serviceItems: [{ id: 'sc4001-s1', name: 'Crown', status: 'submitted', deliveryDate: '18-Jan-2027',
+      fdi: [36], material: 'Zirconia', orderType: 'Private', instructions: 'Match the adjacent premolar.', scanFileCount: 2, attachmentCount: 1 }],
+    status: 'submitted', createdAt: '09-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '18-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4002', patientName: 'Noah Patel', services: ['Crown', 'Bridge', 'Night Guard'],
+    serviceItems: [
+      { id: 'sc4002-s1', name: 'Crown', status: 'submitted', deliveryDate: '15-Jan-2027',
+        fdi: [11], material: 'E.max', shade: 'A1', orderType: 'Private', instructions: 'High translucency, incisal halo.', scanFileCount: 3, attachmentCount: 2 },
+      { id: 'sc4002-s2', name: 'Bridge', status: 'submitted', deliveryDate: '22-Jan-2027',
+        fdi: [44, 45, 46], shade: 'A2', orderType: 'Private', scanFileCount: 3, attachmentCount: 0 },
+      { id: 'sc4002-s3', name: 'Night Guard', status: 'submitted', deliveryDate: '22-Jan-2027', orderType: 'Private', scanFileCount: 3 },
+    ],
+    status: 'submitted', createdAt: '08-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '15-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4003', patientName: 'Grace Doyle', services: ['Full Denture'],
+    serviceItems: [{ id: 'sc4003-s1', name: 'Full Denture', status: 'in-production', deliveryDate: null,
+      fdi: [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27], material: 'Acrylic', shade: 'A2', orderType: 'Private',
+      scanFileCount: 2, attachmentCount: 1,
+      stages: ['Special Tray', 'Bite Registration', 'Try In'],
+      stageOrders: [
+        { id: 'so-1', stages: ['Special Tray'], status: 'completed', deliveryDate: '14-Dec-2026', createdAt: '01-Dec-2026',
+          stageDates: { 'Special Tray': '14-Dec-2026' }, instructions: 'Upper full denture. Spaced tray, handle at the midline.' },
+        { id: 'so-2', stages: ['Bite Registration'], status: 'in-production', deliveryDate: '05-Jan-2027', createdAt: '09-Dec-2026',
+          stageDates: { 'Bite Registration': '05-Jan-2027' } },
+        { id: 'so-3', stages: ['Try In'], status: 'submitted', deliveryDate: null, createdAt: '10-Dec-2026',
+          stageDates: { 'Try In': null } },
+      ] }],
+    status: 'in-production', createdAt: '01-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '05-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4004', patientName: 'Oliver Grant', services: ['Partial Denture', 'Crown'],
+    serviceItems: [
+      { id: 'sc4004-s1', name: 'Partial Denture', status: 'in-production', deliveryDate: null,
+        fdi: [34, 35, 36, 44, 45, 46], material: 'Chrome Cobalt', shade: 'A3', orderType: 'Private', scanFileCount: 2, attachmentCount: 0,
+        stages: ['Special Tray', 'Try In'],
+        stageOrders: [
+          { id: 'so-1', stages: ['Special Tray'], status: 'in-production', deliveryDate: '20-Dec-2026', createdAt: '05-Dec-2026',
+            stageDates: { 'Special Tray': '20-Dec-2026' }, instructions: 'Lower partial, lingual bar.' },
+          { id: 'so-2', stages: ['Try In'], status: 'submitted', deliveryDate: null, createdAt: '10-Dec-2026', stageDates: { 'Try In': null } },
+        ] },
+      { id: 'sc4004-s2', name: 'Crown', status: 'submitted', deliveryDate: '12-Jan-2027',
+        fdi: [16], material: 'PFM', orderType: 'Private', instructions: 'Shoulder margin.', scanFileCount: 3, attachmentCount: 1 },
+    ],
+    status: 'in-production', createdAt: '05-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '20-Dec-2026',
+  },
+  // Drafts — the same three kinds, scored live while the lab / clinic fills them in.
+  {
+    ...SC, id: 'CASE-DRAFT-SC1', patientName: 'Ruby Shaw', services: ['Crown'],
+    serviceItems: [{ id: 'dsc1-s1', name: 'Crown', status: 'submitted', deliveryDate: '20-Jan-2027',
+      fdi: [26], material: 'Zirconia', orderType: 'Private', scanFileCount: 2 }],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '20-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-DRAFT-SC2', patientName: 'Leo Barnes', services: ['Crown', 'Bridge'],
+    serviceItems: [
+      { id: 'dsc2-s1', name: 'Crown', status: 'submitted', deliveryDate: '14-Jan-2027', fdi: [21], material: 'E.max', shade: 'B1', orderType: 'Private', scanFileCount: 3 },
+      { id: 'dsc2-s2', name: 'Bridge', status: 'submitted', deliveryDate: '21-Jan-2027', fdi: [34, 35, 36], orderType: 'Private', scanFileCount: 3 },
+    ],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '14-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-DRAFT-SC3', patientName: 'Isla Murray', services: ['Full Denture', 'Crown'],
+    serviceItems: [
+      { id: 'dsc3-s1', name: 'Full Denture', status: 'submitted', deliveryDate: null,
+        fdi: [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27], material: 'Acrylic', shade: 'A2', orderType: 'Private', scanFileCount: 2,
+        stages: ['Special Tray', 'Bite Registration', 'Try In'],
+        stageDates: { 'Special Tray': '18-Dec-2026', 'Bite Registration': '08-Jan-2027', 'Try In': null } },
+      { id: 'dsc3-s2', name: 'Crown', status: 'submitted', deliveryDate: '15-Jan-2027', fdi: [46], material: 'Zirconia', shade: 'A2', orderType: 'Private', scanFileCount: 2 },
+    ],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '15-Jan-2027',
+  },
+];
+mockCases.unshift(...scoringDemoCases);
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const STATUS_LABEL: Record<CaseStatus, string> = {

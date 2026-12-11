@@ -16,6 +16,7 @@ import V2App from './v2/V2App';
 import V2PortalSelect from './v2/V2PortalSelect';
 import CareStackFlowPage from './pages/CareStackFlowPage';
 import WhatsAppFlowPage from './pages/WhatsAppFlowPage';
+import CaseScoringFlowPage from './pages/CaseScoringFlowPage';
 import HotfixesFlowPage from './pages/HotfixesFlowPage';
 import ManualCaseDispatchFlowPage from './pages/ManualCaseDispatchFlowPage';
 import DentureStagesFlowPage from './pages/DentureStagesFlowPage';
@@ -446,6 +447,7 @@ export default function App() {
       <Route path="/flows" element={<FlowsPage />} />
       <Route path="/flows/carestack" element={<CareStackFlowPage />} />
       <Route path="/flows/whatsapp" element={<WhatsAppFlowPage />} />
+      <Route path="/flows/case-scoring" element={<CaseScoringFlowPage />} />
       <Route path="/flows/hotfixes-30-sep" element={<HotfixesFlowPage />} />
       <Route path="/flows/denture-stages" element={<DentureStagesFlowPage />} />
       <Route path="/flows/dentist-contact" element={<DentistContactFlowPage />} />
