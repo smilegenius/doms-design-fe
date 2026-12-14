@@ -50,14 +50,95 @@ import type { Case as ListCase } from './CasesPage';
 // Edit Case is the Quick edit form (QuickCreateCasePage), as on the live
 // product. Loaded lazily: that page imports this one, so a static import
 // would be circular.
-/** v2 info strip column (11-Dec). */
-const InfoCol = ({ label, children, sub, last }: { label: string; children: React.ReactNode; sub?: React.ReactNode; last?: boolean }) => (
-  <div className={`min-w-0 px-4 py-2.5 ${last ? '' : 'md:border-r border-[#EEEEF3]'}`}>
-    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9A9AAA] leading-tight">{label}</p>
-    <div className="mt-0.5 text-[13px] font-semibold text-[#030213] flex items-center gap-1 min-w-0 leading-tight">{children}</div>
-    {sub && <div className="mt-0.5 text-[11px] text-[#6A6A7A] truncate leading-tight">{sub}</div>}
-  </div>
-);
+/** v2 info strip column (11-Dec). 14-Dec (user): clicking it opens a small popup to copy
+    each detail (a copy icon shows on hover); clicks on its own controls (lock, date) don't. */
+const LAB_ASSIGNEES = ['Unassigned', 'Hannah Cole', 'Marcus Reid', 'Priya Nair', 'Tom Ellis'];
+
+/** An editable detail (14-Dec, as on the live portal: Dentist, Order Type, Assignee are picked inline). */
+type InfoEdit = { options: string[]; onChange: (v: string) => void };
+type InfoDetail = [string, string | null | undefined, InfoEdit?];
+function InfoCol({ label, children, sub, last, details }: { label: string; children: React.ReactNode; sub?: React.ReactNode; last?: boolean; details?: InfoDetail[] }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  // Editable rows stay even when empty, so an unset value can be picked.
+  const rows = (details ?? []).filter((d): d is [string, string, InfoEdit?] => !!d[2] || (!!d[1] && d[1] !== '—')).map(([k, v, e]) => [k, v || '—', e] as [string, string, InfoEdit?]);
+  const copy = (key: string, text: string) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(key);
+    setTimeout(() => setCopied(c => (c === key ? null : c)), 1400);
+  };
+  const canOpen = rows.length > 0;
+  return (
+    <div className="relative min-w-0">
+      <div
+        role={canOpen ? 'button' : undefined}
+        tabIndex={canOpen ? 0 : undefined}
+        aria-expanded={canOpen ? open : undefined}
+        title={canOpen ? `Copy ${label.toLowerCase()} details` : undefined}
+        onClick={(e) => { if (!canOpen || (e.target as HTMLElement).closest('input,button,select,a')) return; setOpen(o => !o); }}
+        onKeyDown={(e) => { if (canOpen && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setOpen(o => !o); } }}
+        className={`group h-full min-w-0 px-4 py-2.5 ${last ? '' : 'md:border-r border-[#EEEEF3]'} ${canOpen ? 'cursor-pointer hover:bg-[#FAFBFF] transition-colors' : ''} ${open ? 'bg-[#F6F9FF]' : ''}`}
+      >
+        <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#9A9AAA] leading-tight">
+          {label}
+          {canOpen && <Copy className={`ml-auto w-3 h-3 text-[#8A8A9A] transition-opacity ${open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} aria-hidden />}
+        </p>
+        <div className="mt-0.5 text-[13px] font-semibold text-[#030213] flex items-center gap-1 min-w-0 leading-tight">{children}</div>
+        {sub && <div className="mt-0.5 text-[11px] text-[#6A6A7A] truncate leading-tight">{sub}</div>}
+      </div>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className={`absolute top-full mt-1 z-40 w-[272px] rounded-xl border border-[#E0E0E6] bg-white shadow-lg p-1.5 ${last ? 'right-0' : 'left-0'}`}>
+            <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0]">{label}</span>
+              <button type="button" onClick={() => copy('__all', rows.map(([k, v]) => `${k}: ${v}`).join('\n'))}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F62D6] hover:underline">
+                {copied === '__all' ? <Check className="w-3 h-3" strokeWidth={3} /> : <Copy className="w-3 h-3" />}
+                {copied === '__all' ? 'Copied' : 'Copy all'}
+              </button>
+            </div>
+            {rows.map(([k, v, edit]) => (
+              <div key={k} className="group/row flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-[#F6F7FA] transition-colors">
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-[10px] text-[#8A8A9A] leading-tight">
+                    {k}
+                    {saved === k && <span className="inline-flex items-center gap-0.5 text-[#15803D] font-semibold"><Check className="w-2.5 h-2.5" strokeWidth={3} />Saved</span>}
+                  </span>
+                  {edit && editing === k ? (
+                    <select autoFocus value={edit.options.includes(v) ? v : ''} aria-label={k}
+                      onChange={(e) => { edit.onChange(e.target.value); setEditing(null); setSaved(k); setTimeout(() => setSaved(x => (x === k ? null : x)), 1600); }}
+                      onBlur={() => setEditing(null)}
+                      className="mt-0.5 w-full h-7 px-1.5 text-[12px] text-[#030213] border border-[#C8D8FC] rounded-md bg-white outline-none focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20">
+                      {!edit.options.includes(v) && <option value="" disabled>Select {k.toLowerCase()}</option>}
+                      {edit.options.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : (
+                    <span className="block text-[12px] text-[#030213] leading-snug break-words">{v}</span>
+                  )}
+                </span>
+                {edit && editing !== k && (
+                  <button type="button" onClick={() => setEditing(k)} title={`Change ${k.toLowerCase()}`}
+                    className="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-md text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors">
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                )}
+                {v !== '—' && (
+                  <button type="button" onClick={() => copy(k, v)} title={`Copy ${k.toLowerCase()}`}
+                    className={`flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-md transition-colors ${copied === k ? 'text-[#15803D] bg-[#DCFCE7]' : 'text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF]'}`}>
+                    {copied === k ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 const QuickEditCase = lazy(() => import('./QuickCreateCasePage'));
 // Lazy too: OrderForm's imports lead back here (rules.ts), a static import breaks load order.
@@ -5105,6 +5186,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
   const caseData = useEmailReplyDemoCase(caseDataIn);
   const v2 = layout === 'v2';
   const [orderFormOpen, setOrderFormOpen] = useState(false);
+  const [stripEdits, setStripEdits] = useState<{ dentist?: string; orderType?: string; assignee?: string }>({});
   const statusHost = useContext(CaseStatusSlot);
   const [activeTab, setActiveTab] = useState<Tab>('prescription');
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -6004,6 +6086,11 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
              Received via (header pill) and Created by (header) aren't repeated here. */
           (() => {
             const join = (...v: (string | null | undefined | false)[]) => v.filter(Boolean).join(' · ');
+            // 14-Dec: Dentist, Order Type and Assignee change from the popups (prototype: kept on this page).
+            const stripDentist = stripEdits.dentist ?? caseData.dentist;
+            const stripOrderType = stripEdits.orderType ?? ([...new Set((caseData.serviceItems ?? []).map(si => si.orderType).filter(Boolean))].join(' / ') || undefined);
+            const stripAssignee = stripEdits.assignee ?? 'Unassigned';
+            const practiceDentists = [...new Set([caseData.dentist, ...(allCases ?? []).filter(c => c.practice === caseData.practice).map(c => c.dentist)])].sort();
             const submittedBy = caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab) : undefined;
             const age = join(caseData.patientAge != null && `${caseData.patientAge} y`, caseData.patientGender, caseData.patientRef && `ID ${caseData.patientRef}`);
             const other = viewerPortal === 'clinic'
@@ -6011,17 +6098,28 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                   sub: join('+44 20 7946 0012', LAB_POSTAL_ADDRESSES[caseData.lab ?? '']) }
               : { label: 'Clinic', name: caseData.practice, mapping: csEnabled && csRecord ? <MappingIcon mapping={csRecord.practice} entity="Practice" /> : null,
                   sub: join('+44 20 7946 0000', submittedBy && `Submitted by ${submittedBy}`) };
+            const otherDetails: InfoDetail[] = viewerPortal === 'clinic'
+              ? [['Lab', caseData.lab], ['Phone', '+44 20 7946 0012'], ['Address', LAB_POSTAL_ADDRESSES[caseData.lab ?? '']]]
+              : [['Clinic', caseData.practice], ['Phone', '+44 20 7946 0000'], ['Submitted by', submittedBy ?? caseData.practice]];
             return (
               <div className="grid grid-cols-2 md:grid-cols-4 rounded-xl border border-[#E6E6EE] bg-white">
-                <InfoCol label="Patient" sub={age || undefined}>
+                <InfoCol label="Patient" sub={age || undefined} details={[
+                  ['Patient name', caseData.patientName], ['Age', caseData.patientAge != null ? String(caseData.patientAge) : null],
+                  ['Gender', caseData.patientGender], ['Patient ID', caseData.patientRef]]}>
                   <span className="truncate">{caseData.patientName}</span>
                   {csEnabled && csRecord && <MappingIcon mapping={csRecord.patient} entity="Patient" />}
                 </InfoCol>
-                <InfoCol label={other.label} sub={other.sub ? <span title={other.sub}>{other.sub}</span> : undefined}>
+                <InfoCol label={other.label} sub={other.sub ? <span title={other.sub}>{other.sub}</span> : undefined} details={otherDetails}>
                   <span className="truncate">{other.name}</span>{other.mapping}
                 </InfoCol>
-                <InfoCol label="Dentist">
-                  <span className="truncate">{caseData.dentist}</span>
+                <InfoCol label="Dentist" sub={stripOrderType ? `${stripOrderType} order` : undefined} details={[
+                  ['Dentist', stripDentist, { options: practiceDentists, onChange: v => setStripEdits(e => ({ ...e, dentist: v })) }],
+                  ['Dentist email', dentistPrivateEmailFor(stripDentist)], ['Dentist phone', dentistPhoneFor(stripDentist)],
+                  ['Order type', stripOrderType, { options: ['NHS', 'Private'], onChange: v => setStripEdits(e => ({ ...e, orderType: v })) }],
+                  ['Practice', caseData.practice],
+                  ['Created by', `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})`],
+                  ['Received via', receivedVia]]}>
+                  <span className="truncate">{stripDentist}</span>
                   {csEnabled && csRecord && <MappingIcon mapping={csRecord.dentist} entity="Dentist" />}
                   <button type="button" onClick={() => setPrivateInfoOpen(true)}
                     title={`Private information — the lab's own email, number and notes for ${caseData.dentist}`}
@@ -6029,7 +6127,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                     <LockIcon className="w-3 h-3" />
                   </button>
                 </InfoCol>
-                <InfoCol label="Created" last sub={
+                <InfoCol label="Created" last details={[
+                  ['Case ID', caseData.id], ['Created on', caseData.createdAt],
+                  ['Delivery', caseDateScope ? (caseDateScope === 'service' ? 'Per service' : 'Per stage') : deliveryDate],
+                  ['Assignee', stripAssignee, viewerPortal === 'clinic' ? undefined : { options: LAB_ASSIGNEES, onChange: v => setStripEdits(e => ({ ...e, assignee: v })) }]]} sub={
                   <span className="flex items-center gap-1.5 min-w-0">
                     {caseDateScope ? <span>Delivery {caseDateScope === 'service' ? 'per service' : 'per stage'}</span> : (
                       <>
@@ -6045,7 +6146,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                           className={`h-5 min-w-0 text-[11px] px-1 rounded border outline-none ${missingDeliveryDate ? 'border-[#FECDD3] bg-[#FFF1F2]' : 'border-[#E0E0E6] focus:border-[#4D8EF7]'}`} />
                       </>
                     )}
-                    <span className="text-[#C0C0CC]">·</span><span className="truncate">Unassigned</span>
+                    <span className="text-[#C0C0CC]">·</span><span className="truncate">{stripAssignee}</span>
                   </span>
                 }>
                   <span className="truncate">{caseData.createdAt}</span>
