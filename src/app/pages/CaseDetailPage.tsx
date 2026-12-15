@@ -27,6 +27,9 @@ import { partScore, type ScoredService } from '../data/caseScoring';
 import { AiSparkle } from '../components/AiSparkle';
 import { useCaseScoring } from '../context/CaseScoringContext';
 import { useToast } from '../context/ToastContext';
+import { useUatLook } from '../uat/UatLook';
+import { RemakePill, UatCaseGrid } from '../uat/CaseIdentity';
+import { LabLinkCaseFiles } from '../labLink/shared';
 import { MISSING_INFO_EMAIL } from '../data/caseScoring';
 import {
   BLOCK_REASON_TEXT,
@@ -473,7 +476,7 @@ const PICKABLE_STATUSES = (Object.keys(STATUS_MAP) as CaseStatus[]).filter(st =>
 // Live-portal status control: a split pill (status | ▾). The left half shows
 // the current status; the ▾ opens the status list with the current one ticked.
 // Picking hands the status to the host, which applies it or asks first.
-function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: CaseStatus) => void }) {
+function StatusDropdown({ status, onPick, uat }: { status: CaseStatus; onPick?: (s: CaseStatus) => void; /** UAT: a gradient split pill, or a plain pill when it can't be changed. */ uat?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -489,9 +492,9 @@ function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: C
 
   return (
     <div ref={ref} className="relative inline-flex">
-      <div className="inline-flex items-stretch rounded-full overflow-hidden text-[13px] font-semibold" style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}>
+      <div className={`inline-flex items-stretch rounded-full overflow-hidden text-[13px] font-semibold ${uat && pickable ? 'text-white bg-gradient-to-r from-[#8F86F2] to-[#3578E5]' : ''}`} style={uat && pickable ? undefined : { background: s.bg, color: s.color, border: `1px solid ${uat ? s.bg : s.border}` }}>
         <span className="inline-flex items-center gap-1.5 pl-3 pr-3 py-1.5">
-          <CheckCircle2 className="w-4 h-4 text-[#2E7D32]" />
+          {(!uat || pickable) && <CheckCircle2 className={`w-4 h-4 ${uat ? 'text-white' : 'text-[#2E7D32]'}`} />}
           {s.label}
         </span>
         {pickable && (
@@ -501,7 +504,7 @@ function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: C
             aria-haspopup="listbox"
             aria-expanded={open}
             className="px-2.5 flex items-center hover:brightness-95 transition"
-            style={{ background: s.border, color: s.color }}
+            style={uat ? { borderLeft: '1px solid rgba(255,255,255,.45)' } : { background: s.border, color: s.color }}
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
@@ -1583,6 +1586,7 @@ function CaseSummaryOverview({
   /** "Mark as Received" — the host confirms receipt (date/time, user, notes). */
   onMarkReceived?: (si: ServiceItem) => void;
 }) {
+  const { live } = useUatLook();
   // Per-card status state — starts from the service item's initial status
   const [cardStatuses, setCardStatuses] = useState<Record<string, CaseStatus>>(
     () => Object.fromEntries(serviceItems.map(si => [si.id, si.status])) as Record<string, CaseStatus>
@@ -1732,7 +1736,7 @@ function CaseSummaryOverview({
 
               <div className="flex items-center gap-2 flex-shrink-0">
               {/* 11-Dec: the service's own score (a staged service averages its stages). */}
-              {svcScore?.configured && (
+              {!live && svcScore?.configured && (
                 <span onClick={(e) => e.stopPropagation()} className="relative z-10">
                   <ScoreBadge score={partScore(si.name, svcScore)} size="xs" />
                 </span>
@@ -1860,7 +1864,7 @@ function CaseSummaryOverview({
                       <p className={`flex-1 min-w-0 text-xs font-semibold truncate ${v2 ? '' : 'basis-[110px] '} ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
                       {(() => {
                         const st = svcScore?.stages?.find(x => x.name === r.stage);
-                        return st && !r.doneEarlier
+                        return st && !r.doneEarlier && !live
                           ? <ScoreBadge score={partScore(`${si.name} · ${r.stage}`, st)} size="xxs" />
                           : <span className="w-[22px] flex-shrink-0" aria-hidden />;
                       })()}
@@ -2015,7 +2019,7 @@ function CaseSummaryOverview({
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Received
                   </span>
-                ) : onMarkReceived ? (
+                ) : onMarkReceived && (!live || (readOnlyStatus && cardStatuses[si.id] === 'shipped')) ? (
                   <button
                     onClick={(e) => { e.stopPropagation(); onMarkReceived(si); }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] text-white hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap"
@@ -2074,7 +2078,7 @@ function CaseSummaryOverview({
 //   Details  — service phases (or single "Mark as Received") + status + delivery
 //   Invoice  — matched invoice lines for this case
 //   Shipping — shipment tracking
-type ServiceSubTab = 'details' | 'invoice' | 'shipping' | 'communications';
+type ServiceSubTab = 'details' | 'timeline' | 'invoice' | 'shipping' | 'communications';
 
 const PHASE_STATUS_MAP: Record<string, { label: string; bg: string; color: string; border: string; dot: string }> = {
   pending:      { label: 'Pending',     bg: '#F3F3F5', color: '#5A5568', border: '#E0E0E6', dot: '#A0A0B0' },
@@ -3660,6 +3664,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   /** Who a dispatch edit is recorded as. */
   currentUser?: string;
 }) {
+  const { on: uatOn, live } = useUatLook();
+  const uat = uatOn && !v2;
   // ?sub=shipping opens straight on the Shipping tab (walkthrough links).
   const [subTab, setSubTab] = useState<ServiceSubTab>(() => new URLSearchParams(window.location.search).get('sub') === 'shipping' ? 'shipping' : 'details');
   // ── Stage / phase orders (denture catalog · aligner phasing) ────────────
@@ -3746,7 +3752,12 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
 
   // The email thread now lives in a case-level side drawer (opened from the
   // header), not a per-service tab.
-  const SERVICE_SUB_TABS: { id: ServiceSubTab; label: string; icon: React.ReactNode }[] = [
+  const SERVICE_SUB_TABS: { id: ServiceSubTab; label: string; icon: React.ReactNode }[] = uat ? [
+    { id: 'details',        label: 'Prescription',   icon: <FileText className="w-4 h-4" /> },
+    { id: 'timeline',       label: 'Order Timeline', icon: <Calendar className="w-4 h-4" /> },
+    { id: 'invoice',        label: 'Invoice',        icon: <FileText className="w-4 h-4" /> },
+    { id: 'shipping',       label: 'Shipping',       icon: <MapPin   className="w-4 h-4" /> },
+  ] : [
     { id: 'details',        label: 'Details',        icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'invoice',        label: 'Invoice',        icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'shipping',       label: 'Shipping',       icon: <MapPin   className="w-3.5 h-3.5" /> },
@@ -3762,6 +3773,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   const attachCount = service.attachmentCount ?? 0;
   // Multi-service cases carry no case-level dates, so each service shows when it was created.
   const showCreatedOn = (caseData.serviceItems?.length ?? 0) > 1 && !stageCatalog;
+  const isMultiUat = (caseData.serviceItems?.length ?? 0) > 1 || !!stageCatalog || isPhased;
   // v2 (9-Dec): the stage count jumps to the Stage orders card and flashes it.
   const stageCardRef = useRef<HTMLDivElement>(null);
   const [stageFlash, setStageFlash] = useState(false);
@@ -3772,7 +3784,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   };
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden mt-3 mx-6 mb-6 gap-3 min-h-0">
+    <div className={uat ? 'flex flex-col flex-1 mt-3 mx-6 mb-6 gap-3' : 'flex flex-col flex-1 overflow-hidden mt-3 mx-6 mb-6 gap-3 min-h-0'}>
       {/* ── Denture stage orders — one tab per order, named by its stages
           ("Special Tray + Bite Registration"). Stages ordered together share a
           tab; each tab has its own Details / Invoice / Shipping below. Stages
@@ -3874,7 +3886,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                     <td className="px-4 py-1.5">
                       {(() => {
                         const st = svcScore?.stages?.find(x => x.name === r.stage);
-                        return st && !r.doneEarlier ? <ScoreBadge score={partScore(`${service.name} · ${r.stage}`, st)} size="xxs" withDetails compact /> : <span className="text-[#A0A0B0]">—</span>;
+                        return st && !r.doneEarlier && !live ? <ScoreBadge score={partScore(`${service.name} · ${r.stage}`, st)} size="xxs" withDetails compact /> : <span className="text-[#A0A0B0]">—</span>;
                       })()}
                     </td>
                     <td className="px-4 py-2"><StageStatusCell row={r} size="xs" /></td>
@@ -3962,14 +3974,14 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden gap-4 min-h-0">
+      <div className={uat ? 'flex flex-col md:flex-row flex-1 gap-4' : 'flex flex-1 overflow-hidden gap-4 min-h-0'}>
       {/* Sidebar */}
-      <div className="w-56 flex-shrink-0 bg-white border border-[#E0E0E6] rounded-xl py-3 px-2.5 self-start space-y-1">
+      <div className={uat ? 'flex gap-1 overflow-x-auto md:block md:w-[232px] flex-shrink-0 bg-white border border-[#E6EAF2] rounded-xl p-2 md:p-3 md:self-start md:sticky md:top-3 md:space-y-1' : 'w-56 flex-shrink-0 bg-white border border-[#E0E0E6] rounded-xl py-3 px-2.5 self-start space-y-1'}>
         {SERVICE_SUB_TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setSubTab(tab.id)}
-            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
+            className={uat ? `md:w-full flex-shrink-0 whitespace-nowrap flex items-center gap-2 px-3 h-11 md:h-[50px] rounded-lg text-[13px] transition-colors ${subTab === tab.id ? 'bg-[#F0F4FE] text-[#3B82F6]' : 'text-[#3A3F4D] hover:bg-[#F8F9FC]'}` : `w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
               subTab === tab.id
                 ? 'bg-gradient-to-r from-[#EEF4FF] to-[#F5F3FF] text-[#4D8EF7] font-semibold border border-[#DBEAFE]'
                 : 'text-[#5A5568] hover:bg-[#F8F9FC] hover:text-[#030213] border border-transparent'
@@ -3982,11 +3994,30 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto space-y-4">
+      <div className={uat ? 'flex-1 min-w-0 space-y-4' : 'flex-1 overflow-y-auto space-y-4'}>
+        {uat && subTab === 'timeline' && <div className="bg-white border border-[#E6EAF2] rounded-xl p-4"><TimelineTab caseData={caseData} uat /></div>}
         {subTab === 'details' && (
           <>
             {/* ── Action bar — Notes / Download / Full view (per-service scope) ── */}
-            {!v2 && <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
+            {uat && (
+              <div className="bg-white border border-[#B9B2F5] rounded-lg px-2.5 py-2 flex flex-wrap items-center gap-2">
+                {!isMultiUat && <span className="inline-flex items-center h-9 px-4 rounded-full text-[13px] font-semibold" style={{ background: s.bg, color: s.color }}>{s.label}</span>}
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  {!canEditDispatch && (
+                    <button onClick={onOpenNotes} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#000] text-white text-sm font-semibold hover:bg-[#1B1B2D] transition-colors">
+                      Notes<StickyNote className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button onClick={() => stageToast.success(`Downloading every file for ${service.name}`)} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#E0E0E2] text-sm font-medium text-[#1F1F2E] hover:bg-[#D4D4D8] transition-colors">
+                    Download all files<Download className="w-4 h-4" />
+                  </button>
+                  <button onClick={onOpenFullView} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#E0E0E2] text-sm font-medium text-[#1F1F2E] hover:bg-[#D4D4D8] transition-colors">
+                    Full View<Maximize2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            {!v2 && !uat && <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
               <button
                 onClick={onOpenNotes}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#030213] text-white text-xs font-semibold hover:bg-[#1B1B2D] transition-colors"
@@ -4010,7 +4041,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
             </div>}
 
             {/* ── Service identity card ── */}
-            <div className="bg-white border border-[#E0E0E6] rounded-xl p-5">
+            {/* UAT has no such card: one service's dates are in the case card. Several services keep it, each has its own. */}
+            <div className={uat && !isMultiUat ? 'hidden' : 'bg-white border border-[#E0E0E6] rounded-xl p-5'}>
               <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: iStyle.bg }}>
@@ -4022,7 +4054,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                {svcScore?.configured && <ScoreBadge score={partScore(service.name, svcScore)} size="xs" withDetails compact />}
+                {!live && svcScore?.configured && <ScoreBadge score={partScore(service.name, svcScore)} size="xs" withDetails compact />}
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
                   style={{ background: s.bg, color: s.color, borderColor: s.border }}
@@ -4080,8 +4112,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
             {/* ── Case instructions (service-scoped) ── */}
             <div className="bg-white border border-[#E0E0E6] rounded-xl px-5 py-4">
               <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-semibold text-[#717182]">Case Instructions</p>
-                <span className="text-[10px] text-[#A0A0B0]">Updated: {caseData.updatedAt}</span>
+                <p className={uat ? 'text-[13px] text-[#5A5568]' : 'text-xs font-semibold text-[#717182]'}>{uat && canEditDispatch ? 'Lab Work Instructions' : 'Case Instructions'}</p>
+                <span className={uat ? 'text-xs text-[#6A6A7A]' : 'text-[10px] text-[#A0A0B0]'}>Updated: {caseData.updatedAt}</span>
               </div>
               {service.instructions ? (
                 <p className="text-xs text-[#030213] leading-relaxed">{service.instructions}</p>
@@ -4091,12 +4123,12 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
             </div>
 
             {/* ── 3D viewer + Order form (per-service) ── */}
-            <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-              {/* Left: scan viewer */}
-              <ScanViewer format={viewerFormat} onFormatChange={setViewerFormat} />
+            <div className={`grid gap-4 grid-cols-1 ${live && caseData.source === 'post' ? '' : 'lg:grid-cols-2'}`}>
+              {/* Left: scan viewer (UAT has none when impressions are posted: there is no scan) */}
+              {!(live && caseData.source === 'post') && <ScanViewer format={viewerFormat} onFormatChange={setViewerFormat} />}
 
               {/* Right: Order form / (Label) / Lab Documents tabs */}
-              <OrderFormPanel caseData={caseData} service={service} />
+              <OrderFormPanel caseData={caseData} service={service} clinic={!!canEditDispatch} />
             </div>
 
             {/* ── Order details accordion (per-service) ── */}
@@ -4344,7 +4376,8 @@ function FloatingTools({ items, inline, trailing }: { items: { icon: typeof Prin
  * The Order form / (Label) / Lab Documents panel beside the 3D viewer. In the portal (no host form) it is as before,
  * with Print in the tab bar; a host's own form gets the floating Full view + Print and, when it has one, the Label tab.
  */
-function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; service?: ServiceItem | null }) {
+function OrderFormPanel({ caseData, service, clinic }: { caseData: CaseForDetail; service?: ServiceItem | null; clinic?: boolean }) {
+  const { on: uat, live } = useUatLook();
   const host = useContext(OrderFormSlot);
   const floating = !!host?.onFullView;
   // 13-Nov: no Label tab. A host's Order form tab scrolls through everything that prints: the form, page 2 (the
@@ -4354,8 +4387,8 @@ function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; servic
   const pages = !!(fullStatement || label);
   const [tab, setTab] = useState<'order-form' | 'lab-documents'>('order-form');
   const tabs: { id: typeof tab; label: string; icon: typeof Eye }[] = [
-    { id: 'order-form', label: 'Order form', icon: Eye },
-    { id: 'lab-documents', label: 'Lab Documents', icon: FolderOpen },
+    { id: 'order-form', label: uat ? 'SG Order Form' : 'Order form', icon: Eye },
+    ...(live && clinic ? [] : [{ id: 'lab-documents' as const, label: 'Lab Documents', icon: FolderOpen }]),
   ];
   const pageHead = (text: string) => (
     <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#717182]">
@@ -4369,7 +4402,7 @@ function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; servic
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={uat ? `inline-flex items-center gap-2 px-1 mr-5 py-3 text-[13px] whitespace-nowrap border-b-2 transition-colors ${tab === id ? 'border-[#1B225D] text-[#1B225D] font-medium' : 'border-transparent text-[#3A3F4D] hover:text-[#1B225D]'}` : `inline-flex items-center gap-1.5 px-3 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === id ? 'border-[#4D8EF7] text-[#4D8EF7]' : 'border-transparent text-[#717182] hover:text-[#030213]'
             }`}
           >
@@ -4577,6 +4610,7 @@ function OrderFormBody({ caseData, service, wide = false }: {
 // Not part of the order form itself, so it sits outside the form sections and
 // stays pinned while the form scrolls beneath it.
 function PostPrintBanner() {
+  const { on: uat } = useUatLook();
   return (
     <div className="sticky top-0 z-10">
       <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FFF8E1] border border-[#FDE68A] shadow-sm">
@@ -4584,7 +4618,7 @@ function PostPrintBanner() {
           <Printer className="w-3.5 h-3.5 text-[#A16207]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold text-[#A16207] uppercase tracking-wider">Case sent via post</p>
+          <p className="text-[10px] font-bold text-[#A16207] uppercase tracking-wider">{uat ? 'Case sent to lab' : 'Case sent via post'}</p>
           <p className="text-[11px] text-[#7A5C0E] leading-snug">
             Please print this order form and include it when sending the case to the lab.
           </p>
@@ -4626,7 +4660,10 @@ function KV({ label, value, muted = false }: { label: string; value: string; mut
 
 // ─── Order Timeline Tab ───────────────────────────────────────────────────────
 
-function TimelineTab({ caseData }: { caseData: CaseForDetail }) {
+function TimelineTab({ caseData, uat }: { caseData: CaseForDetail; uat?: boolean }) {
+  const { toast } = useToast();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [comments, setComments] = useState<string[]>([]);
   // Build the actual journey from the case status — only steps that have happened.
   const fullPipeline = buildCasePipeline(caseData);
   const currentIdx = (() => {
@@ -4646,6 +4683,51 @@ function TimelineTab({ caseData }: { caseData: CaseForDetail }) {
     { time: '16:30', actor: 'Lab Dispatch',                  detail: 'Shipped via courier' },
     { time: '11:15', actor: caseData.practice,               detail: 'Delivered to clinic' },
   ];
+
+  // UAT's Order Timeline: newest first, "date, time  <who>'s Response" over a card per event.
+  if (uat) {
+    const entries = [
+      ...comments.map(text => ({ at: `${caseData.updatedAt}, now`, who: 'You', title: 'Comment added', lines: [text] })),
+      ...pipeline.map((step, i) => {
+        const lab = i > 1 && step.label !== 'Delivered';
+        const who = lab ? (caseData.lab ?? 'Lab') : caseData.practice;
+        const t = ['09:14 AM', '09:18 AM', '10:42 AM', '02:05 PM', '04:30 PM', '11:15 AM'][i] ?? '11:30 AM';
+        return { at: `${step.timestamp ?? caseData.updatedAt}, ${t}`, who, title: i === 0 ? 'Case created' : `Case status updated to ${step.label}`, lines: [lab ? 'Lab team' : caseData.dentist, who] };
+      }).reverse(),
+    ];
+    return (
+      <div>
+        <div className="flex justify-end mb-4">
+          <button onClick={() => setDraft(d => d === null ? '' : null)} className="inline-flex items-center gap-2 h-11 px-5 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] hover:opacity-90 transition-opacity">
+            Comment<MessageSquare className="w-4 h-4" />
+          </button>
+        </div>
+        {draft !== null && (
+          <form className="mb-5" onSubmit={e => { e.preventDefault(); if (!draft.trim()) return; setComments(c => [draft.trim(), ...c]); setDraft(null); toast.success('Comment added to the timeline'); }}>
+            <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} rows={3} aria-label="Comment" placeholder="Write a comment for this case"
+              className="w-full rounded-lg border border-[#D6DEEC] px-3 py-2 text-[13px] outline-none focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20" />
+            <div className="mt-2 flex justify-end"><button type="submit" disabled={!draft.trim()} className="h-9 px-4 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] disabled:opacity-50">Post comment</button></div>
+          </form>
+        )}
+        <ol className="space-y-4">
+          {entries.map((e, i) => (
+            <li key={i} className="relative pl-5">
+              <span aria-hidden className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-[#6C6CF0]" />
+              {i < entries.length - 1 && <span aria-hidden className="absolute left-[2.5px] top-4 -bottom-4 w-px bg-[#DDE3EE]" />}
+              <p className="text-xs text-[#6A6A7A]">{e.at}<span className="ml-3 text-[#1B225D] font-medium">{e.who === 'You' ? 'Your Response' : `${e.who}'s Response`}</span></p>
+              <div className="mt-2 rounded-xl border border-[#E6EAF2] shadow-sm bg-white p-4 flex gap-3">
+                <span className="w-9 h-9 rounded-full bg-[#FFE9CF] flex items-center justify-center flex-shrink-0"><CheckCircle2 className="w-4 h-4 text-[#C2610C]" /></span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#030213]">{e.title}</p>
+                  {e.lines.map(l => <p key={l} className="text-xs text-[#5A5568] mt-1">{l}</p>)}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -5185,6 +5267,9 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
   // the files it linked, so the page and the score show them.
   const caseData = useEmailReplyDemoCase(caseDataIn);
   const v2 = layout === 'v2';
+  const { on: uatOn, live } = useUatLook();
+  const uat = uatOn && !v2;
+  const isClinicSide = viewerPortal === 'clinic';
   const [orderFormOpen, setOrderFormOpen] = useState(false);
   const [stripEdits, setStripEdits] = useState<{ dentist?: string; orderType?: string; assignee?: string }>({});
   const statusHost = useContext(CaseStatusSlot);
@@ -5666,7 +5751,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
   // The case's heading: ID, status, who created it, archived / rescan marks. Classic: in the identity card. v2: up in the back row.
   const caseHeading = (
     <>
-          <h1 className="text-base font-bold text-[#030213] tracking-tight">{caseData.id}</h1>
+          <h1 className={uat ? 'text-base font-semibold text-[#030213]' : 'text-base font-bold text-[#030213] tracking-tight'}>{caseData.id}</h1>
 
           {/* Live case status — split pill; ▾ opens the status list (live
               portal pattern). The host applies the pick, or opens the compact
@@ -5674,10 +5759,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               automatically through the missing-info email loop. */}
           {/* Multi-service / staged cases show status per service or stage instead. */}
           {statusHost?.control ?? (!((caseData.serviceItems?.length ?? 0) > 1 || caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name))) && (
-            <StatusDropdown status={caseData.status} onPick={onPickStatus} />
+            <StatusDropdown status={caseData.status} onPick={onPickStatus} uat={uat} />
           ))}
 
-          <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />
+          {!uat && <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />}
 
           {caseData.archived && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F3F5] text-[#616161] border border-[#BDBDBD]">
@@ -5688,7 +5773,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
 
           {/* Original / Rescan identity — only on cases in a relationship.
               A button: the related cases themselves live in a side drawer. */}
-          {relationship !== 'none' && (
+          {relationship !== 'none' && !uat && (
             <button
               onClick={() => setRelatedDrawerOpen(true)}
               title="View related cases"
@@ -5702,9 +5787,10 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#F8F9FC]">
+    <div className={uat ? 'flex flex-col min-h-full max-w-[1360px]' : 'flex flex-col h-full bg-[#F8F9FC]'}>
       {/* ── Back nav (with delivery-date warning on the right when applicable) ── */}
-      <div className="px-6 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap">
+      {/* UAT's clinic has no back link: Lab Work in the menu is the way back. */}
+      <div className={live && isClinicSide ? 'h-5 flex-shrink-0 [&>*]:hidden' : 'px-6 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap'}>
         {v2 ? (
           /* v2 (9-Dec): the back arrow, then the case heading that used to top the identity card. */
           <div className="flex items-center gap-3 flex-wrap min-w-0">
@@ -5737,7 +5823,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
                 <span className="block text-xs font-semibold text-[#030213]">{receivedVia}</span>
               </span>
             </span>
-          ) : (
+          ) : uat ? null : (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F3F3F5] text-[#5A5568] border border-[#E0E0E6]" title="How this case arrived">
             {caseData.source === 'email'
               ? <Mail className="w-3 h-3 text-[#717182]" />
@@ -5759,8 +5845,8 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               {!replyReceived && <span className="w-1.5 h-1.5 rounded-full bg-[#D4183D]" />}
             </button>
           )}
-          {!v2 && <>
-          <span className="hidden sm:block w-px h-6 bg-[#E0E0E6] mx-1" />
+          {!v2 && !live && <>
+          <span className={uat ? 'hidden' : 'hidden sm:block w-px h-6 bg-[#E0E0E6] mx-1'} />
           {/* Completeness score + its follow-up action in ONE card — the score
               and "Email dentist" (or the thread state that replaces it) read
               as a single unit: score on the left, what-to-do-about-it right. */}
@@ -5852,13 +5938,13 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
             ) : null}
           </div>
           </>}
-          {missingDeliveryDate && (
+          {missingDeliveryDate && !uat && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFEBEE] border border-[#FECDD3] text-[11px] font-medium text-[#BE123C]">
               <AlertTriangle className="w-3.5 h-3.5" />
               Warning — Please enter requested delivery date
             </span>
           )}
-          {onArchiveToggle && !v2 && (
+          {onArchiveToggle && !v2 && !uat && (
             caseData.archived ? (
               <button
                 onClick={onArchiveToggle}
@@ -5890,7 +5976,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
           classified automatically: the user picks. It leads the notices because
           it is the only one asking for a DECISION — the others are
           informational — and that decision shapes how the case is read. ── */}
-      {rescanMatches.length > 0 && !rescanDismissed && (
+      {rescanMatches.length > 0 && !rescanDismissed && !live && (
         <div className="mx-6 mt-1 rounded-xl border border-[#DDD6FE] bg-[#F7F4FF] px-4 py-3 flex items-start gap-2.5">
           <span className="w-6 h-6 rounded-lg bg-white border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center flex-shrink-0 mt-0.5">
             <Copy className="w-3.5 h-3.5" />
@@ -5944,7 +6030,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
 
       {/* ── AI-review notice — email-made draft, same red banner + PM copy
           as the creation screen. ── */}
-      {needsReview(caseData) && <AiReviewNotice className="mx-6 mt-1" />}
+      {!live && needsReview(caseData) && <AiReviewNotice className="mx-6 mt-1" />}
 
       {/* ── Status reach (clinic side) — this case has no live scanner link
           to the lab, so a status changed here won't show up for them. ── */}
@@ -6016,7 +6102,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
       <button
         onClick={() => setTimelineOpen(true)}
         title="Open the full case timeline"
-        className="mx-6 mt-2 rounded-xl border border-[#DBEAFE] bg-[#EEF4FF]/60 px-5 py-3 flex items-start gap-8 overflow-x-auto text-left hover:bg-[#EEF4FF] transition-colors"
+        className={uat ? 'mx-6 mt-2 rounded-lg border-2 border-[#E3E8F0] bg-[#EBF4FD] px-4 pt-2.5 pb-3 flex items-start gap-10 overflow-x-auto text-left hover:bg-[#E3EFFC] transition-colors' : 'mx-6 mt-2 rounded-xl border border-[#DBEAFE] bg-[#EEF4FF]/60 px-5 py-3 flex items-start gap-8 overflow-x-auto text-left hover:bg-[#EEF4FF] transition-colors'}
       >
         {statusHost ? statusHost.steps.map((s, i, arr) => {
           const current = s.state === 'current';
@@ -6050,8 +6136,13 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
       {/* ── Identity card (with compact timeline pill in the header row) ── */}
       {/* v2: read-only info sits on light grey; what can be clicked stays white (9-Dec). */}
       <div className={v2 ? 'mx-6 mt-2' : 'mx-6 mt-2 border rounded-xl bg-white border-[#E0E0E6]'}>
-        <div className={v2 ? 'hidden' : 'px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap'}>
+        <div className={v2 ? 'hidden' : uat ? 'px-5 py-3 flex items-center gap-3 flex-wrap' : 'px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap'}>
           {!v2 && caseHeading}
+          {uat && !isClinicSide && caseData.status !== 'draft' && !statusHost && (
+            <span title={`Case status updated to ${STATUS_MAP[caseData.status].label} on ${caseData.updatedAt}`} className="inline-flex items-center gap-1.5 h-8 max-w-[230px] px-3 rounded-lg border border-[#FFD9B0] bg-[#FFF3E4] text-xs text-[#8A4B08]">
+              <Lightbulb className="w-3.5 h-3.5 flex-shrink-0" /><span className="truncate">Case status updated to {STATUS_MAP[caseData.status].label}</span>
+            </span>
+          )}
 
           {/* Right: primary action + overflow menu — the live case card's
               layout. The timeline is reachable from the strip above and the
@@ -6059,14 +6150,21 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
           <div className={v2 ? 'hidden' : 'ml-auto flex items-center gap-2 flex-shrink-0'}>
             {/* Multi-service / multi-stage cases are received per service or stage on their cards. */}
             {caseData.status !== 'delivered' && caseData.status !== 'completed' && caseData.status !== 'ready-for-dispatch' && canMarkReceived
+              // UAT: only once the lab has shipped it, and only the clinic receives.
+              && (!live || (isClinicSide && caseData.status === 'shipped'))
               && (caseData.serviceItems?.length ?? 0) <= 1
               && !caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name)) && (
               <button
                 onClick={() => setReceivedModal({})}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap"
+                className={uat ? 'inline-flex items-center h-[49px] px-5 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] hover:opacity-90 transition-opacity whitespace-nowrap' : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap'}
               >
-                <Check className="w-3.5 h-3.5" />
+                {!uat && <Check className="w-3.5 h-3.5" />}
                 Mark as Received
+              </button>
+            )}
+            {uat && !isClinicSide && (
+              <button onClick={() => setThreadOpen(true)} className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg border border-[#C8D8FC] bg-white text-xs font-semibold text-[#3B82F6] hover:bg-[#F3F7FF] transition-colors">
+                <MessageSquare className="w-3.5 h-3.5" />Conversation hub
               </button>
             )}
             <ActionMenu
@@ -6160,7 +6258,69 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               </div>
             );
           })()
-        ) : (
+        ) : uat ? (() => {
+          const dentist = stripEdits.dentist ?? caseData.dentist;
+          const orderType = stripEdits.orderType ?? ([...new Set((caseData.serviceItems ?? []).map(si => si.orderType).filter(Boolean))].join(' / ') || undefined);
+          const dentists = [...new Set([caseData.dentist, ...(allCases ?? []).filter(c => c.practice === caseData.practice).map(c => c.dentist)])].sort();
+          const lab = caseData.lab ?? '--';
+          const relatedId = relationship === 'none' ? null : originalIdOf(caseData.id, rescanLinks) ?? caseData.id;
+          const map = (m: 'patient' | 'practice' | 'dentist', entity: string) => csEnabled && !live && csRecord ? <MappingIcon mapping={csRecord[m]} entity={entity as any} /> : null;
+          const changeDate = (iso: string) => {
+            const next = fromIsoDate(iso);
+            if (csEnabled && next && next !== deliveryDate) { setDueDateModal({ previous: deliveryDate, next }); return; }
+            ownDateEdit.current = true;
+            setDeliveryDate(next);
+            onDeliveryDateChange?.(next);
+          };
+          return (
+            <UatCaseGrid
+              warning={missingDeliveryDate ? 'Warning - Please enter requested delivery date' : undefined}
+              columns={[
+                [
+                  { label: 'Patient:', value: caseData.patientName, extra: map('patient', 'Patient') },
+                  { label: 'Age/Gender:', value: caseData.patientAge != null ? `${caseData.patientAge} yrs${caseData.patientGender ? `, ${caseData.patientGender}` : ''}` : caseData.patientGender ?? '-' },
+                  { label: 'Patient ID:', value: caseData.patientRef ?? '-' },
+                ],
+                isClinicSide ? [
+                  { label: 'Lab:', value: lab },
+                  { label: 'Postal Delivery Address:', value: LAB_POSTAL_ADDRESSES[caseData.lab ?? ''] ?? '-' },
+                  { label: 'Phone:', value: '+44 20 7946 0012' },
+                ] : [
+                  { label: 'Practice:', value: caseData.practice, extra: map('practice', 'Practice') },
+                  { label: 'Address:', value: '-' },
+                  { label: 'Phone:', value: '+44 20 7946 0000' },
+                ],
+                [
+                  { label: 'Dentist:', value: dentist, edit: { type: 'list', current: dentist, options: dentists, onChange: v => setStripEdits(e => ({ ...e, dentist: v })) },
+                    extra: <>{map('dentist', 'Dentist')}{!live && !isClinicSide && (
+                      <button type="button" onClick={() => setPrivateInfoOpen(true)} title={`Private information — the lab's own email, number and notes for ${caseData.dentist}`} className="flex-shrink-0 text-[#8A8A9A] hover:text-[#3578E5]"><LockIcon className="w-3.5 h-3.5" /></button>
+                    )}</> },
+                  { label: 'Dentist Email:', value: dentistPrivateEmailFor(dentist) || '-' },
+                  { label: 'Phone:', value: dentistPhoneFor(dentist) || '-' },
+                  { label: 'Order Type:', value: orderType, edit: { type: 'list', current: orderType, options: ['NHS', 'Private'], onChange: v => setStripEdits(e => ({ ...e, orderType: v })) } },
+                ],
+                [
+                  { label: 'Assignee:', value: stripEdits.assignee === 'Unassigned' ? undefined : stripEdits.assignee, edit: { type: 'list', current: stripEdits.assignee, options: LAB_ASSIGNEES, onChange: v => setStripEdits(e => ({ ...e, assignee: v })) } },
+                  { label: 'Created On:', value: caseData.createdAt },
+                  ...(isClinicSide ? [] : [{ label: 'Submitted By:', value: caseData.createdBySide === 'lab' ? (caseData.creatorName ?? lab) : caseData.practice }]),
+                  ...(relatedId ? [{ label: 'Remake:', value: <RemakePill id={relatedId} onClick={() => setRelatedDrawerOpen(true)} /> }] : []),
+                ],
+                [
+                  caseDateScope
+                    ? { label: 'Requested delivery date:', value: caseDateScope === 'service' ? 'Per service' : 'Per stage' }
+                    : { label: 'Requested delivery date:', value: deliveryDate || undefined, edit: { type: 'date', iso: toIsoDate(deliveryDate), onChange: changeDate } },
+                  { label: 'Created By:', value: `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})` },
+                  { label: isClinicSide ? 'Sent via:' : 'Received via:', value: receivedVia },
+                  ...(csEnabled && !live ? [{ label: 'CareStack Appointment:', value: (
+                    <button onClick={() => setCsDrawerOpen(true)} title="Open the CareStack integration for this case (mapping, appointment, sync log)" className={`inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-left hover:opacity-80 ${csMeta.cls}`}>
+                      <Plug className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="leading-snug">{summaryLabel(csRecord)}</span>
+                    </button>
+                  ) }] : []),
+                ],
+              ]}
+            />
+          );
+        })() : (
           <div className={`px-5 py-5 grid gap-x-6 gap-y-5 border-t border-[#F0EFF6] ${v2 ? 'grid-cols-2 md:grid-cols-3 2xl:grid-cols-5' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'}`}>
             {/* Patient */}
             <div>
@@ -6293,15 +6453,18 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
         </div>
       )}
 
+      {/* Files sent through LabLink for this case (lab, from Flows). */}
+      {!isClinicSide && <LabLinkCaseFiles caseId={caseData.id} />}
+
       {/* ── Top tab bar: Case Summary (multi-service only) + one tab per service ── */}
       {/* v2: the same segmented track as the header menu (9-Dec). */}
       <div className={v2 && !isMultiService && matchedDrafts.length === 0 ? 'hidden' : v2 ? 'mx-6 mt-3 self-start max-w-[calc(100%-3rem)] overflow-x-auto p-1 rounded-xl bg-[#F3F4F8] border border-[#E9E8F0]' : 'mx-6 mt-3 bg-white border border-[#E0E0E6] rounded-xl overflow-x-auto'}>
-        <div className={v2 ? 'flex items-center gap-0.5 min-w-0' : 'flex items-center px-1 min-w-0'}>
+        <div className={v2 ? 'flex items-center gap-0.5 min-w-0' : uat ? 'flex items-center gap-5 px-3 min-h-[52px] min-w-0' : 'flex items-center px-1 min-w-0'}>
           {/* Case Summary tab — only when 2+ services exist */}
           {isMultiService && (
             <button
               onClick={() => setTopTab('summary')}
-              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === 'summary' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === 'summary' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : uat ? `inline-flex items-center gap-2 px-1 py-3.5 text-[13px] border-b-2 whitespace-nowrap flex-shrink-0 transition-colors ${topTab === 'summary' ? 'border-[#1B1F3B] text-[#030213]' : 'border-transparent text-[#5A5568] hover:text-[#030213]'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                 topTab === 'summary'
                   ? 'border-[#4D8EF7] text-[#4D8EF7]'
                   : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -6318,7 +6481,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               <button
                 key={si.id}
                 onClick={() => setTopTab(si.id)}
-                className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === si.id ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+                className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === si.id ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : uat ? `inline-flex items-center gap-2 px-1 py-3.5 text-[13px] border-b-2 whitespace-nowrap flex-shrink-0 transition-colors ${topTab === si.id ? 'border-[#1B1F3B] text-[#030213]' : 'border-transparent text-[#5A5568] hover:text-[#030213]'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                   topTab === si.id
                     ? 'border-[#4D8EF7] text-[#4D8EF7]'
                     : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -6350,13 +6513,14 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
               Drafts ({matchedDrafts.length})
             </button>
           )}
+          {uat && <span className="ml-auto pr-1 text-xs text-[#6A6A7A] whitespace-nowrap">Updated: {caseData.updatedAt}</span>}
         </div>
       </div>
 
       {/* ── Body: Case Summary cards OR per-service detail ── */}
       {topTab === 'summary' ? (
         /* Case Summary — one card per service, no sidebar */
-        <div className="mt-3 mx-6 mb-6 flex-1 overflow-y-auto space-y-4">
+        <div className={uat ? 'mt-3 mx-6 mb-6 flex-1 space-y-4' : 'mt-3 mx-6 mb-6 flex-1 overflow-y-auto space-y-4'}>
           <CaseSummaryOverview
             serviceItems={serviceItems}
             caseData={caseData}

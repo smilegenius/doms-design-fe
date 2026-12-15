@@ -27,6 +27,7 @@ import {
   Printer,
   Download,
   FileSignature,
+  FolderInput,
 } from 'lucide-react';
 import InviteUsersModal, { InviteUserRow } from '../components/InviteUsersModal';
 import CreateCustomServiceModal from '../components/CreateCustomServiceModal';
@@ -39,6 +40,9 @@ import { useCareStackEnabled } from '../data/carestack';
 import Toggle from '../components/Toggle';
 import { useCustomServices, removeCustomService } from '../data/customServices';
 import { useToast } from '../context/ToastContext';
+import { useUatLook } from '../uat/UatLook';
+import LabLinkSettings from '../labLink/LabLinkSettings';
+import { InfoForm, UAT_CLINIC_TABS, UAT_LAB_TABS, UatSettingsPanel, type UatTabId } from '../uat/SettingsPanels';
 import SearchInput from '../components/SearchInput';
 import SortDropdown from '../components/SortDropdown';
 import FilterDrawer from '../components/FilterDrawer';
@@ -48,7 +52,7 @@ import { PrintLabelsModal, DispatchLabelPage } from '../components/DispatchLabel
 import OrderFormSettingsPanel from '../newCase/OrderFormSettingsPanel';
 import { DEFAULT_ORDER_FORM_SETTINGS, useOrderFormSettings } from '../newCase/orderFormSettings';
 
-type TabId = 'personal' | 'dso' | 'services' | 'users' | 'notifications' | 'prescription-builder' | 'case-scoring' | 'scanners' | 'integrations' | 'dispatch-label' | 'order-form';
+type TabId = UatTabId | 'personal' | 'dso' | 'services' | 'users' | 'notifications' | 'prescription-builder' | 'case-scoring' | 'scanners' | 'integrations' | 'dispatch-label' | 'order-form' | 'lab-link';
 
 const TABS: { id: TabId; label: string; description: string; icon: any }[] = [
   { id: 'personal',      label: 'Personal Info',   description: 'Your account profile',    icon: User },
@@ -81,6 +85,15 @@ const LAB_TABS: { id: TabId; label: string; description: string; icon: any }[] =
   // The new Dental Order Form's logo, statement and sections (12-Nov-2026), with a live preview.
   { id: 'order-form',           label: 'Order Form',           description: 'Logo, statement & sections',  icon: FileSignature },
 ];
+
+/** Scrolls the menu (not the page) so the chosen item shows. */
+const keepInMenu = (el: HTMLElement | null) => {
+  const nav = el?.closest('nav');
+  if (el && nav && nav.scrollHeight > nav.clientHeight) nav.scrollTop = el.offsetTop - nav.clientHeight / 2;
+};
+
+// Files from the lab's website. Not in Portal v2, so it stays out of LAB_TABS.
+const LAB_LINK_TAB: (typeof LAB_TABS)[number] = { id: 'lab-link', label: 'LabLink', description: 'Upload form for your website', icon: FolderInput };
 
 // Mock configured-tabs set — wire to real persistence later. Case Scoring
 // ships with a seeded default config, so it reads as configured out of the box.
@@ -150,7 +163,16 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
   //   /lab/settings?tab=notifications&sub=escalations
   // The portal shells parse only the pathname, so query params pass through.
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabs = portal === 'lab' ? LAB_TABS : portal === 'clinic' ? [...TABS, DISPATCH_LABEL_TAB, INTEGRATIONS_TAB] : [...TABS, INTEGRATIONS_TAB];
+  const classicTabs = portal === 'lab' ? LAB_TABS : portal === 'clinic' ? [...TABS, DISPATCH_LABEL_TAB, INTEGRATIONS_TAB] : [...TABS, INTEGRATIONS_TAB];
+  // UAT's sections, in its order. Sections UAT doesn't have yet follow when a Flow opened the
+  // portal, or when a link names one of them.
+  const { on: uat, live } = useUatLook();
+  const uatTabs = (portal === 'lab' ? UAT_LAB_TABS : UAT_CLINIC_TABS) as typeof TABS;
+  const extraTabs = [...classicTabs, ...(portal === 'lab' ? [LAB_LINK_TAB] : [])].filter(t => t.id !== 'dso' && !uatTabs.some(u => u.id === t.id));
+  const linked = searchParams.get('tab');
+  const showExtra = !live || extraTabs.some(t => t.id === linked);
+  const tabs = !uat ? classicTabs
+    : [...uatTabs.filter(t => !(showExtra && portal === 'clinic' && t.id === 'uat-integrations')), ...(showExtra ? extraTabs : [])];
   const [blankLabelOpen, setBlankLabelOpen] = useState(false);
   // Integrations reads as configured once the group's CareStack flag is on.
   const csEnabled = useCareStackEnabled();
@@ -161,8 +183,9 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
     const s = new Set<TabId>(CONFIGURED);
     if (csEnabled) s.add('integrations');
     if (orderFormSet) s.add('order-form');
-    return s;
-  }, [csEnabled, orderFormSet]);
+    if (uat) [...uatTabs, LAB_LINK_TAB].forEach(t => s.add(t.id));
+    return new Set([...s].filter(id => !uat || tabs.some(t => t.id === id)));
+  }, [csEnabled, orderFormSet, uat, uatTabs, tabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabParam = searchParams.get('tab');
   const subParam = searchParams.get('sub');
   // Legacy deep links from when Case Scoring Emails lived elsewhere — both now
@@ -317,17 +340,19 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
 
         {/* Vertical menu — matches Spend Settings */}
         <aside className="lg:w-64 flex-shrink-0">
-          <nav className="bg-white border border-[#E0E0E6] rounded-xl p-2 lg:sticky lg:top-6">
+          {/* LabLink fits the window, so its menu scrolls inside itself instead of stretching the page. */}
+          <nav className={`bg-white border border-[#E0E0E6] rounded-xl p-2 lg:sticky lg:top-6 ${activeTab === 'lab-link' ? 'min-[1160px]:h-[calc(100vh-212px)] min-[1160px]:min-h-[460px] min-[1160px]:overflow-y-auto' : ''}`}>
             {tabs.map(({ id, label, description, icon: Icon }) => {
               const active = activeTab === id;
               const done = configured.has(id);
               return (
                 <button
                   key={id}
+                  ref={active && id === 'lab-link' ? keepInMenu : undefined}
                   onClick={() => setActiveTab(id)}
                   className={`w-full flex items-start gap-3 px-3 py-2.5 mb-0.5 rounded-lg text-left transition-all relative ${
                     active
-                      ? 'bg-gradient-to-r from-[#EEF4FF] to-[#F5F3FF] text-[#030213]'
+                      ? uat ? 'bg-[#EEF4FE] text-[#030213]' : 'bg-gradient-to-r from-[#EEF4FF] to-[#F5F3FF] text-[#030213]'
                       : 'text-[#5A5568] hover:bg-[#F8F9FC]'
                   }`}
                 >
@@ -372,7 +397,15 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
         <section className="flex-1 min-w-0">
 
       {/* ─── Personal Info ────────────────────────────────────────────────── */}
-      {activeTab === 'personal' && (
+      {uat && <UatSettingsPanel key={activeTab} tab={activeTab} />}
+      {uat && activeTab === 'personal' && (
+        <InfoForm title="User Info" columns={3} fields={[
+          { label: 'First Name', value: 'Sajid' }, { label: 'Last Name', value: 'Mahmood' }, { label: 'Email', value: 'sajid@smilegenius.com' },
+          { label: 'User Department', value: 'Operations' }, { label: 'Role', value: 'Super Admin' }, { label: 'Employee ID', value: 'EMP-001' },
+          { label: 'Phone', value: '' },
+        ]} />
+      )}
+      {!uat && activeTab === 'personal' && (
         <SectionCard
           title="User Info"
           actions={
@@ -951,6 +984,7 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
       {/* ─── Order Form (lab only) ────────────────────────────────────────── */}
       {/* The new Dental Order Form's logo, statement and sections, with a live preview: ?tab=order-form&group=… */}
       {activeTab === 'order-form' && portal === 'lab' && <OrderFormSettingsPanel />}
+      {activeTab === 'lab-link' && portal === 'lab' && <LabLinkSettings />}
 
       {/* ─── Integrations (clinic + DSO) ──────────────────────────────────── */}
       {/* CareStack status, figures and Sync now — read-only; deep link

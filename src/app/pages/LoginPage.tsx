@@ -38,6 +38,7 @@ export default function LoginPage() {
   const [view, setView] = useState<AuthView>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   // Forgot-password view state — kept separate so the login email field
@@ -75,9 +76,14 @@ export default function LoginPage() {
       setError('Please enter your email and password.');
       return;
     }
+    signIn(email, password);
+  }
+
+  // Also behind Google / Microsoft: the prototype signs in with the demo account.
+  function signIn(as: string, pass: string) {
     setLoading(true);
     setTimeout(() => {
-      login(email, password);
+      login(as, pass);
       // If the login was initiated by clicking a specific portal card, take
       // the user there directly. Otherwise drop them on the portal-select page.
       if (nextPath) navigate(nextPath);
@@ -158,7 +164,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F7E2F8]/60 to-[#AEE3E6]/60 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#E9E3F8] via-[#E9EEF8] to-[#EDF7F7] flex items-center justify-center px-4 py-6">
       {(loading || bootLoading) && <PageLoader />}
       <div className="w-full max-w-md">
         {/* Card */}
@@ -180,28 +186,35 @@ export default function LoginPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-[#3C3C3C] mb-1.5">
-                    Email address
+                    Email address <span className="text-[#D4183D]">*</span>
                   </label>
                   <input
                     type="email"
+                    aria-label="Email address"
                     value={email}
                     onChange={e => { setEmail(e.target.value); setError(''); }}
-                    placeholder="you@company.com"
+                    placeholder="Enter your email"
                     className="w-full border border-[#E0E0E6] rounded-lg px-4 py-3 text-sm text-[#030213] placeholder:text-[#A0A0B0] focus:outline-none focus:ring-2 focus:ring-[#4D8EF7]/40 focus:border-[#4D8EF7] transition-colors"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-[#3C3C3C] mb-1.5">
-                    Password
+                    Password <span className="text-[#D4183D]">*</span>
                   </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={e => { setPassword(e.target.value); setError(''); }}
-                    placeholder="••••••••"
-                    className="w-full border border-[#E0E0E6] rounded-lg px-4 py-3 text-sm text-[#030213] placeholder:text-[#A0A0B0] focus:outline-none focus:ring-2 focus:ring-[#4D8EF7]/40 focus:border-[#4D8EF7] transition-colors"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      aria-label="Password"
+                      value={password}
+                      onChange={e => { setPassword(e.target.value); setError(''); }}
+                      placeholder="Enter your password"
+                      className="w-full border border-[#E0E0E6] rounded-lg px-4 py-3 pr-11 text-sm text-[#030213] placeholder:text-[#A0A0B0] focus:outline-none focus:ring-2 focus:ring-[#4D8EF7]/40 focus:border-[#4D8EF7] transition-colors"
+                    />
+                    <button type="button" onClick={() => setShowPassword(s => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#717182] hover:text-[#030213]">
+                      {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    </button>
+                  </div>
                   {/* Brand-tinted Forgot Password link — sits flush right under the password input */}
                   <div className="flex justify-end mt-1.5">
                     <button
@@ -226,33 +239,18 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              {/* Demo credentials helper — one-click pre-fill so demos move quickly */}
-              <div className="mt-5 rounded-xl border border-dashed border-[#D4CEE1] bg-[#FAF8FF] px-4 py-3">
-                <p className="text-[10px] font-bold text-[#A59DFF] uppercase tracking-widest mb-1">Demo mode</p>
-                <p className="text-[11px] text-[#717182] leading-snug">
-                  This is a prototype — any email and password will sign you in.{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail(DEMO_ACCOUNT_EMAIL);
-                      setPassword('demo');
-                    }}
-                    className="text-[#4D8EF7] hover:underline font-medium"
-                  >
-                    Use demo account
+              <div className="flex items-center gap-4 my-5 text-sm text-[#3C3C3C]"><span className="flex-1 h-px bg-[#EEEEF3]" />Or sign in with<span className="flex-1 h-px bg-[#EEEEF3]" /></div>
+              <div className="flex flex-col items-center gap-3">
+                {([
+                  ['Google', <svg key="g" viewBox="0 0 48 48" className="w-[18px] h-[18px]" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z" /><path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.200 5.500-4.700 7.200l7.700 6C44.400 38 47 31.800 47 24.500z" /><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600l8-6.200z" /><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" /></svg>],
+                  ['Microsoft', <svg key="m" viewBox="0 0 21 21" className="w-[18px] h-[18px]" aria-hidden><path fill="#F25022" d="M0 0h10v10H0z" /><path fill="#7FBA00" d="M11 0h10v10H11z" /><path fill="#00A4EF" d="M0 11h10v10H0z" /><path fill="#FFB900" d="M11 11h10v10H11z" /></svg>],
+                ] as const).map(([name, icon]) => (
+                  <button key={name} type="button" onClick={() => signIn(DEMO_ACCOUNT_EMAIL, 'demo')} className="inline-flex items-center gap-2.5 h-10 px-5 rounded-full border border-[#E0E0E6] bg-white text-sm font-medium text-[#3C3C3C] shadow-sm hover:bg-[#F8F9FC] transition-colors">
+                    {icon}Sign in with {name}
                   </button>
-                </p>
+                ))}
               </div>
-
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className="block mx-auto mt-6 text-xs text-[#717182] hover:text-[#030213] transition-colors"
-              >
-                ← Back to portal select
-              </button>
-
-              <p className="text-center text-xs text-[#A0A0B0] mt-4">
+              <p className="text-center text-xs text-[#8A8A9A] mt-5">
                 SmileGenius · Dental Operations Suite
               </p>
             </>
@@ -566,6 +564,15 @@ export default function LoginPage() {
             </>
           )}
         </div>
+        {/* Prototype only, outside the card so the card matches UAT. */}
+        {view === 'login' && (
+          <p className="text-center text-xs text-[#5A5568] mt-4 leading-relaxed">
+            Prototype: any email and password will sign you in.{' '}
+            <button type="button" onClick={() => { setEmail(DEMO_ACCOUNT_EMAIL); setPassword('demo'); }} className="font-semibold text-[#3578E5] hover:underline">Use demo account</button>
+            {' · '}
+            <button type="button" onClick={() => navigate('/')} className="font-semibold text-[#3578E5] hover:underline">Back to portal select</button>
+          </p>
+        )}
       </div>
     </div>
   );

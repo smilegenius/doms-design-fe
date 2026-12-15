@@ -19,6 +19,7 @@ import Pagination from '../components/Pagination';
 import FilterDrawer from '../components/FilterDrawer';
 import SortDropdown from '../components/SortDropdown';
 import { useToast } from '../context/ToastContext';
+import { useUatLook } from '../uat/UatLook';
 import { useLockBodyScroll } from '../components/useLockBodyScroll';
 import { Maximize2, Minimize2, ArrowRight } from 'lucide-react';
 
@@ -4257,6 +4258,7 @@ function UploadInvoiceModal({ onClose, onComplete }: {
 
 // ─── Main page ─────────────────────────────────────────────────────────────────
 export default function InvoicesPage({ initialFilter, initialInvoiceId, initialSupplier, onOpenCase, onInvoiceSelected, onUpdateSupplier, showMonthlyExports = true, showScopeNotice = false, hideStatusCards = false }: { initialFilter?: InvoiceStatus | 'low_confidence' | 'left_over' | 'not_approved' | 'unpaid' | 'overdue'; initialInvoiceId?: string; initialSupplier?: string; onOpenCase?: (caseId: string) => void; onInvoiceSelected?: (id: string | null) => void; onUpdateSupplier?: (supplierId: string, patch: Partial<Supplier>) => void; showMonthlyExports?: boolean; /** Lab portal only — informational banner explaining that only invoices issued to Smile Genius clinics appear here. Render-only, no effect on listing/filters/workflows. */ showScopeNotice?: boolean; /** Portal v2 (Flows) only — its sidebar holds the status filters, so the summary cards are left out. */ hideStatusCards?: boolean }) {
+  const { on: uat, live } = useUatLook();
   const [invoices, setInvoices] = useState<Invoice[]>(INVOICES);
   const isLowConfFilter = initialFilter === 'low_confidence';
   const isLeftOverFilter = initialFilter === 'left_over';
@@ -4735,10 +4737,18 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
 
   const totalValue = invoices.reduce((sum, inv) => sum + inv.amount, 0);
 
+  // UAT queues the demo data has nothing in: shown with their zero, and nothing to open.
+  const emptyChip = (label: string) => (
+    <button key={label} type="button" disabled title={`No invoices in ${label}`} className="inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg text-[#5A5568] border border-[#E0E0E6] cursor-default">
+      <FileText className="w-4 h-4" />{label} (0)
+    </button>
+  );
+
   // QC = invoices that need a human eye: low-confidence parse OR active issues
   // QC needs review = explicit qc_review status only (matches the filter).
   const qcCount = invoices.filter(inv => inv.status === 'qc_review').length;
 
+  const sentToXero = counts.exported_for_payment ?? 0;
   const statCards = [
     { id: 'all',                  label: 'Total Invoices',       value: counts.total ?? 0,                icon: <FileText className="w-5 h-5 text-[#4D8EF7]" />,      iconBg: 'bg-[#4D8EF7]/10', accent: '#4D8EF7', gradient: true },
     { id: 'qc',                   label: 'QC · Needs Review',    value: qcCount,                          icon: <AlertTriangle className="w-5 h-5 text-[#D4183D]" />, iconBg: 'bg-[#D4183D]/10', accent: '#D4183D' },
@@ -4769,8 +4779,8 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-[#030213] mb-2">Invoices</h1>
-            <p className="text-sm sm:text-base text-[#717182]">
+            <h1 className={`text-2xl sm:text-3xl font-semibold text-[#030213] ${live ? '' : 'mb-2'}`}>Invoices</h1>
+            <p className={live ? 'hidden' : 'text-sm sm:text-base text-[#717182]'}>
               Track every invoice from inbox to accounting — AI parses, scores, and routes to the right queue.
             </p>
           </div>
@@ -4781,10 +4791,11 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
                 <span className="sm:hidden">Exports</span>
               </Button>
             )}
-            <Button variant="primary" icon={<Upload className="w-5 h-5" />} className="whitespace-nowrap flex-1 sm:flex-initial justify-center" onClick={() => setUploadModalOpen(true)}>
+            {/* UAT's clinic has no upload: invoices come in by email. */}
+            {!live && <Button variant="primary" icon={<Upload className="w-5 h-5" />} className="whitespace-nowrap flex-1 sm:flex-initial justify-center" onClick={() => setUploadModalOpen(true)}>
               <span className="hidden sm:inline">Upload Invoice</span>
               <span className="sm:hidden">Upload</span>
-            </Button>
+            </Button>}
           </div>
         </div>
 
@@ -4810,11 +4821,16 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
         )}
 
         {/* Stats Cards — pipeline view */}
-        {!hideStatusCards && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          {statCards.map(card => {
+        {!hideStatusCards && <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6 ${uat ? 'lg:grid-cols-5' : 'lg:grid-cols-6'}`}>
+          {/* UAT: QC and Exported for Payment are chips under the list instead of cards. */}
+          {(uat ? [
+            ...statCards.filter(c => c.id === 'all' || c.id === 'awaiting_approval' || c.id === 'approved'),
+            { id: 'sent_to_xero' as const, label: 'Sent to Xero', value: sentToXero, icon: <Send className="w-5 h-5 text-[#1565C0]" />, iconBg: 'bg-[#1565C0]/10', accent: '#1565C0' },
+            ...statCards.filter(c => c.id === 'payment_processed'),
+          ] as typeof statCards : statCards).map(card => {
             const isActive = card.id === 'qc'
               ? (lowConfOnly && !showArchived)
-              : (activeTab === card.id && !showArchived && !lowConfOnly);
+              : (activeTab === ((card.id as string) === 'sent_to_xero' ? 'exported_for_payment' : card.id) && !showArchived && !lowConfOnly);
             return (
               <button
                 key={card.id}
@@ -4824,7 +4840,7 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
                     setActiveTab('all');
                   } else {
                     setLowConfOnly(false);
-                    setActiveTab(card.id as 'all' | InvoiceStatus);
+                    setActiveTab((card.id as string) === 'sent_to_xero' ? 'exported_for_payment' : card.id as 'all' | InvoiceStatus);
                   }
                   setShowArchived(false);
                   setCurrentPage(1);
@@ -5340,6 +5356,16 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
       <div className="mt-6 bg-white rounded-lg border border-[#E0E0E6]">
         <div className="px-6 py-3 border-b border-[#F0EFF6] flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
+            {uat && (
+              <button
+                onClick={() => { setLowConfOnly(v => !v); setActiveTab('all'); setShowArchived(false); setCurrentPage(1); }}
+                className={`inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${lowConfOnly && !showArchived ? 'bg-[#C62828] text-white hover:bg-[#B71C1C]' : 'text-[#C62828] hover:bg-[#FFEBEE] border border-[#F9DCDC]'}`}
+              >
+                <AlertTriangle className="w-4 h-4" />
+                {lowConfOnly && !showArchived ? 'Hide QC' : `QC · Needs Review (${qcCount})`}
+              </button>
+            )}
+            {uat && emptyChip('Duplicates')}
             <button
               onClick={() => { setActiveTab(activeTab === 'disputed' && !showArchived ? 'all' : 'disputed'); setShowArchived(false); setCurrentPage(1); }}
               className={`inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
@@ -5362,6 +5388,15 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
               <XCircle className="w-4 h-4" />
               {activeTab === 'rejected' && !showArchived ? 'Hide Rejected' : `Rejected (${counts.rejected ?? 0})`}
             </button>
+            {uat && emptyChip('Sent to Xero failed')}
+            {uat && (
+              <button
+                onClick={() => { setActiveTab(activeTab === 'exported_for_payment' ? 'all' : 'exported_for_payment'); setLowConfOnly(false); setShowArchived(false); setCurrentPage(1); }}
+                className={`inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'exported_for_payment' && !showArchived ? 'bg-[#1565C0] text-white' : 'text-[#5A5568] hover:bg-[#F3F3F5] border border-[#E0E0E6]'}`}
+              >
+                <Send className="w-4 h-4" />Exported for Payment ({counts.exported_for_payment ?? 0})
+              </button>
+            )}
             <button
               onClick={() => { setShowArchived(s => !s); setCurrentPage(1); }}
               className={`inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
@@ -5373,6 +5408,8 @@ export default function InvoicesPage({ initialFilter, initialInvoiceId, initialS
               <Archive className="w-4 h-4" />
               {showArchived ? 'Hide Archived' : `View Archived (${counts.archived ?? 0})`}
             </button>
+            {uat && emptyChip('Not an Invoice')}
+            {uat && emptyChip('Zero Value')}
           </div>
           <span className="text-xs text-[#717182]">
             {filtered.length} {filtered.length === 1 ? 'invoice' : 'invoices'}

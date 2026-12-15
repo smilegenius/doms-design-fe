@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop, Gauge } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop, Gauge, FolderInput } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { setUserId, setUx } from '../newCase/store';
@@ -31,6 +31,19 @@ export interface FlowEntry {
 }
 
 export const FLOWS: FlowEntry[] = [
+  {
+    // 15-Dec: an upload form for the lab's own website, and where the lab matches what comes in.
+    title: 'LabLink: files from the lab’s website',
+    description: 'The lab copies a form onto its own website, and dentists send files there with the case number. When the number and patient match, the files go straight onto the case and the lab is told; it can undo that or pick another case. Anything else waits in File Requests.',
+    detail: 'Lab · Settings · File Requests · Public form',
+    icon: <FolderInput className="w-5 h-5 text-[#1565C0]" />,
+    badge: 'Walkthrough',
+    accent: '#1565C0',
+    accentSoft: '#EEF4FF',
+    path: '/flows/lab-link',
+    date: '15 Dec 2026',
+    month: '2026-12',
+  },
   {
     // 11-Dec: scoring moves to where a case is ordered — per service, and per stage for dentures.
     title: 'Case scoring by service & stage',

@@ -92,3 +92,12 @@ input[type="checkbox"]:focus {
     transform: none !important;
   }
 }
+
+/* ─── UAT look (clinic + lab portals, not Portal v2) ────────────────────────
+   Set on <body> by uat/UatLook.tsx. UAT's primary buttons run purple → blue. */
+body.uat-look button.bg-gradient-to-r.from-\[\#4D8EF7\].to-\[\#A59DFF\],
+body.uat-look a.bg-gradient-to-r.from-\[\#4D8EF7\].to-\[\#A59DFF\] {
+  background-image: linear-gradient(to right, #a59dff, #4d8ef7);
+}
+/* UAT table headings: pale fill, muted uppercase. Darker than UAT's own grey so they stay readable. */
+body.uat-look main table > thead th { background-color: #f8f9fc; color: #6b7a90; }

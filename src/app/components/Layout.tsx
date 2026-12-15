@@ -1,6 +1,14 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronLeft as ChevronLeftIcon, PanelLeftClose, PanelLeftOpen, LogOut, MessageSquare, Bell, User as UserIcon, Menu, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import V2Help from '../v2/V2Help';
+import { setPortalMode, UatLookProvider, useUatLook } from '../uat/UatLook';
+import {
+  UatAnalyticsIcon, UatDentistsIcon, UatGearIcon, UatHelpIcon, UatInboxIcon, UatInvoiceIcon, UatOverviewIcon,
+  UatPatientsIcon, UatPracticesIcon, UatToothIcon,
+} from '../uat/icons';
+import { LabLinkArrivals, useLabLinkNotifications, useLabLinkOn } from '../labLink/shared';
+import { markSeen, reviewCount, useLabLink } from '../labLink/store';
 import { useAuth } from '../context/AuthContext';
 import PageLoader from './PageLoader';
 import {
@@ -8,7 +16,7 @@ import {
 } from '../pages/NotificationsPage';
 import { useScannerReconnectFlow } from './ScannerReconnect';
 
-export function NotificationsPopover({ onClose: _onClose, onViewAll, portal }: {
+export function NotificationsPopover({ onClose, onViewAll, portal }: {
   onClose: () => void;
   onViewAll: () => void;
   portal: 'supplier' | 'clinic' | 'lab';
@@ -18,12 +26,14 @@ export function NotificationsPopover({ onClose: _onClose, onViewAll, portal }: {
   // Lab only: scanner token-expiry reminders lead the popover while a token
   // is lapsing, each with its Reconnect Scanner / Watch Video actions.
   const scannerItems = useScannerNotificationItems(portal === 'lab');
-  const items = [...scannerItems, ...MOCK_NOTIFICATIONS].filter(n => tab === 'all' || !n.read).slice(0, 4);
+  // The newest LabLink files come first; the rest are on the Notifications page.
+  const fileItems = useLabLinkNotifications(portal === 'lab').slice(0, 3);
+  const items = [...fileItems, ...scannerItems, ...MOCK_NOTIFICATIONS].filter(n => tab === 'all' || !n.read).slice(0, fileItems.length ? 6 : 4);
   return (
     <div className="absolute right-0 top-full mt-2 w-[380px] bg-white border border-[#E0E0E6] rounded-xl shadow-lg overflow-hidden z-50">
       <div className="flex items-center justify-between px-5 py-4 border-b border-[#F0EFF6]">
         <h3 className="text-base font-semibold text-[#030213]">Notifications</h3>
-        <button className="text-xs font-medium text-[#4D8EF7] hover:text-[#3578E5]">Mark all as read</button>
+        <button onClick={fileItems.length ? () => markSeen() : undefined} className="text-xs font-medium text-[#4D8EF7] hover:text-[#3578E5]">Mark all as read</button>
       </div>
       <div className="flex items-center gap-6 px-5 pt-3 border-b border-[#F0EFF6]">
         <button
@@ -60,7 +70,7 @@ export function NotificationsPopover({ onClose: _onClose, onViewAll, portal }: {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-[#030213] mb-0.5">{n.title}</p>
                 <p className="text-xs text-[#717182] leading-relaxed line-clamp-3">{n.body}</p>
-                <NotificationActions item={n} flow={flow} size="sm" />
+                <NotificationActions item={n} flow={flow} size="sm" onDone={onClose} />
                 <p className="text-[10px] text-[#A0A0B0] mt-1.5">{n.timestamp}</p>
               </div>
             </div>
@@ -119,35 +129,55 @@ const supplierNavItems = [
   { id: 'staff',                label: 'Staff',         icon: StaffIcon,       isCustom: true  },
 ];
 
-const clinicNavItems = [
-  { id: 'overview',  label: 'Overview',  icon: OverviewIcon,    isCustom: true  },
-  { id: 'cases',     label: 'Lab Work',  icon: CasesIcon,       isCustom: true  },
-  // Invoices reuses the supplier-portal InvoicesPage as-is; statuses will be
-  // customised for the clinic context later.
-  { id: 'invoices',  label: 'Invoices',  icon: FilledFileText,  isCustom: false },
-  // Practice-scoped Analytics: spend, invoices and lab cases (no group-HQ /
-  // AP-automation surfaces — see ClinicAnalyticsPage).
-  { id: 'analytics', label: 'Analytics', icon: FilledBarChart,  isCustom: false },
+// 15-Dec: the clinic and lab menus match UAT, in its order. `proposal` items aren't in
+// UAT yet; they show only when the portal is opened from a Flows walkthrough.
+// Help opens the support chat rather than a page.
+type NavItem = { id: string; label: string; icon: any; isCustom: boolean; proposal?: boolean };
+const clinicNavItems: NavItem[] = [
+  { id: 'overview',  label: 'Overview',  icon: UatOverviewIcon,  isCustom: true },
+  { id: 'patients',  label: 'Patients',  icon: UatPatientsIcon,  isCustom: true },
+  { id: 'cases',     label: 'Lab Work',  icon: UatToothIcon,     isCustom: true },
+  { id: 'invoices',  label: 'Invoices',  icon: UatInvoiceIcon,   isCustom: true },
+  { id: 'analytics', label: 'Analytics', icon: UatAnalyticsIcon, isCustom: true },
   // Clinic-scope Suppliers: add from Global Registry, from Dental Group, or
   // create new (manual entries land as Pending review for DSO + admin sign-off).
-  { id: 'suppliers', label: 'Suppliers', icon: FilledPackage,   isCustom: false },
+  { id: 'suppliers', label: 'Suppliers', icon: FilledPackage,    isCustom: false, proposal: true },
+  { id: 'help',      label: 'Help',      icon: UatHelpIcon,      isCustom: true },
 ];
 
 // Lab Portal — the manufacturing lab's view. Cases flow IN from its clients
 // (clinics + dental groups). Case Scoring configuration (weighted prescription
 // fields per service type) lives inside Settings, matching the live portal.
-const labNavItems = [
-  { id: 'overview',      label: 'Overview',      icon: OverviewIcon,    isCustom: true  },
-  { id: 'cases',         label: 'Cases',         icon: CasesIcon,       isCustom: true  },
-  { id: 'invoices',      label: 'Invoices',      icon: FilledFileText,  isCustom: false },
-  { id: 'analytics',     label: 'Analytics',     icon: FilledBarChart,  isCustom: false },
+const labNavItems: NavItem[] = [
+  { id: 'overview',  label: 'Overview',  icon: UatOverviewIcon,  isCustom: true },
+  { id: 'cases',     label: 'Cases',     icon: UatToothIcon,     isCustom: true },
+  { id: 'practices', label: 'Practices', icon: UatPracticesIcon, isCustom: true },
+  { id: 'dentists',  label: 'Dentists',  icon: UatDentistsIcon,  isCustom: true },
+  { id: 'patients',  label: 'Patients',  icon: UatPatientsIcon,  isCustom: true },
+  { id: 'invoices',  label: 'Invoices',  icon: UatInvoiceIcon,   isCustom: true, proposal: true },
+  { id: 'analytics', label: 'Analytics', icon: UatAnalyticsIcon, isCustom: true, proposal: true },
+  { id: 'help',      label: 'Help',      icon: UatHelpIcon,      isCustom: true },
 ];
 
-export default function Layout({ children, activePage = 'overview', onNavigate, portal = 'supplier', defaultCollapsed = false }: LayoutProps) {
-  const mainNavItems = portal === 'clinic' ? clinicNavItems : portal === 'lab' ? labNavItems : supplierNavItems;
+/** The clinic and lab portals carry the UAT look; the dental group portal keeps its own. */
+export default function Layout(props: LayoutProps) {
+  return (
+    <UatLookProvider on={props.portal === 'clinic' || props.portal === 'lab'}>
+      <PortalLayout {...props} />
+    </UatLookProvider>
+  );
+}
+
+function PortalLayout({ children, activePage = 'overview', onNavigate, portal = 'supplier', defaultCollapsed = false }: LayoutProps) {
+  const { on: uat, live } = useUatLook();
+  const mainNavItems = (portal === 'clinic' ? clinicNavItems : portal === 'lab' ? labNavItems : supplierNavItems as NavItem[])
+    .filter(i => !(live && i.proposal));
+  const [helpOpen, setHelpOpen] = useState(false);
   const navigate = useNavigate();
   // Unmatched WhatsApp messages still waiting for a case — badged on the nav.
   const waActionCount = useUnmatchedWhatsApp().filter(m => !isResolved(m)).length;
+  const labLinkOn = useLabLinkOn(portal === 'lab');
+  const filesToReview = reviewCount(useLabLink().requests);
   const { logout, user } = useAuth();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -191,6 +221,7 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
   }, [notifOpen]);
 
   function handleNav(id: string) {
+    if (id === 'help') { setHelpOpen(o => !o); setMobileOpen(false); return; }
     onNavigate?.(id);
     // Auto-close mobile drawer on navigation
     setMobileOpen(false);
@@ -199,10 +230,12 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
   const navBtn = (isActive: boolean, extraCls = '') =>
     `w-full flex items-center rounded-lg text-left transition-colors relative ${
       collapsed ? 'justify-center px-2 py-2.5 mb-0.5' : 'gap-3 px-4 py-2.5 mb-0.5'
-    } ${isActive ? 'bg-white/30 text-[#030213]' : 'text-[#5A5568] hover:bg-white/20'} ${extraCls}`;
+    } ${isActive ? (uat ? 'bg-white/60 text-[#030213] [&_span]:font-semibold' : 'bg-white/30 text-[#030213]') : uat ? 'text-[#3B3B5A] hover:bg-white/40' : 'text-[#5A5568] hover:bg-white/20'} ${extraCls}`;
 
   return (
-    <div className="flex h-screen bg-[#F8F9FC]">
+    <div className={`flex h-screen ${uat ? 'bg-[#F4F6FB]' : 'bg-[#F8F9FC]'}`}>
+
+      {labLinkOn && <LabLinkArrivals />}
 
       {/* Mobile sidebar backdrop */}
       {mobileOpen && (
@@ -312,7 +345,7 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
 
             {/* WhatsApp Inbox (lab) — inbound messages that couldn't be matched
                 to a case, counted until each is assigned. */}
-            {portal === 'lab' && (
+            {portal === 'lab' && !live && (
               <button
                 onClick={() => handleNav('whatsapp')}
                 title={collapsed ? `WhatsApp${waActionCount ? ` · ${waActionCount} need a case` : ''}` : undefined}
@@ -327,15 +360,32 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
               </button>
             )}
 
+            {/* File Requests (lab): files dentists sent through LabLink, counted until each is on a case. */}
+            {labLinkOn && (
+              <button
+                onClick={() => handleNav('requests')}
+                title={collapsed ? `File Requests${filesToReview ? ` · ${filesToReview} to review` : ''}` : undefined}
+                className={`${navBtn(activePage === 'requests')} ${collapsed ? '' : '!pr-2'}`}
+              >
+                {activePage === 'requests' && <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#4D8EF7] to-[#A59DFF] rounded-r" />}
+                <UatInboxIcon />
+                {!collapsed && <span className="text-sm font-medium whitespace-nowrap">File Requests</span>}
+                {filesToReview > 0 && (collapsed
+                  ? <b className="absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full ring-2 ring-white bg-[#D4183D] text-white text-[10px] font-semibold leading-4 text-center tabular-nums">{filesToReview}</b>
+                  : <b className="ml-auto min-w-[20px] px-1.5 py-px rounded-full bg-[#D4183D] text-white text-[11px] font-semibold text-center tabular-nums" title={`${filesToReview} to review`}>{filesToReview}</b>)}
+              </button>
+            )}
+
             {/* Settings */}
             <button
               onClick={() => handleNav('settings')}
               title={collapsed ? 'Settings' : undefined}
-              className={`w-full flex items-center rounded-lg text-left text-[#5A5568] hover:bg-white/20 transition-colors ${
+              className={uat ? navBtn(activePage === 'settings') : `w-full flex items-center rounded-lg text-left text-[#5A5568] hover:bg-white/20 transition-colors ${
                 collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
               }`}
             >
-              <FilledGear className="w-5 h-5 flex-shrink-0" />
+              {uat && activePage === 'settings' && <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#4D8EF7] to-[#A59DFF] rounded-r" />}
+              {uat ? <UatGearIcon /> : <FilledGear className="w-5 h-5 flex-shrink-0" />}
               {!collapsed && <span className="text-sm font-medium">Settings</span>}
             </button>
 
@@ -356,13 +406,25 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex-1" />
+          {/* Prototype only: says when the portal shows more than UAT has, and gets back to the live view. */}
+          {uat && !live && (
+            <span className="hidden sm:inline-flex items-center gap-2 mr-2 pl-3 pr-1 py-1 rounded-full bg-[#F3F0FF] text-xs text-[#4A4368]">
+              Includes features from Flows
+              <button
+                onClick={() => { setPortalMode('live'); onNavigate?.(activePage); }}
+                className="px-2.5 py-1 rounded-full bg-white border border-[#DDD6FE] font-semibold text-[#4D3FB8] hover:bg-[#FAF8FF] transition-colors"
+              >
+                Show live version
+              </button>
+            </span>
+          )}
           <button
             onClick={() => onNavigate?.('messages')}
             title="Messages"
-            className="relative p-2 text-[#717182] hover:text-[#030213] hover:bg-[#F8F9FC] rounded-lg transition-colors"
+            className={`relative p-2 rounded-lg transition-colors hover:bg-[#F8F9FC] ${uat ? 'text-[#030213]' : 'text-[#717182] hover:text-[#030213]'}`}
           >
             <MessageSquare className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#4D8EF7]" />
+            {!uat && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#4D8EF7]" />}
           </button>
 
           {/* Notifications */}
@@ -370,10 +432,12 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
             <button
               onClick={() => setNotifOpen(o => !o)}
               title="Notifications"
-              className="relative p-2 text-[#717182] hover:text-[#030213] hover:bg-[#F8F9FC] rounded-lg transition-colors"
+              className={`relative p-2 rounded-lg transition-colors hover:bg-[#F8F9FC] ${uat ? 'text-[#030213]' : 'text-[#717182] hover:text-[#030213]'}`}
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D4183D]" />
+              {uat
+                ? <span className="absolute -top-0.5 left-1/2 h-[18px] px-1.5 rounded-full bg-[#FF4D4F] text-white text-[11px] leading-[18px]">99+</span>
+                : <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D4183D]" />}
             </button>
             {notifOpen && (
               <NotificationsPopover
@@ -385,16 +449,28 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
           </div>
 
           {/* User menu */}
-          <div className="relative ml-1" data-user-menu>
+          <div className={`relative ${uat ? 'ml-3' : 'ml-1'}`} data-user-menu>
             <button
               onClick={() => setUserMenuOpen(o => !o)}
               className="flex items-center gap-2 p-1 pr-2 rounded-full hover:bg-[#F8F9FC] transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#4D8EF7] to-[#A59DFF] flex items-center justify-center text-white text-xs font-semibold">
+              <div className={uat
+                ? 'w-8 h-8 rounded-full bg-white border border-[#E0E0E6] flex items-center justify-center text-[#030213] text-sm'
+                : 'w-8 h-8 rounded-full bg-gradient-to-br from-[#4D8EF7] to-[#A59DFF] flex items-center justify-center text-white text-xs font-semibold'}>
                 {(user?.email || 'U').charAt(0).toUpperCase()}
               </div>
             </button>
-            {userMenuOpen && (
+            {userMenuOpen && uat && (
+              <div className="absolute right-0 mt-2 w-40 bg-white border border-[#E0E0E6] rounded-lg shadow-lg overflow-hidden z-50">
+                <button
+                  onClick={() => { logout(); navigate('/'); }}
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#D4183D] hover:bg-[#FFF8F8] transition-colors"
+                >
+                  <LogOut className="w-4 h-4" /> Sign Out
+                </button>
+              </div>
+            )}
+            {userMenuOpen && !uat && (
               <div className="absolute right-0 mt-2 w-56 bg-white border border-[#E0E0E6] rounded-xl shadow-lg overflow-hidden z-50">
                 <div className="px-4 py-3 border-b border-[#F0EFF6]">
                   <p className="text-xs text-[#A0A0B0]">Signed in as</p>
@@ -430,6 +506,8 @@ export default function Layout({ children, activePage = 'overview', onNavigate, 
         {/* Global page loader */}
         {navLoading && <PageLoader />}
       </main>
+
+      {helpOpen && (portal === 'clinic' || portal === 'lab') && <V2Help portal={portal} onClose={() => setHelpOpen(false)} />}
 
       {/* Logout confirm */}
       {showLogoutConfirm && (
