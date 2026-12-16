@@ -1,9 +1,9 @@
-// ─── LabLink ─────────────────────────────────────────────────────────────────
+// ─── Lab Link ─────────────────────────────────────────────────────────────────
 // A lab's own file-upload form. The lab copies a link (or embed code) onto its website;
 // dentists send files there, with the case number when they have it.
 //   • Auto-match on, and the case number and patient agree → the files go straight onto the
-//     case. The lab gets a notification and can undo it or pick another case.
-//   • Anything else waits in File Requests (/lab/requests) until the lab links it.
+//     case. The lab gets a notification.
+//   • Anything else waits in Lab Link (/lab/requests) until the lab links it.
 // Flows only (proposals mode); Portal v2 doesn't have it. Stored in localStorage, so a file
 // sent from the form in another tab shows in the portal straight away.
 
@@ -15,7 +15,7 @@ export type FileKind = 'scan' | 'image' | 'pdf' | 'file';
 export interface LinkFile { name: string; size: number; kind: FileKind; /** Small preview of an uploaded photo. */ thumb?: string }
 
 /** Why a request needs a person. */
-export type ReviewReason = 'no-number' | 'not-found' | 'other-patient' | 'closed' | 'auto-off' | 'undone';
+export type ReviewReason = 'no-number' | 'not-found' | 'other-patient' | 'closed' | 'auto-off';
 
 export interface LinkRequest {
   id: string;
@@ -26,14 +26,14 @@ export interface LinkRequest {
   patient: string;
   /** Case number or scanner order ID, as typed. Empty when the dentist didn't have it. */
   caseNumber: string;
+  /** What the files are for, when the dentist picked one (a name, e.g. “Crown”). */
+  service?: string;
   note: string;
   files: LinkFile[];
   status: 'review' | 'linked' | 'dismissed';
   reason?: ReviewReason;
   link?: { caseId: string; by: string; /** Matched without a person. */ auto?: boolean; at: string };
-  /** The case an undone match was on, so the lab doesn't pick it again by mistake. */
-  previousCaseId?: string;
-  dismissed?: { by: string; at: string };
+  dismissed?: { by: string; at: string; /** Missing on requests dismissed before 16-Dec-2026. */ reason?: string };
   seen: boolean;
 }
 
@@ -63,10 +63,22 @@ export interface LinkConfig {
   accent: (typeof ACCENTS)[number]['id'] | 'custom';
   /** The lab's own colour, used when accent is 'custom'. `to` only counts when gradient is on. */
   custom?: CustomColour;
+  /** Blank falls back to the lab's registered name. */
+  labName?: string;
+  /** Not set: the Order Form logo. null: no logo. */
+  logo?: string | null;
+  /** Only the logo in the form's header. */
+  hideName?: boolean;
+  /** Phone or email, shown at the foot of the form and when it's closed. */
+  contact?: string;
+  /** Service ids the form leaves out. None by default, so every service shows. */
+  hiddenServices?: string[];
 }
 interface State { config: LinkConfig; requests: LinkRequest[]; next: number }
 
 export const LAB_NAME = 'Smile Genius Lab';
+export const labNameOf = (c: LinkConfig) => c.labName?.trim() || LAB_NAME;
+export const logoOf = (c: LinkConfig, orderFormLogo: string | null) => (c.logo === undefined ? orderFormLogo : c.logo);
 export const LAB_SLUG = 'smile-genius-lab';
 export const DEFAULT_CONFIG: LinkConfig = {
   enabled: true,
@@ -85,27 +97,27 @@ function seed(): State {
     config: { ...DEFAULT_CONFIG },
     next: 1042,
     requests: [
-      { id: 'LL-1041', at: ago(18), dentist: 'Dr. Evans', practice: 'Smile Genius Cardiff', email: 'evans@sgcardiff.example', patient: 'Sophie Turner', caseNumber: 'CASE-053',
+      { id: 'LL-1041', at: ago(18), dentist: 'Dr. Evans', practice: 'Smile Genius Cardiff', email: 'evans@sgcardiff.example', patient: 'Sophie Turner', caseNumber: 'CASE-053', service: 'Crown',
         note: 'Opposing arch, taken this morning.', files: [{ name: 'sophie-turner-lower.stl', size: 8.4 * MB, kind: 'scan' }, { name: 'shade-tab-A2.jpg', size: 2.1 * MB, kind: 'image' }],
-        status: 'linked', link: { caseId: 'CASE-053', by: 'LabLink', auto: true, at: ago(18) }, seen: false },
-      { id: 'LL-1040', at: ago(52), dentist: 'Dr. Harper', practice: 'SG Bristol', email: 'reception@sgbristol.example', patient: 'Olivia Bennet', caseNumber: '',
+        status: 'linked', link: { caseId: 'CASE-053', by: 'Lab Link', auto: true, at: ago(18) }, seen: false },
+      { id: 'LL-1040', at: ago(52), dentist: 'Dr. Harper', practice: 'SG Bristol', email: 'reception@sgbristol.example', patient: 'Olivia Bennet', caseNumber: '', service: 'Crown',
         note: 'Here are the lower arch and bite scan you asked for. Shade is A3.', files: [{ name: 'lower-arch.ply', size: 11.2 * MB, kind: 'scan' }, { name: 'bite.ply', size: 4.6 * MB, kind: 'scan' }],
         status: 'review', reason: 'no-number', seen: false },
       { id: 'LL-1039', at: ago(140), dentist: 'Dr. Evans', practice: 'Smile Genius Cardiff', email: 'evans@sgcardiff.example', patient: 'Harry Lewis', caseNumber: 'CASE-052',
         note: 'Signed prescription for the upper right crown.', files: [{ name: 'prescription-signed.pdf', size: 0.6 * MB, kind: 'pdf' }],
         status: 'review', reason: 'other-patient', seen: false },
-      { id: 'LL-1038', at: ago(60 * 20), dentist: 'Dr. Priya Nair', practice: 'Harbour Street Dental', email: 'priya@harbourstreet.example', patient: 'Tom Ashworth', caseNumber: '',
+      { id: 'LL-1038', at: ago(60 * 20), dentist: 'Dr. Priya Nair', practice: 'Harbour Street Dental', email: 'priya@harbourstreet.example', patient: 'Tom Ashworth', caseNumber: '', service: 'Veneer',
         note: 'Photos for the veneer case we discussed on the phone.', files: [{ name: 'smile-front.jpg', size: 3.3 * MB, kind: 'image' }, { name: 'retracted.jpg', size: 3.7 * MB, kind: 'image' }, { name: 'left-lateral.jpg', size: 3.1 * MB, kind: 'image' }],
         status: 'review', reason: 'no-number', seen: true },
       { id: 'LL-1037', at: ago(60 * 26), dentist: 'Dr. Webb', practice: 'Smile Genius Manchester', email: 'webb@sgmanchester.example', patient: 'Isabella Hughes', caseNumber: 'ITR-CASE-55984',
         note: '', files: [{ name: 'cbct-export.zip', size: 148 * MB, kind: 'file' }],
-        status: 'linked', link: { caseId: 'CASE-RS-2002', by: 'LabLink', auto: true, at: ago(60 * 26) }, seen: true },
+        status: 'linked', link: { caseId: 'CASE-RS-2002', by: 'Lab Link', auto: true, at: ago(60 * 26) }, seen: true },
       { id: 'LL-1036', at: ago(60 * 50), dentist: 'Dr. Reed', practice: 'Smile Genius Sheffield', email: 'reed@sgsheffield.example', patient: 'Dan Foster', caseNumber: '',
         note: 'Upper arch rescan.', files: [{ name: 'upper-rescan.stl', size: 9.8 * MB, kind: 'scan' }],
         status: 'linked', link: { caseId: 'CASE-052', by: 'Sajid Mahmood', at: ago(60 * 47) }, seen: true },
       { id: 'LL-1035', at: ago(60 * 74), dentist: 'Dr. Cole', practice: 'Northgate Dental', email: 'info@northgate.example', patient: 'Test', caseNumber: '',
         note: 'Testing the form', files: [{ name: 'test.pdf', size: 0.1 * MB, kind: 'pdf' }],
-        status: 'dismissed', reason: 'no-number', dismissed: { by: 'Sajid Mahmood', at: ago(60 * 72) }, seen: true },
+        status: 'dismissed', reason: 'no-number', dismissed: { by: 'Sajid Mahmood', at: ago(60 * 72), reason: 'Test or spam' }, seen: true },
     ],
   };
 }
@@ -113,7 +125,12 @@ function seed(): State {
 function load(): State {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (p && Array.isArray(p.requests)) return { next: 1042, ...p, config: { ...DEFAULT_CONFIG, ...p.config } };
+    if (p && Array.isArray(p.requests)) return {
+      next: 1042, ...p, config: { ...DEFAULT_CONFIG, ...p.config },
+      // Matches could be undone until 16-Dec-2026: put those files back on their case.
+      requests: p.requests.map(({ previousCaseId, ...r }: LinkRequest & { previousCaseId?: string }) =>
+        (r.status === 'review' && previousCaseId ? { ...r, status: 'linked', reason: undefined, link: { caseId: previousCaseId, by: 'Lab Link', auto: true, at: r.at } } : r)),
+    };
   } catch { /* corrupt or blocked: start from the examples */ }
   return seed();
 }
@@ -151,14 +168,14 @@ function decide(input: { caseNumber: string; patient: string }, cases: Case[]): 
   return state.config.autoMatch ? { caseId: c.id } : { reason: 'auto-off' };
 }
 
-export type LinkInput = Pick<LinkRequest, 'dentist' | 'practice' | 'email' | 'patient' | 'caseNumber' | 'note' | 'files'>;
+export type LinkInput = Pick<LinkRequest, 'dentist' | 'practice' | 'email' | 'patient' | 'caseNumber' | 'service' | 'note' | 'files'>;
 
 export function submitRequest(input: LinkInput): LinkRequest {
   const at = new Date().toISOString();
   const result = decide(input, allCases());
   const base = { ...input, id: `LL-${state.next}`, at, seen: false };
   const req: LinkRequest = 'caseId' in result
-    ? { ...base, status: 'linked', link: { caseId: result.caseId, by: 'LabLink', auto: true, at } }
+    ? { ...base, status: 'linked', link: { caseId: result.caseId, by: 'Lab Link', auto: true, at } }
     : { ...base, status: 'review', reason: result.reason };
   commit({ ...state, next: state.next + 1, requests: [req, ...state.requests] });
   return req;
@@ -167,13 +184,9 @@ export function submitRequest(input: LinkInput): LinkRequest {
 export const linkRequest = (id: string, caseId: string, by: string) =>
   patchOne(id, { status: 'linked', link: { caseId, by, at: new Date().toISOString() }, dismissed: undefined, seen: true });
 
-/** Takes the files off the case and puts the request back in To review. */
-export function undoLink(id: string) {
-  const r = state.requests.find(x => x.id === id);
-  patchOne(id, { status: 'review', reason: 'undone', previousCaseId: r?.link?.caseId, link: undefined, seen: true });
-}
-export const dismissRequest = (id: string, by: string) =>
-  patchOne(id, { status: 'dismissed', dismissed: { by, at: new Date().toISOString() }, seen: true });
+export const DISMISS_REASONS = ['Not for our lab', 'Sent twice', 'Wrong files', 'Test or spam'];
+export const dismissRequest = (id: string, by: string, reason: string) =>
+  patchOne(id, { status: 'dismissed', dismissed: { by, at: new Date().toISOString(), reason }, seen: true });
 export const reopenRequest = (id: string) => patchOne(id, { status: 'review', dismissed: undefined });
 /** One request, or all of them. */
 export function markSeen(id?: string) {
@@ -190,7 +203,6 @@ export const REASON_LABEL: Record<ReviewReason, string> = {
   'other-patient': 'Patient doesn’t match',
   closed: 'Case is closed',
   'auto-off': 'Auto-match is off',
-  undone: 'Match undone',
 };
 export function reasonDetail(r: LinkRequest): string {
   const c = findByReference(r.caseNumber, allCases());
@@ -199,7 +211,6 @@ export function reasonDetail(r: LinkRequest): string {
     case 'other-patient': return `${c?.id ?? r.caseNumber} is for ${c?.patientName ?? 'someone else'}, and these files are for ${r.patient}.`;
     case 'closed': return `${c?.id ?? r.caseNumber} is already finished. Link the files there anyway, or pick another case.`;
     case 'auto-off': return 'The case number and patient match, but auto-match is off. Check it and link the files.';
-    case 'undone': return `These files were taken off ${r.previousCaseId}. Pick the right case.`;
     default: return 'The dentist didn’t give a case number.';
   }
 }
@@ -212,7 +223,7 @@ export function when(iso: string) {
 }
 
 export const linkUrl = () => `${window.location.origin}/lab-link/${LAB_SLUG}`;
-export const embedCode = () => `<iframe src="${linkUrl()}?embed=1" title="Send files to ${LAB_NAME}" style="width:100%;height:1200px;border:0" loading="lazy"></iframe>`;
+export const embedCode = () => `<iframe src="${linkUrl()}?embed=1" title="Send files to ${labNameOf(state.config).replace(/[&"<>]/g, '')}" style="width:100%;height:1340px;border:0" loading="lazy"></iframe>`;
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

@@ -1,17 +1,17 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, Check, Code2, Copy, ExternalLink, Inbox, Link2, MousePointerClick, Pipette } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, Check, Code2, Copy, ExternalLink, Inbox, Link2, Monitor, MousePointerClick, Pipette, Smartphone } from 'lucide-react';
 import Toggle from '../components/Toggle';
 import { useToast } from '../context/ToastContext';
+import { BrandingTab, ServicesTab } from './BrandingServices';
 import LabLinkForm from './LabLinkForm';
 import { ACCENTS, accentOf, embedCode, linkUrl, plural, reviewCount, updateConfig, useLabLink, type CustomColour, type LinkConfig } from './store';
 
-// ─── Lab settings · LabLink ──────────────────────────────────────────────────
+// ─── Lab settings · Lab Link ──────────────────────────────────────────────────
 // Setup only: share it, choose whether it matches by itself, and how it looks. The files
-// that come in are in File Requests, not here.
+// that come in are in Lab Link, not here.
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4D8EF7]';
-const inputCls = 'w-full px-3 rounded-lg border border-[#E0E0E6] bg-white text-sm text-[#030213] focus:outline-none focus:ring-2 focus:ring-[#4D8EF7]/20 focus:border-[#4D8EF7]';
 
 /** One switch: name, a line on what it does, and the toggle. */
 function SwitchRow({ title, note, off, children }: { title: string; note: string; off?: boolean; children: ReactNode }) {
@@ -26,9 +26,10 @@ function SwitchRow({ title, note, off, children }: { title: string; note: string
   );
 }
 
-const PREVIEW_W = 720;
+const SIDE_BY_SIDE = 1160;
+const WEB_W = 720;
 /** The whole form, scaled down to fit the space it's given. */
-function FormPreview({ config }: { config: LinkConfig }) {
+function WebPreview({ config }: { config: LinkConfig }) {
   const box = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ k: 0.4, h: 0 });
@@ -36,7 +37,7 @@ function FormPreview({ config }: { config: LinkConfig }) {
     const measure = () => {
       if (!box.current || !form.current) return;
       const h = form.current.offsetHeight;
-      const byWidth = box.current.clientWidth / PREVIEW_W;
+      const byWidth = box.current.clientWidth / WEB_W;
       // Side by side the height is fixed too; stacked, only the width counts.
       const byHeight = window.innerWidth >= SIDE_BY_SIDE ? box.current.clientHeight / h : 1;
       setFit({ k: Math.min(1, byWidth, byHeight), h });
@@ -48,13 +49,51 @@ function FormPreview({ config }: { config: LinkConfig }) {
   }, []);
   return (
     <div ref={box} className="relative w-full min-[1160px]:h-full min-[1160px]:!min-h-0 overflow-hidden" style={{ minHeight: fit.h * fit.k }} aria-hidden>
-      <div ref={form} className="absolute top-0 left-1/2 origin-top pointer-events-none select-none" style={{ width: PREVIEW_W, transform: `translateX(-50%) scale(${fit.k})` }}>
+      <div ref={form} className="absolute top-0 left-1/2 origin-top pointer-events-none select-none" style={{ width: WEB_W, transform: `translateX(-50%) scale(${fit.k})` }}>
         <LabLinkForm config={config} preview />
       </div>
     </div>
   );
 }
-const SIDE_BY_SIDE = 1160;
+
+// A 375 × 720 screen and its 10px edge.
+const PHONE = { w: 395, h: 740 };
+/** The form on a phone. It scrolls, as it would for the dentist. */
+function MobilePreview({ config }: { config: LinkConfig }) {
+  const box = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(0.7);
+  useEffect(() => {
+    if (form.current) form.current.inert = true;
+    const ro = new ResizeObserver(([e]) => setK(Math.min(1, e.contentRect.width / PHONE.w, e.contentRect.height / PHONE.h)));
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="relative w-full h-[560px] min-[1160px]:h-full overflow-hidden">
+      <div className="absolute top-0 left-1/2 origin-top rounded-[44px] border-[10px] border-[#1E1E2E] bg-[#F4F6FB] overflow-hidden" style={{ width: PHONE.w, height: PHONE.h, transform: `translateX(-50%) scale(${k})` }}>
+        <div tabIndex={0} role="region" aria-label="Mobile preview, scrolls" className="h-full overflow-y-auto overscroll-contain px-4 py-6 [scrollbar-width:none] focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#4D8EF7]">
+          <div ref={form} className="pointer-events-none select-none" aria-hidden><LabLinkForm config={config} preview /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FormPreview({ config }: { config: LinkConfig }) {
+  const [device, setDevice] = useState<'web' | 'mobile'>('web');
+  return (
+    <div className="flex flex-col gap-3 min-[1160px]:h-full">
+      <div role="group" aria-label="Preview size" className="self-center flex gap-1 p-1 rounded-lg bg-[#E6E9F2] flex-shrink-0">
+        {([['web', 'Web', <Monitor className="w-4 h-4" aria-hidden />], ['mobile', 'Mobile', <Smartphone className="w-4 h-4" aria-hidden />]] as const).map(([id, label, icon]) => (
+          <button key={id} aria-pressed={device === id} onClick={() => setDevice(id)}
+            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-sm transition-colors ${device === id ? 'bg-white text-[#030213] font-semibold shadow-sm' : 'text-[#5A5568] hover:text-[#030213]'} ${FOCUS}`}>{icon}{label}</button>
+        ))}
+      </div>
+      <div className="flex-1 min-h-0">{device === 'web' ? <WebPreview config={config} /> : <MobilePreview config={config} />}</div>
+    </div>
+  );
+}
 
 const buttonCode = (c: LinkConfig) => {
   const a = accentOf(c);
@@ -67,20 +106,6 @@ const WAYS: { id: Way; label: string; icon: ReactNode; help: string }[] = [
   { id: 'button', label: 'Button', icon: <MousePointerClick className="w-4 h-4" />, help: 'Adds a “Send us files” button that opens the form.' },
   { id: 'link', label: 'Link', icon: <Link2 className="w-4 h-4" />, help: 'For emails and messages.' },
 ];
-
-/** Saves when you leave the field. */
-function TextField({ label, value, onSave, max, long }: { label: string; value: string; onSave: (v: string) => void; max: number; long?: boolean }) {
-  const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
-  const save = () => { if (v.trim() !== value) onSave(v.trim()); };
-  const common = { value: v, maxLength: max, onBlur: save, onChange: (e: { target: { value: string } }) => setV(e.target.value) };
-  return (
-    <label className="block">
-      <span className="block text-sm font-medium text-[#030213] mb-1.5">{label}</span>
-      {long ? <textarea {...common} rows={2} className={`${inputCls} py-2.5 resize-none`} /> : <input {...common} className={`${inputCls} h-11`} />}
-    </label>
-  );
-}
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -158,7 +183,7 @@ export default function LabLinkSettings() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { config, requests } = useLabLink();
-  const [tab, setTab] = useState<'share' | 'text' | 'colour'>('share');
+  const [tab, setTab] = useState<'share' | 'branding' | 'colour' | 'services'>('share');
   const [way, setWay] = useState<Way>('embed');
   const [copied, setCopied] = useState(false);
   const w = WAYS.find(x => x.id === way)!;
@@ -171,7 +196,7 @@ export default function LabLinkSettings() {
     setTimeout(() => setCopied(false), 2000);
     toast.success(way === 'link' ? 'Link copied' : 'Code copied');
   }
-  const save = (patch: Partial<LinkConfig>) => { updateConfig(patch); toast.success('LabLink form updated'); };
+  const save = (patch: Partial<LinkConfig>) => { updateConfig(patch); toast.success('Form updated'); };
 
   const tabBtn = (id: typeof tab, label: string) => (
     <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}
@@ -183,25 +208,26 @@ export default function LabLinkSettings() {
     <div className="flex flex-col gap-4 min-[1160px]:h-[calc(100vh-212px)] min-[1160px]:min-h-[460px]">
       <section className="bg-white border border-[#E0E0E6] rounded-xl overflow-hidden flex-shrink-0">
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#EDEDF3]">
-          <SwitchRow title="LabLink" note={config.enabled ? 'Dentists can send files, no login needed.' : 'The form says it’s closed.'}>
-            <Toggle on={config.enabled} title="Turn LabLink on or off" onChange={() => { updateConfig({ enabled: !config.enabled }); toast.success(config.enabled ? 'LabLink is off' : 'LabLink is on'); }} />
+          <SwitchRow title="Lab Link" note={config.enabled ? 'Dentists can send files, no login needed.' : 'The form says it’s closed.'}>
+            <Toggle on={config.enabled} title="Turn Lab Link on or off" onChange={() => { updateConfig({ enabled: !config.enabled }); toast.success(config.enabled ? 'Lab Link is off' : 'Lab Link is on'); }} />
           </SwitchRow>
-          <SwitchRow title="Auto-match" off={!config.enabled} note={!config.enabled ? 'Turn on LabLink to use this.' : config.autoMatch ? 'Files go to the case when number and patient match.' : 'You link every request yourself.'}>
-            <Toggle on={config.autoMatch} disabled={!config.enabled} title={config.enabled ? 'Match files to cases automatically' : 'Auto-match: turn on LabLink first'} onChange={() => { updateConfig({ autoMatch: !config.autoMatch }); toast.success(config.autoMatch ? 'Auto-match is off. New requests will wait for you.' : 'Auto-match is on for new requests'); }} />
+          <SwitchRow title="Auto-match" off={!config.enabled} note={!config.enabled ? 'Turn on Lab Link to use this.' : config.autoMatch ? 'Files go to the case when number and patient match.' : 'You link every request yourself.'}>
+            <Toggle on={config.autoMatch} disabled={!config.enabled} title={config.enabled ? 'Match files to cases automatically' : 'Auto-match: turn on Lab Link first'} onChange={() => { updateConfig({ autoMatch: !config.autoMatch }); toast.success(config.autoMatch ? 'Auto-match is off. New requests will wait for you.' : 'Auto-match is on for new requests'); }} />
           </SwitchRow>
         </div>
         <button onClick={() => navigate('/lab/requests')} className={`w-full flex items-center gap-2.5 px-5 py-2.5 bg-[#F4F8FF] text-left text-sm text-[#030213] hover:bg-[#EAF2FF] transition-colors ${FOCUS} focus-visible:ring-inset`}>
           <Inbox className="w-4 h-4 text-[#1565C0] flex-shrink-0" aria-hidden />
-          <span><span className="font-semibold">{waiting ? `${plural(waiting, 'request')} to review` : 'Nothing to review'}</span> in File Requests</span>
+          <span><span className="font-semibold">{waiting ? `${plural(waiting, 'request')} to review` : 'Nothing to review'}</span></span>
           <ArrowRight className="w-4 h-4 text-[#1565C0] ml-auto flex-shrink-0" aria-hidden />
         </button>
       </section>
 
       <section className="bg-white border border-[#E0E0E6] rounded-xl overflow-hidden flex-1 min-h-0 flex flex-col">
-        <div className="flex items-center gap-5 px-5 border-b border-[#E0E0E6] flex-shrink-0">
-          {tabBtn('share', 'Add to website')}
-          {tabBtn('text', 'Text')}
+        <div className="flex items-center gap-3 sm:gap-5 px-5 border-b border-[#E0E0E6] flex-shrink-0">
+          {tabBtn('share', 'Website')}
+          {tabBtn('branding', 'Branding')}
           {tabBtn('colour', 'Colour')}
+          {tabBtn('services', 'Services')}
           <button onClick={() => window.open(linkUrl(), '_blank', 'noopener')} aria-label="Open form" className={`ml-auto inline-flex items-center gap-1.5 h-9 px-2 -mr-2 rounded-lg text-sm font-medium text-[#1565C0] hover:bg-[#F4F8FF] whitespace-nowrap ${FOCUS}`}><ExternalLink className="w-4 h-4" /><span className="hidden sm:inline">Open form</span></button>
         </div>
         <div className="flex-1 min-h-0 grid grid-cols-1 min-[1160px]:grid-cols-2 min-[1160px]:grid-rows-1">
@@ -221,13 +247,7 @@ export default function LabLinkSettings() {
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copied ? 'Copied' : way === 'link' ? 'Copy link' : 'Copy code'}
                 </button>
               </div>
-            ) : tab === 'text' ? (
-              <div className="space-y-4">
-                <TextField label="Heading" max={60} value={config.heading} onSave={heading => save({ heading })} />
-                <TextField label="Introduction" long max={160} value={config.welcome} onSave={welcome => save({ welcome })} />
-                <p className="text-xs text-[#717182]">Your logo comes from Order Form settings.</p>
-              </div>
-            ) : (
+            ) : tab === 'branding' ? <BrandingTab config={config} /> : tab === 'services' ? <ServicesTab config={config} /> : (
               <div className="space-y-4">
                 <fieldset>
                   <legend className="sr-only">Colour</legend>

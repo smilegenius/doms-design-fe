@@ -26,7 +26,7 @@ export function NotificationsPopover({ onClose, onViewAll, portal }: {
   // Lab only: scanner token-expiry reminders lead the popover while a token
   // is lapsing, each with its Reconnect Scanner / Watch Video actions.
   const scannerItems = useScannerNotificationItems(portal === 'lab');
-  // The newest LabLink files come first; the rest are on the Notifications page.
+  // The newest Lab Link files come first; the rest are on the Notifications page.
   const fileItems = useLabLinkNotifications(portal === 'lab').slice(0, 3);
   const items = [...fileItems, ...scannerItems, ...MOCK_NOTIFICATIONS].filter(n => tab === 'all' || !n.read).slice(0, fileItems.length ? 6 : 4);
   return (
@@ -360,16 +360,16 @@ function PortalLayout({ children, activePage = 'overview', onNavigate, portal = 
               </button>
             )}
 
-            {/* File Requests (lab): files dentists sent through LabLink, counted until each is on a case. */}
+            {/* Lab Link (lab): files dentists sent through Lab Link, counted until each is on a case. */}
             {labLinkOn && (
               <button
                 onClick={() => handleNav('requests')}
-                title={collapsed ? `File Requests${filesToReview ? ` · ${filesToReview} to review` : ''}` : undefined}
+                title={collapsed ? `Lab Link${filesToReview ? ` · ${filesToReview} to review` : ''}` : undefined}
                 className={`${navBtn(activePage === 'requests')} ${collapsed ? '' : '!pr-2'}`}
               >
                 {activePage === 'requests' && <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#4D8EF7] to-[#A59DFF] rounded-r" />}
                 <UatInboxIcon />
-                {!collapsed && <span className="text-sm font-medium whitespace-nowrap">File Requests</span>}
+                {!collapsed && <span className="text-sm font-medium whitespace-nowrap">Lab Link</span>}
                 {filesToReview > 0 && (collapsed
                   ? <b className="absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full ring-2 ring-white bg-[#D4183D] text-white text-[10px] font-semibold leading-4 text-center tabular-nums">{filesToReview}</b>
                   : <b className="ml-auto min-w-[20px] px-1.5 py-px rounded-full bg-[#D4183D] text-white text-[11px] font-semibold text-center tabular-nums" title={`${filesToReview} to review`}>{filesToReview}</b>)}

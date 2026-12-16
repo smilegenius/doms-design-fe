@@ -23,7 +23,7 @@ export interface NotificationItem {
   // reminders get the teal plug (red once the token has actually lapsed);
   // everything else keeps the neutral bell.
   type?: 'urgent-message' | 'urgent-reminder' | 'escalation' | 'scanner-expiry' | 'scanner-expired' | 'lablink-review' | 'lablink-matched';
-  /** LabLink request this is about: adds Review / View files and Undo match. */
+  /** Lab Link request this is about: adds Review / View files. */
   requestId?: string;
   /** Scanner this notification is about — drives its Reconnect Scanner action. */
   scannerId?: string;

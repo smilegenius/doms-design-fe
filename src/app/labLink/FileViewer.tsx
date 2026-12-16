@@ -6,7 +6,7 @@ import FileChip from './FileChip';
 import { fileSize, type LinkFile, type LinkRequest } from './store';
 
 // ─── Received files: the tiles, and the viewer they open ─────────────────────
-// Used in File Requests and on Case Details. 3D scans, photos and PDFs open here; a ZIP can
+// Used in Lab Link and on Case Details. 3D scans, photos and PDFs open here; a ZIP can
 // only be downloaded. Files aren't stored in the prototype, so anything without a photo
 // preview shows a sample, and says so.
 

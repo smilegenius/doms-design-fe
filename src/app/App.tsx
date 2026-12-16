@@ -454,7 +454,7 @@ export default function App() {
       <Route path="/flows/case-scoring" element={<CaseScoringFlowPage />} />
       <Route path="/flows/hotfixes-30-sep" element={<HotfixesFlowPage />} />
       <Route path="/flows/denture-stages" element={<DentureStagesFlowPage />} />
-      {/* LabLink: the walkthrough, an example lab website, and the public form itself (no login). */}
+      {/* Lab Link: the walkthrough, an example lab website, and the public form itself (no login). */}
       <Route path="/flows/lab-link" element={<LabLinkFlowPage />} />
       <Route path="/flows/lab-link/website" element={<LabWebsiteDemo />} />
       <Route path="/lab-link/:slug" element={<LabLinkPublicPage />} />

@@ -23,5 +23,9 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `wide:` follows the width of the nearest container, not the window. The Lab Link form
+    // uses it, so it lays itself out for a narrow web page column and the phone preview.
+    ({ addVariant }) => addVariant('wide', '@container (min-width: 560px)'),
+  ],
 }

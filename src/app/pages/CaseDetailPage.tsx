@@ -6453,7 +6453,7 @@ export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchive
         </div>
       )}
 
-      {/* Files sent through LabLink for this case (lab, from Flows). */}
+      {/* Files sent through Lab Link for this case (lab, from Flows). */}
       {!isClinicSide && <LabLinkCaseFiles caseId={caseData.id} />}
 
       {/* ── Top tab bar: Case Summary (multi-service only) + one tab per service ── */}

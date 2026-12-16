@@ -1,11 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Bell, Code2, FolderInput, Globe, Inbox, LayoutDashboard, Link2, Repeat, RotateCcw, Undo2, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, Code2, FolderInput, Globe, Inbox, LayoutDashboard, Link2, RotateCcw, ToggleLeft, Zap } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { resetLabLink, updateConfig } from './store';
 
-// ─── Flows · LabLink walkthrough ─────────────────────────────────────────────
+// ─── Flows · Lab Link walkthrough ─────────────────────────────────────────────
 // Same compact shape as the other walkthroughs: one card per scenario, one step per screen.
 
 interface Nav { title: string; note: string; icon: React.ReactNode; path: string; before?: () => void }
@@ -15,25 +15,24 @@ const I = 'w-4 h-4';
 const SCENARIOS: Scenario[] = [
   {
     label: 'The lab puts the form on its website',
-    blurb: 'In Settings, LabLink gives the lab code to paste into its website, a button or a plain link. The form carries the lab’s logo, colour and wording.',
+    blurb: 'In Settings, Lab Link gives the lab code to paste into its website, a button or a plain link. The form carries the lab’s logo, colour and wording.',
     navs: [
-      { title: 'Settings: LabLink', note: 'Copy the code · auto-match · how the form looks', icon: <Code2 className={I} />, path: '/lab/settings?tab=lab-link' },
+      { title: 'Lab Link settings', note: 'Copy the code · auto-match · how the form looks', icon: <Code2 className={I} />, path: '/lab/settings?tab=lab-link' },
       { title: 'The form on a lab’s website', note: 'An example page with the code pasted in', icon: <Globe className={I} />, path: '/flows/lab-link/website' },
     ],
   },
   {
     label: 'Auto-match: the number and patient agree',
-    blurb: 'Send files with case number CASE-054 and patient Harry Lewis. They go straight onto the case, with nothing to review. The lab sees “Auto-matched” in the bell, on File Requests and on the case, and can undo it or link the files to another case.',
+    blurb: 'Send files with case number CASE-054 and patient Harry Lewis. They go straight onto the case, with nothing to review. The lab sees “Auto-matched” in the bell, in Lab Link and on the case.',
     navs: [
       { title: 'Send files for CASE-054', note: 'Case number filled in · patient: Harry Lewis', icon: <Link2 className={I} />, path: '/flows/lab-link/website?case=CASE-054', before: () => updateConfig({ enabled: true, autoMatch: true }) },
-      { title: 'File Requests: Matched', note: 'Every match, automatic or by hand', icon: <Zap className={I} />, path: '/lab/requests?view=matched' },
-      { title: 'On the case: CASE-053', note: 'Show files · link to another case · undo', icon: <FolderInput className={I} />, path: '/lab/cases/CASE-053' },
-      { title: 'Change the case', note: 'Pick another case for files already matched', icon: <Repeat className={I} />, path: '/lab/requests?req=LL-1037&change=1' },
+      { title: 'Lab Link: Matched', note: 'Every match, automatic or by hand', icon: <Zap className={I} />, path: '/lab/requests?view=matched' },
+      { title: 'On the case: CASE-053', note: 'See the files and the dentist’s note', icon: <FolderInput className={I} />, path: '/lab/cases/CASE-053' },
     ],
   },
   {
     label: 'The lab matches it',
-    blurb: 'A missing case number, or one that belongs to another patient, is never matched by itself. It waits in File Requests, with the likely cases and the reasons they look right.',
+    blurb: 'A missing case number, or one that belongs to another patient, is never matched by itself. It waits in Lab Link, with the likely cases and the reasons they look right.',
     navs: [
       { title: 'No case number', note: 'LL-1040 · likely case found from the patient and practice', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1040' },
       { title: 'The number is for another patient', note: 'LL-1039 · CASE-052 given, files are for Harry Lewis', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1039' },
@@ -42,18 +41,18 @@ const SCENARIOS: Scenario[] = [
   },
   {
     label: 'Where the lab hears about new files',
-    blurb: 'Away from Settings: a count beside File Requests in the menu, the bell, a tile on the Overview and a button above the case list. If the portal is open when files arrive, a message pops up too.',
+    blurb: 'Away from Settings: a count beside Lab Link in the menu, the bell, a tile on the Overview and a button above the case list. If the portal is open when files arrive, a message pops up too.',
     navs: [
       { title: 'Overview', note: 'Files to Match, under Immediate Actions', icon: <LayoutDashboard className={I} />, path: '/lab' },
-      { title: 'Notifications', note: 'Review files, or undo a match from here', icon: <Bell className={I} />, path: '/lab/notifications' },
+      { title: 'Notifications', note: 'Review or view files from here', icon: <Bell className={I} />, path: '/lab/notifications' },
     ],
   },
   {
     label: 'Auto-match off',
     blurb: 'The lab checks everything itself. A request that would have matched still waits, with the right case already suggested.',
     navs: [
-      { title: 'Send files with auto-match off', note: 'Turns it off, then opens the form for CASE-054', icon: <Undo2 className={I} />, path: '/flows/lab-link/website?case=CASE-054', before: () => updateConfig({ enabled: true, autoMatch: false }) },
-      { title: 'File Requests: To review', note: 'The new request is at the top', icon: <Inbox className={I} />, path: '/lab/requests?view=review' },
+      { title: 'Send files with auto-match off', note: 'Turns it off, then opens the form for CASE-054', icon: <ToggleLeft className={I} />, path: '/flows/lab-link/website?case=CASE-054', before: () => updateConfig({ enabled: true, autoMatch: false }) },
+      { title: 'Lab Link: To review', note: 'The new request is at the top', icon: <Inbox className={I} />, path: '/lab/requests?view=review' },
     ],
   },
 ];
@@ -79,7 +78,7 @@ export default function LabLinkFlowPage() {
           <div className="text-center mb-8">
             <div className="w-16 h-16 mx-auto mb-4 rounded-3xl bg-white border border-[#E0E0E6] shadow-sm flex items-center justify-center"><FolderInput className="w-7 h-7 text-[#1565C0]" /></div>
             <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#EEF4FF] border border-[#C8D8FC] text-[#1565C0] mb-3">December 2026 · 5 scenarios</span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#030213] mb-2">LabLink: files from the lab’s website</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#030213] mb-2">Lab Link: files from the lab’s website</h1>
             <p className="text-sm text-[#5A5568] leading-relaxed max-w-xl mx-auto">Dentists send files for a case from a form on the lab’s own website. The files match to the case by themselves, or wait for the lab to link them.</p>
           </div>
           <div className="space-y-4">
@@ -108,7 +107,7 @@ export default function LabLinkFlowPage() {
             ))}
           </div>
           <div className="mt-6 text-center">
-            <button onClick={() => { resetLabLink(); toast.success('LabLink examples are back to the start'); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A5568] hover:text-[#030213]"><RotateCcw className="w-3.5 h-3.5" />Reset the example requests</button>
+            <button onClick={() => { resetLabLink(); toast.success('Lab Link examples are back to the start'); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A5568] hover:text-[#030213]"><RotateCcw className="w-3.5 h-3.5" />Reset the example requests</button>
           </div>
         </div>
       </main>

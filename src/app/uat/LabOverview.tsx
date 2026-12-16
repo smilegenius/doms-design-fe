@@ -148,7 +148,7 @@ export default function LabOverview({ onOpenCases, onCreateCase, onOpenRequests 
                 <span className="w-9 h-9 rounded-md bg-[#EEF4FF] text-[#1565C0] flex items-center justify-center flex-shrink-0"><Inbox className="w-[18px] h-[18px]" /></span>
                 <span className="text-xl font-semibold text-[#030213] tabular-nums">{filesToMatch}</span>
                 <span className="text-[13px] text-[#3A3A4A] leading-tight">Files to Match</span>
-                <span className="ml-auto"><Tip text="Files dentists sent through LabLink that aren’t linked to a case yet." /></span>
+                <span className="ml-auto"><Tip text="Files dentists sent through Lab Link that aren’t linked to a case yet." /></span>
               </div>
             )}
           </div>

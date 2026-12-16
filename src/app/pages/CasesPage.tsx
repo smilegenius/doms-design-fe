@@ -1989,7 +1989,9 @@ export function TreeGuide({ depth, first, last, parentLast = true }: {
   );
 }
 
-export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, onCaseSelected, detailLayout, preset, presetDentist, ...proposals }: {
+export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, onCaseSelected, detailLayout, preset, presetDentist, backLabel, ...proposals }: {
+  /** Where the open case's back link goes, when it isn't this list (the host navigates there). */
+  backLabel?: string;
   /** Opened from an overview tile: the list starts on what the tile counted. */
   preset?: CasePreset;
   presetDentist?: string;
@@ -2745,7 +2747,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           showConnectEmailNotice={showConnectEmailNotice}
           statusReach={showStatusReachNotice ? reachFor(selectedCase) : undefined}
           viewerPortal={portal}
-          listLabel={isClinic ? 'Lab Work' : 'Cases'}
+          listLabel={backLabel ?? (isClinic ? 'Lab Work' : 'Cases')}
           layout={detailLayout}
           allCases={cases}
           onOpenRelatedCase={(id) => {

@@ -93,7 +93,7 @@ const keepInMenu = (el: HTMLElement | null) => {
 };
 
 // Files from the lab's website. Not in Portal v2, so it stays out of LAB_TABS.
-const LAB_LINK_TAB: (typeof LAB_TABS)[number] = { id: 'lab-link', label: 'LabLink', description: 'Upload form for your website', icon: FolderInput };
+const LAB_LINK_TAB: (typeof LAB_TABS)[number] = { id: 'lab-link', label: 'Lab Link', description: 'Upload form for your website', icon: FolderInput };
 
 // Mock configured-tabs set — wire to real persistence later. Case Scoring
 // ships with a seeded default config, so it reads as configured out of the box.
@@ -340,7 +340,7 @@ export default function SettingsPage({ portal = 'clinic' }: { portal?: 'clinic' 
 
         {/* Vertical menu — matches Spend Settings */}
         <aside className="lg:w-64 flex-shrink-0">
-          {/* LabLink fits the window, so its menu scrolls inside itself instead of stretching the page. */}
+          {/* Lab Link fits the window, so its menu scrolls inside itself instead of stretching the page. */}
           <nav className={`bg-white border border-[#E0E0E6] rounded-xl p-2 lg:sticky lg:top-6 ${activeTab === 'lab-link' ? 'min-[1160px]:h-[calc(100vh-212px)] min-[1160px]:min-h-[460px] min-[1160px]:overflow-y-auto' : ''}`}>
             {tabs.map(({ id, label, description, icon: Icon }) => {
               const active = activeTab === id;

@@ -85,6 +85,9 @@ export default function LabApp() {
     };
   }, [location.pathname]);
 
+  // A case opened from a Lab Link request goes back to that request.
+  const backTo = (location.state as { backTo?: string } | null)?.backTo;
+
   const activePage = parsed.page;
   const caseInitialId = parsed.caseId;
   const invoiceInitialId = parsed.invoiceId;
@@ -162,11 +165,12 @@ export default function LabApp() {
           onCreateCase={() => navigate('/lab/cases/quick-new')}
           onConfigureScoring={() => setActivePage('configuration')}
           onOpenDraft={(c) => navigate(`/lab/cases/quick-new/${encodeURIComponent(c.id)}`)}
+          backLabel={backTo ? 'request' : undefined}
           caseViewLimit={2}
           showConnectEmailNotice
           showScannerExpiryNotice
           onCaseSelected={(caseId, opts) => {
-            if (!caseId) { navigate('/lab/cases'); return; }
+            if (!caseId) { navigate(backTo ?? '/lab/cases'); return; }
             // A row action can ask for the Conversation hub — the drawer is
             // URL-addressable, so it is just query on the case path.
             const query = opts?.conversation ? `?conversation=1&channel=${opts.conversation}` : '';

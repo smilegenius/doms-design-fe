@@ -35,6 +35,12 @@ function samePractice(a: string, b: string) {
   return norm(a) === norm(b) || (strip(a).length > 2 && strip(a) === strip(b));
 }
 
+/** “Post and Core Retained Crown” on the form is “Crown” on a case. */
+function sameService(picked: string | undefined, services: string[]) {
+  const p = norm(picked ?? '');
+  return !!p && services.some(s => { const x = norm(s).replace(/s$/, ''); return p.includes(x) || x.includes(p); });
+}
+
 export function allCases(): Case[] {
   const created = getCreatedCases();
   const ids = new Set(created.map(c => c.id));
@@ -58,7 +64,7 @@ export function suggestCases(r: LinkRequest, cases = allCases(), limit = 3): Sug
     if (named?.id === c.id) { score += 35; because.push('Case number given'); }
     if (samePractice(r.practice, c.practice)) { score += 20; because.push('Same practice'); }
     if (surname(r.dentist) && surname(r.dentist) === surname(c.dentist)) { score += 15; because.push('Same dentist'); }
-    if (c.id === r.previousCaseId) score -= 60;
+    if (sameService(r.service, c.services)) { score += 10; because.push('Same service'); }
     return { c, score, because, likely: !!name || named?.id === c.id };
   }).filter(s => s.likely).sort((a, b) => b.score - a.score).slice(0, limit);
 }

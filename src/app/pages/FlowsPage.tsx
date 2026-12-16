@@ -33,9 +33,9 @@ export interface FlowEntry {
 export const FLOWS: FlowEntry[] = [
   {
     // 15-Dec: an upload form for the lab's own website, and where the lab matches what comes in.
-    title: 'LabLink: files from the lab’s website',
-    description: 'The lab copies a form onto its own website, and dentists send files there with the case number. When the number and patient match, the files go straight onto the case and the lab is told; it can undo that or pick another case. Anything else waits in File Requests.',
-    detail: 'Lab · Settings · File Requests · Public form',
+    title: 'Lab Link: files from the lab’s website',
+    description: 'The lab copies a form onto its own website, and dentists send files there with the case number. When the number and patient match, the files go straight onto the case and the lab is told. Anything else waits in Lab Link.',
+    detail: 'Lab · Lab Link · Settings · Public form',
     icon: <FolderInput className="w-5 h-5 text-[#1565C0]" />,
     badge: 'Walkthrough',
     accent: '#1565C0',
