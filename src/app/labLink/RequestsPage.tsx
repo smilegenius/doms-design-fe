@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, Eye, Inbox, Link2, Search, Settings as SettingsIcon, Trash2, Undo2, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, Eye, Inbox, Link2, Plus, Search, Settings as SettingsIcon, Trash2, Undo2, Zap } from 'lucide-react';
 import Button from '../components/Button';
 import SideDrawer from '../components/SideDrawer';
 import { useToast } from '../context/ToastContext';
@@ -16,7 +16,7 @@ import { useLabLinkOn, useLabUserName } from './shared';
 // Everything dentists sent through Lab Link. Built like the WhatsApp inbox: header, search +
 // tabs, table, and the side drawer where one request is checked and linked to a case.
 // URL-addressable: /lab/requests?view=review|matched|dismissed&req=LL-1041 (&pick=CASE-051
-// selects a case to link). Once files are on a case, that's final.
+// selects a case to link, &do=new shows Create new case). Once files are on a case, that's final.
 
 type View = 'review' | 'matched' | 'dismissed';
 const VIEW_OF: Record<LinkRequest['status'], View> = { review: 'review', linked: 'matched', dismissed: 'dismissed' };
@@ -57,6 +57,10 @@ function Requests() {
     navigate(`/lab/cases/${encodeURIComponent(id)}`, { state: { backTo: `/lab/requests?${p}` } });
   };
 
+  // Which way the request goes. In the address, so coming back from the create screen keeps it.
+  const setDoing = (doing: 'link' | 'new') => setParams(cur => { const p = new URLSearchParams(cur); p.set('do', doing); return p; }, { replace: true });
+  const createCase = (r: LinkRequest) => navigate(`/lab/cases/quick-new?request=${r.id}`, { state: { fromRequest: true } });
+
   const count = (v: View) => requests.filter(r => VIEW_OF[r.status] === v).length;
   const q = search.trim().toLowerCase();
   const rows = requests.filter(r => VIEW_OF[r.status] === view
@@ -86,7 +90,7 @@ function Requests() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-[#030213] mb-2">Lab Link</h1>
-          <p className="text-sm sm:text-base text-[#717182]">Files dentists sent from your website. Link each one to its case.</p>
+          <p className="text-sm sm:text-base text-[#717182]">Files dentists sent from your website. Link each one to its case, or create a new case.</p>
         </div>
         <button onClick={() => navigate('/lab/settings?tab=lab-link')} className="inline-flex items-center gap-2 text-sm font-medium text-[#030213] hover:text-[#4D8EF7] transition-colors">
           <SettingsIcon className="w-4 h-4" />Settings
@@ -157,12 +161,16 @@ function Requests() {
         icon={<Inbox className="w-[18px] h-[18px] text-[#1565C0]" />}>
         {open && (
           <div className="space-y-4" key={`${open.id}-${open.status}`}>
-            <Outcome r={open} onOpenCase={id => viewCase(id)}
-              onReopen={() => { reopenRequest(open.id); go({ view: 'review', req: open.id }); }} />
-            <Sent r={open} />
-            {open.status === 'review' && (
-              <CasePicker key={open.id} r={open} start={params.get('pick') ?? undefined} onView={viewCase} onLink={c => link(open, c)} onDismiss={reason => dismiss(open, reason)} />
-            )}
+            {open.status === 'review' && <NeedsYou r={open} />}
+            {/* Left: what the dentist sent. Right: the case it goes to, or is on. Stacked, a finished request leads with its case. */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <div className="min-w-0"><Sent r={open} /></div>
+              <div className={`min-w-0 ${open.status === 'review' ? '' : 'max-lg:order-first'}`}>
+                {open.status === 'review'
+                  ? <CasePicker key={open.id} r={open} start={params.get('pick') ?? undefined} doing={params.get('do')} onDoing={setDoing} onCreate={() => createCase(open)} onView={viewCase} onLink={c => link(open, c)} onDismiss={reason => dismiss(open, reason)} />
+                  : <Outcome r={open} onOpenCase={id => viewCase(id)} onReopen={() => { reopenRequest(open.id); go({ view: 'review', req: open.id }); }} />}
+              </div>
+            </div>
           </div>
         )}
       </SideDrawer>
@@ -172,16 +180,20 @@ function Requests() {
 
 const Panel = ({ children }: { children: ReactNode }) => <div className="bg-white border border-[#E0E0E6] rounded-xl p-4">{children}</div>;
 
-/** Where the request stands now: what's wrong, or which case it's on. */
-function Outcome({ r, onOpenCase, onReopen }: {
-  r: LinkRequest; onOpenCase: (id: string) => void; onReopen: () => void;
-}) {
-  if (r.status === 'review') return (
+/** Why the request wasn't matched by itself. */
+function NeedsYou({ r }: { r: LinkRequest }) {
+  return (
     <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF8E1] border border-[#FDE68A] px-4 py-3">
       <AlertTriangle className="w-4 h-4 text-[#B45309] flex-shrink-0 mt-0.5" aria-hidden />
       <p className="text-sm text-[#7C3A0A]"><span className="font-semibold">{REASON_LABEL[r.reason ?? 'no-number']}.</span> {reasonDetail(r)}</p>
     </div>
   );
+}
+
+/** A finished request: the case it's on, or who dismissed it and why. */
+function Outcome({ r, onOpenCase, onReopen }: {
+  r: LinkRequest; onOpenCase: (id: string) => void; onReopen: () => void;
+}) {
   if (r.status === 'dismissed') return (
     <Panel>
       <p className="text-sm font-semibold text-[#030213] break-words">Dismissed{r.dismissed?.reason && `: ${r.dismissed.reason}`}</p>
@@ -216,15 +228,15 @@ function Sent({ r }: { r: LinkRequest }) {
   return (
     <Panel>
       <p className="text-sm font-semibold text-[#030213] mb-3">What was sent</p>
-      <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-sm">
-        {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-[#717182]">{k}</dt><dd className="text-[#030213] min-w-0">{v}</dd></div>)}
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
+        {rows.map(([k, v]) => <div key={k} className="min-w-[110px] max-w-full"><dt className="text-xs text-[#717182]">{k}</dt><dd className="mt-0.5 text-[#030213] break-words">{v}</dd></div>)}
       </dl>
       {r.note && <><p className="mt-4 mb-2 text-sm font-semibold text-[#030213]">Note from the dentist</p><p className="rounded-lg bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#030213] whitespace-pre-wrap break-words">{r.note}</p></>}
       <div className="flex items-center justify-between gap-3 mt-4 mb-2">
         <p className="text-sm font-semibold text-[#030213]">{plural(r.files.length, 'file')}</p>
         <button onClick={() => toast.success(`Downloading ${plural(r.files.length, 'file')}`)} className="text-sm font-medium text-[#1565C0] hover:underline">Download all</button>
       </div>
-      <ReceivedFiles r={r} className="sm:grid-cols-2 xl:grid-cols-3" />
+      <ReceivedFiles r={r} className="sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2" />
     </Panel>
   );
 }
@@ -274,8 +286,20 @@ function DismissPanel({ onBack, onDismiss }: { onBack: () => void; onDismiss: (r
   );
 }
 
-/** Likely cases first, then a search for any other. */
-function CasePicker({ r, start, onView, onLink, onDismiss }: { r: LinkRequest; /** Case to start with, when coming back from viewing one. */ start?: string; onView: (id: string, pick?: string) => void; onLink: (c: Case) => void; onDismiss: (reason: string) => void }) {
+/** What the create screen opens with. */
+function CreatePanel({ r, onCreate, dismiss }: { r: LinkRequest; onCreate: () => void; dismiss: ReactNode }) {
+  const filled = ['Patient, dentist and practice', r.service && `Service: ${r.service}`, r.note && 'The dentist’s note', `${plural(r.files.length, 'file')} attached`].filter(Boolean);
+  return (
+    <>
+      <p className="text-sm text-[#030213] mb-2.5">We’ll fill these in for you:</p>
+      <ul className="space-y-2">{filled.map(x => <li key={x as string} className="flex items-start gap-2 text-sm text-[#3A3A4A]"><Check className="w-4 h-4 mt-0.5 text-[#15803D] flex-shrink-0" aria-hidden />{x}</li>)}</ul>
+      <div className="flex flex-wrap items-center gap-2 mt-4"><Button size="sm" icon={<Plus className="w-4 h-4" />} onClick={onCreate}>Create new case</Button>{dismiss}</div>
+    </>
+  );
+}
+
+/** Link to a case (likely ones first, then a search for any other), or create a new one. */
+function CasePicker({ r, start, doing, onDoing, onCreate, onView, onLink, onDismiss }: { r: LinkRequest; /** Case to start with, when coming back from viewing one. */ start?: string; /** 'new' or 'link'. Not chosen yet: new when no case looks likely. */ doing: string | null; onDoing: (d: 'link' | 'new') => void; onCreate: () => void; onView: (id: string, pick?: string) => void; onLink: (c: Case) => void; onDismiss: (reason: string) => void }) {
   const [dismissing, setDismissing] = useState(false);
   const likely = suggestCases(r);
   const [q, setQ] = useState('');
@@ -286,10 +310,18 @@ function CasePicker({ r, start, onView, onLink, onDismiss }: { r: LinkRequest; /
   const kept = picked && !likely.some(s => s.c.id === picked.id) ? [{ c: picked, because: [] as string[] }] : [];
   const list = searching ? found.map(c => ({ c, because: [] as string[] })) : [...kept, ...likely];
   if (dismissing) return <DismissPanel onBack={() => setDismissing(false)} onDismiss={onDismiss} />;
+  const creating = doing ? doing === 'new' : !likely.length;
+  const way = (on: boolean, label: string, to: 'link' | 'new') => (
+    <button aria-pressed={on} onClick={() => onDoing(to)}
+      className={`flex-1 h-9 px-3 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4D8EF7] ${on ? 'bg-white text-[#030213] font-semibold shadow-sm' : 'text-[#5A5568] hover:text-[#030213]'}`}>{label}</button>
+  );
+  const ways = <div role="group" aria-label="Where the files go" className="flex gap-1 p-1 mb-4 bg-[#F3F3F5] rounded-lg">{way(!creating, 'Link to a case', 'link')}{way(creating, 'Create new case', 'new')}</div>;
+  const dismiss = <Button size="sm" variant="ghost" icon={<Trash2 className="w-4 h-4" />} onClick={() => setDismissing(true)}>Dismiss request</Button>;
+  if (creating) return <Panel>{ways}<CreatePanel r={r} onCreate={onCreate} dismiss={dismiss} /></Panel>;
   return (
     <Panel>
-      <p className="text-sm font-semibold text-[#030213]">Link to a case</p>
-      <div className="relative mt-3">
+      {ways}
+      <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717182]" aria-hidden />
         <input value={q} onChange={e => setQ(e.target.value)} aria-label="Find a case" placeholder="Find a case by number, patient or practice"
           className="w-full h-11 pl-9 pr-3 border border-[#E0E0E6] rounded-lg text-sm text-[#030213] placeholder:text-[#8A8A9A] focus:outline-none focus:ring-2 focus:ring-[#4D8EF7]/20 focus:border-[#4D8EF7]" />
@@ -314,7 +346,7 @@ function CasePicker({ r, start, onView, onLink, onDismiss }: { r: LinkRequest; /
       </div>
       <div className="flex flex-wrap items-center gap-2 mt-4">
         <Button size="sm" icon={<Link2 className="w-4 h-4" />} disabled={!picked} onClick={() => picked && onLink(picked)}>{picked ? `Link files to ${picked.id}` : 'Pick a case'}</Button>
-        <Button size="sm" variant="ghost" icon={<Trash2 className="w-4 h-4" />} onClick={() => setDismissing(true)}>Dismiss request</Button>
+        {dismiss}
       </div>
       {picked && <p className="mt-2.5 text-xs text-[#717182]">You can’t undo this once the files are linked.</p>}
     </Panel>

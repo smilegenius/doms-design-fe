@@ -36,7 +36,7 @@ const SCENARIOS: Scenario[] = [
     navs: [
       { title: 'No case number', note: 'LL-1040 · likely case found from the patient and practice', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1040' },
       { title: 'The number is for another patient', note: 'LL-1039 · CASE-052 given, files are for Harry Lewis', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1039' },
-      { title: 'No likely case', note: 'LL-1038 · search for the case, or dismiss', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1038' },
+      { title: 'Create a new case', note: 'LL-1038 · details and files are filled in on the create screen', icon: <Inbox className={I} />, path: '/lab/requests?req=LL-1038' },
     ],
   },
   {

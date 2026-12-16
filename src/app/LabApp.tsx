@@ -14,6 +14,7 @@ import MessagesPage from './pages/MessagesPage';
 import NotificationsPage from './pages/NotificationsPage';
 import WhatsAppInboxPage from './pages/WhatsAppInboxPage';
 import RequestsPage from './labLink/RequestsPage';
+import CreateFromRequest from './labLink/CreateFromRequest';
 
 // ─── Lab Portal Shell ────────────────────────────────────────────────────────
 // The manufacturing lab's workspace. Cases arrive from the lab's clients
@@ -129,6 +130,9 @@ export default function LabApp() {
   // A clicked draft opens the QuickCreate screen full-screen (no sidebar/top
   // bar) pre-filled with the draft's data, so the lab can review/complete it.
   if (activePage === 'quick-create-case') {
+    // From a Lab Link request: filled in with what the dentist sent.
+    const requestId = new URLSearchParams(location.search).get('request');
+    if (requestId) return <CreateFromRequest requestId={requestId} />;
     return (
       <QuickCreateCasePage
         onCancel={() => setActivePage('cases')}

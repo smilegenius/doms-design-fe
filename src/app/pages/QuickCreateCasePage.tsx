@@ -117,6 +117,10 @@ import { ArchPicker, StageDatePicker, StageDateList, stagesComplete } from '../c
 import CreateCustomServiceModal from '../components/CreateCustomServiceModal';
 import { useCustomServices } from '../data/customServices';
 import DentistReplyPane, { type ThreadEmail } from '../components/DentistReplyPane';
+import RequestPane from '../labLink/RequestPane';
+import { samePractice, surname } from '../labLink/matching';
+import { ALL_SERVICE_IDS, serviceName } from '../labLink/services';
+import type { LinkRequest } from '../labLink/store';
 import { REPLY_FIELD_LABEL, formatReplyValue, type ReplyAttachment, type ReplyFieldValues } from '../data/emailReplyDemo';
 
 /** Edit Case opened from a dentist's email reply (DS-2458). The form opens on
@@ -323,6 +327,57 @@ function matchScanFile(filename: string): { slot: string | null; confidence: 'hi
   if (/(?:^|[_\-\s.])(lo|low|l)(?=[_\-\s.0-9])/.test(lower)) return { slot: 'Lower Arch', confidence: 'low' };
   if (/(?:^|[_\-\s.])(b|bs)(?=[_\-\s.0-9])/.test(lower)) return { slot: 'Bite Scan', confidence: 'low' };
   return { slot: null, confidence: 'none' };
+}
+
+// ── Lab Link ────────────────────────────────────────────────────────────────
+// What a dentist sent through the lab's form, as this form's starting values. A practice or
+// dentist the lab doesn't have yet is added. Teeth, shade, material and dates named in the note
+// are read from it and marked AI, the same as Read instructions does.
+function seedFromRequest(r: LinkRequest) {
+  const clinicMatch = mockClinics.find(c => c.status === 'active' && samePractice(c.name, r.practice));
+  const clinic: NewClinic | null = clinicMatch ? null
+    : { id: 'request-clinic', name: r.practice, initials: initialsFor(r.practice), avatarColor: CLINIC_AVATAR_COLORS[0] };
+  const labId = clinicMatch?.id ?? 'request-clinic';
+  const dentistMatch = mockStaffMembers.find(d => d.staffType === 'Dentist' && d.practiceId === labId && surname(d.name) === surname(r.dentist));
+  const dentist = dentistMatch ? null : {
+    id: 'request-dentist', practiceId: labId, practiceName: clinicMatch?.name ?? r.practice,
+    name: r.dentist, staffType: 'Dentist', status: 'active', email: r.email,
+  } as typeof mockStaffMembers[number];
+
+  // Scans go to their slot by file name; photos and PDFs beside the instructions; the rest to Case Source.
+  const slots: Record<string, string | null> = {};
+  const extras: string[] = [];
+  const documents: string[] = [];
+  for (const f of r.files) {
+    const { slot, confidence } = matchScanFile(f.name);
+    if (f.kind === 'image' || f.kind === 'pdf') documents.push(f.name);
+    else if (f.kind === 'scan' && slot && confidence === 'high' && !slots[slot]) slots[slot] = f.name;
+    else extras.push(f.name);
+  }
+
+  const ex = extractCaseEntities(r.note);
+  const picked = ALL_SERVICE_IDS.find(id => serviceName(id) === r.service);
+  const itemId = picked ?? ex.service?.itemId;
+  const ai: Record<string, number> = {};
+  const selections: ServiceSelection[] = [];
+  if (itemId) {
+    const denture = isDentureItem(itemId);
+    const teeth = denture ? undefined : ex.teeth;
+    const mark = teeth?.confidence ?? (picked ? undefined : ex.service?.confidence);
+    if (mark != null) ai[`service:${itemId}`] = mark;
+    if (ex.material) ai[`service:${itemId}:material`] = ex.material.confidence;
+    if (ex.shade) ai[`service:${itemId}:shade`] = ex.shade.confidence;
+    if (ex.deliveryISO && !denture) ai.delivery = ex.deliveryISO.confidence;
+    selections.push({
+      itemId, expanded: false, sameForAllTeeth: true,
+      ...(denture ? {} : { requestedDelivery: ex.deliveryISO?.value ?? defaultDeliveryISO() }),
+      ...(teeth ? { teeth: teeth.codes } : {}),
+      ...(ex.material ? { material: ex.material.value } : {}),
+      ...(ex.shade ? { shade: ex.shade.value } : {}),
+    } as ServiceSelection);
+  }
+  if (ex.orderType) ai.orderType = ex.orderType.confidence;
+  return { labId, clinic, dentistId: dentistMatch?.id ?? 'request-dentist', dentist, slots, extras, documents, selections, ai, orderType: ex.orderType?.value };
 }
 
 // Default delivery date — 14 days out so the form lands with a reasonable
@@ -1169,9 +1224,10 @@ function IteroUploadPane({ uploadedCount, onUploadZip, onView3D, orderNumber = '
   );
 }
 
-export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraft, counterparty = 'clinic', editFromReply }: {
+export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraft, counterparty = 'clinic', editFromReply, fromRequest }: {
   onCancel: () => void;
-  onSubmitted: () => void;
+  /** With the id of the case that was made, or added to. */
+  onSubmitted: (caseId?: string) => void;
   /** No longer rendered — kept on the parent so the route survives, but
       the in-page switch button has been removed. */
   onUseDetailed?: () => void;
@@ -1186,6 +1242,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   counterparty?: 'lab' | 'clinic';
   /** Edit Case from a dentist's reply — Quick edit mode. */
   editFromReply?: EditFromReply;
+  /** Create a case from a Lab Link request: starts with the dentist's details and files. */
+  fromRequest?: LinkRequest;
 }) {
   // Lab portal enters cases on behalf of a clinic; clinic portal picks a lab.
   const isLab = counterparty === 'lab';
@@ -1213,7 +1271,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   // When a prefillDraft is provided (clicked from the Cases list), it
   // takes priority — the localStorage draft is ignored so the user always
   // sees the email/manual-derived form on open.
-  const draft = useMemo(() => (prefillDraft ? null : loadDraft()), [prefillDraft]);
+  const draft = useMemo(() => (prefillDraft || fromRequest ? null : loadDraft()), [prefillDraft, fromRequest]);
+  // Read once: the form is the user's from then on. The saved draft is left alone.
+  const [sent] = useState(() => (fromRequest ? seedFromRequest(fromRequest) : null));
+  const discardSavedDraft = () => { if (!fromRequest) clearDraft(); };
 
   // Seed values derived from prefillDraft. The Cases-page Case shape
   // doesn't match the form state exactly, so we translate fields here
@@ -1281,23 +1342,23 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(draft?.savedAt ?? null);
 
   // Auto-populated defaults — sit in a small strip at the top, all editable.
-  const [orderType, setOrderType]       = useState(draft?.orderType ?? (editFromReply ? prefillDraft?.serviceItems?.[0]?.orderType : undefined) ?? ORDER_TYPES[0]);
+  const [orderType, setOrderType]       = useState(sent?.orderType ?? draft?.orderType ?? (editFromReply ? prefillDraft?.serviceItems?.[0]?.orderType : undefined) ?? ORDER_TYPES[0]);
   const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? defaultDeliveryISO());
   // Case Source — the way the case data reached the lab. Left blank by
   // default so the user explicitly picks Via Scanner / Impressions / SMS
   // / etc. rather than silently committing to "Via Scanner" on every case.
   // Email-sourced drafts default to 'Email' so the lab can see the origin.
-  const [caseSource, setCaseSource]                 = useState(draft?.caseSource ?? prefillDraftSeed?.caseSource ?? defaultCaseSource);
-  const [caseSourceFiles, setCaseSourceFiles]       = useState<Record<string, string | null>>(draft?.caseSourceFiles ?? {});
-  const [caseSourceExtraFiles, setCaseSourceExtras] = useState<string[]>(draft?.caseSourceExtraFiles ?? []);
+  const [caseSource, setCaseSource]                 = useState(fromRequest ? 'Lab Link' : draft?.caseSource ?? prefillDraftSeed?.caseSource ?? defaultCaseSource);
+  const [caseSourceFiles, setCaseSourceFiles]       = useState<Record<string, string | null>>(sent?.slots ?? draft?.caseSourceFiles ?? {});
+  const [caseSourceExtraFiles, setCaseSourceExtras] = useState<string[]>(sent?.extras ?? draft?.caseSourceExtraFiles ?? []);
   const [caseSourceScanner, setCaseSourceScanner]   = useState(draft?.caseSourceScanner ?? '');
   const [caseSourceCourier, setCaseSourceCourier]   = useState(draft?.caseSourceCourier ?? '');
   const [caseSourceOpen, setCaseSourceOpen]         = useState(false);
 
   // Required minimum surface — Patient name, Lab/Clinic, Services.
-  const [patientName, setPatientName] = useState(draft?.patientName ?? prefillDraftSeed?.patientName ?? '');
-  const [labId, setLabId]             = useState(draft?.labId ?? (editFromReply && isLab ? 'edit-clinic' : prefillDraftSeed?.labId) ?? '');
-  const [selections, setSelections]   = useState<ServiceSelection[]>(draft?.selections ?? prefillDraftSeed?.selections ?? []);
+  const [patientName, setPatientName] = useState(fromRequest?.patient ?? draft?.patientName ?? prefillDraftSeed?.patientName ?? '');
+  const [labId, setLabId]             = useState(sent?.labId ?? draft?.labId ?? (editFromReply && isLab ? 'edit-clinic' : prefillDraftSeed?.labId) ?? '');
+  const [selections, setSelections]   = useState<ServiceSelection[]>(sent?.selections ?? draft?.selections ?? prefillDraftSeed?.selections ?? []);
 
   // ── Lab portal: create clinics & dentists inline (like patient creation) ──
   // A case can arrive from a clinic/dentist not yet on the platform, so the lab
@@ -1310,10 +1371,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   const editClinic: NewClinic | null = editFromReply && prefillDraft && isLab
     ? { id: 'edit-clinic', name: prefillDraft.practice, initials: initialsFor(prefillDraft.practice), avatarColor: CLINIC_AVATAR_COLORS[0] } as NewClinic
     : null;
-  const [customClinics, setCustomClinics]   = useState<NewClinic[]>(() => (editClinic ? [editClinic] : []));
+  const [customClinics, setCustomClinics]   = useState<NewClinic[]>(() => (editClinic ? [editClinic] : sent?.clinic ? [sent.clinic] : []));
   const [customDentists, setCustomDentists] = useState<typeof mockStaffMembers>(() => (editClinic && prefillDraft
     ? [{ ...mockStaffMembers.find(m => m.staffType === 'Dentist')!, id: 'edit-dentist', practiceId: editClinic.id, practiceName: editClinic.name, name: prefillDraft.dentist }]
-    : []));
+    : sent?.dentist ? [sent.dentist] : []));
   // Reuse the group-portal's Add Practice / Add Staff modals for consistency.
   const [practiceModalOpen, setPracticeModalOpen] = useState(false);
   const [staffModalOpen, setStaffModalOpen]       = useState(false);
@@ -1330,7 +1391,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
     return [...custom, ...all.filter(d => d.practiceId === labId)];
   }, [isLab, labId, customDentists]);
   const [dentistId, setDentistId] = useState(() =>
-    draft?.dentistId ?? (editFromReply && isLab ? 'edit-dentist' : prefillDraftSeed?.dentistId) ??
+    sent?.dentistId ?? draft?.dentistId ?? (editFromReply && isLab ? 'edit-dentist' : prefillDraftSeed?.dentistId) ??
     (isLab ? '' : (mockStaffMembers.find(s => s.staffType === 'Dentist')?.id ?? ''))
   );
   // When the lab switches clinic, re-point the dentist to that clinic's first
@@ -1345,10 +1406,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   // Case Instructions — ONE shared note for the whole case (not per service).
   // Editable both on the page card and inside any service's details drawer;
   // switching services keeps the same text.
-  const [caseInstructions, setCaseInstructions] = useState(draft?.caseInstructions ?? prefillDraftSeed?.caseInstructions ?? '');
+  const [caseInstructions, setCaseInstructions] = useState(fromRequest?.note ?? draft?.caseInstructions ?? prefillDraftSeed?.caseInstructions ?? '');
   // Files attached to the Case Instructions — separate from Case Source
   // uploads. These are general supporting docs (photos, x-rays, refs).
-  const [caseInstructionsFiles, setCaseInstructionsFiles] = useState<string[]>(draft?.caseInstructionsFiles ?? []);
+  const [caseInstructionsFiles, setCaseInstructionsFiles] = useState<string[]>(sent?.documents ?? draft?.caseInstructionsFiles ?? []);
 
   // ── Natural-language instruction extraction (mock AI) ─────────────────────
   // The Case Instructions textarea doubles as a case entry point: on blur or
@@ -1361,13 +1422,13 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   //   'patientName' | 'delivery' | 'orderType'
   //   `service:${itemId}` (teeth) | `service:${itemId}:material` | `:shade`
   // (Markers are session-only — intentionally not persisted into SavedDraft.)
-  const [aiFields, setAiFields] = useState<Record<string, number>>({});
+  const [aiFields, setAiFields] = useState<Record<string, number>>(sent?.ai ?? {});
   const [aiFilledCount, setAiFilledCount] = useState(0);   // review strip; 0 = hidden
   const [readingInstructions, setReadingInstructions] = useState(false);
   // Feature-intro note above the instructions box. Session-local on purpose:
   // it reappears for every new case (per PM ask, "for a while") until the
   // user dismisses it or runs an extraction on this case.
-  const lastParsedRef = useRef('');          // blur only re-runs when text changed
+  const lastParsedRef = useRef(fromRequest?.note.trim() ?? '');          // blur only re-runs when text changed
   // Delivery + order type carry non-empty defaults, so "user touched it" must
   // be tracked separately from "has a value".
   const deliveryTouchedRef = useRef(!!draft?.deliveryDate);
@@ -1815,12 +1876,12 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
         fromId: prefillDraft?.id ?? 'Quick Create',
         by: CURRENT_USER,
       });
-      clearDraft();
+      discardSavedDraft();
       toast.success(`${followUp.toAdd.join(', ')} added to ${followUp.case.id} as a new stage order — no new case created.`);
       if (followUp.duplicates.length) {
         toast.info(`${followUp.duplicates.join(', ')} ${followUp.duplicates.length === 1 ? 'was' : 'were'} already on the case and ${followUp.duplicates.length === 1 ? 'was' : 'were'} skipped.`);
       }
-      onSubmitted();
+      onSubmitted(followUp.case.id);
       return;
     }
     // Every new case is checked against recent cases before it's completed.
@@ -1851,7 +1912,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
       });
     }
     // Successful submission — discard any pending draft and move on.
-    clearDraft();
+    discardSavedDraft();
     toast.success(
       rescanOf
         ? `${record.id} created and linked as a rescan of ${rescanOf.case.id}`
@@ -1935,7 +1996,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
         }
       }
     }
-    onSubmitted();
+    onSubmitted(record.id);
   }
 
   // Snapshot the current form state into localStorage. The next visit to
@@ -1994,6 +2055,7 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   const sourcePillLabel =
     prefillDraft?.source === 'email' ? (emailHasScans ? `Email · ${prefillDraft.scanner}` : 'Email draft')
     : prefillDraft?.source === 'manual' ? 'Manual entry'
+    : fromRequest ? `Lab Link · ${fromRequest.id}`
     : 'Quick create';
   const SourcePillIcon =
     prefillDraft?.source === 'email' ? Mail
@@ -2142,6 +2204,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
   // The 3D Model tab is always available next to it.
   const primaryTab = editFromReply
     ? { label: 'Dentist’s reply', icon: Mail, hint: 'The email the changes come from' }
+    : fromRequest
+    ? { label: 'What was sent', icon: Mail, hint: 'What the dentist sent through Lab Link' }
     : caseSource === 'Via Scanner'
     ? { label: 'Order Form',       icon: FileText,    hint: 'Preview the order form the lab will receive' }
     : isIteroEmail
@@ -2163,10 +2227,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
         <button
           onClick={onCancel}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#5A5568] hover:bg-[#F0EFF6] hover:text-[#030213] transition-colors"
-          title={editFromReply ? 'Back to the case' : 'Back to Cases'}
+          title={editFromReply ? 'Back to the case' : fromRequest ? 'Back to the request' : 'Back to Cases'}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{editFromReply ? 'Back to case' : 'Back to Cases'}</span>
+          <span className="hidden sm:inline">{editFromReply ? 'Back to case' : fromRequest ? 'Back to request' : 'Back to Cases'}</span>
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <h1 className="text-sm sm:text-base font-bold text-[#030213] truncate">{editFromReply ? 'Edit Case' : 'Create Case'}</h1>
@@ -2294,6 +2358,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               earlier={editFromReply.earlier}
               later={editFromReply.later}
             />
+          ) : previewTab === 'primary' && fromRequest ? (
+            <RequestPane r={fromRequest} />
           ) : previewTab === 'primary' && (caseSource === 'Via Scanner' ? (
             <OrderFormPane
               patientName={patientName}
@@ -2389,10 +2455,10 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-bold text-[#030213] leading-tight">{editFromReply ? 'Edit Case' : 'Create Case'}</h1>
                 <p className="text-[11px] text-[#717182] leading-tight">
-                  {editFromReply ? 'Update the case details below.' : 'Fill the essentials — everything else has defaults.'}
+                  {editFromReply ? 'Update the case details below.' : fromRequest ? 'Filled in from Lab Link. Check the details and add what’s missing.' : 'Fill the essentials — everything else has defaults.'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+              <div className="flex items-center gap-2 sm:flex-shrink-0 flex-wrap">
                 {/* ── Live case score — recomputed from form state on every
                     keystroke. The chevron reveals the missing requirements;
                     clicking one jumps to (and flashes) the field that fills
@@ -2552,6 +2618,14 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
               Discard draft
             </button>
           </div>
+        )}
+
+        {/* Small screens have no left pane, so what was sent opens here. */}
+        {fromRequest && (
+          <details className="md:hidden mb-3 bg-white border border-[#E0E0E6] rounded-xl">
+            <summary className="px-4 py-3 text-sm font-semibold text-[#030213] cursor-pointer">What was sent · {fromRequest.files.length} {fromRequest.files.length === 1 ? 'file' : 'files'}</summary>
+            <RequestPane r={fromRequest} />
+          </details>
         )}
 
         {/* ── AI-review notice (email-made drafts only) — PM copy, red, same
@@ -3283,7 +3357,8 @@ export default function QuickCreateCasePage({ onCancel, onSubmitted, prefillDraf
             >
               Cancel
             </button>
-            {!editFromReply && <button
+            {/* A request has no draft: it waits in Lab Link until its case is created. */}
+            {!editFromReply && !fromRequest && <button
               onClick={handleSaveDraft}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:bg-[#F8F9FC] hover:border-[#BFDBFE] hover:text-[#1565C0] transition-colors"
               title="Save the current form state so you can finish it later"
@@ -4898,7 +4973,7 @@ function CaseSourcePopup({
           {/* Method radio row */}
           <div>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {CASE_SOURCES.map(m => {
+              {(method === 'Lab Link' ? ['Lab Link', ...CASE_SOURCES] : CASE_SOURCES).map(m => {
                 const isActive = draftMethod === m;
                 return (
                   <button

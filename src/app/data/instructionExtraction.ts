@@ -164,9 +164,9 @@ export function extractCaseEntities(text: string, today: Date = new Date()): Ext
 
   // ── 2. Shade (masked) ──────────────────────────────────────────────────────
   {
-    const shadeToken = '(A[1-4]|A3\\.5|B[1-4]|C[1-4]|D[2-4]|BL[1-4])';
-    const prefixed = work.match(new RegExp(`shade\\s*:?\\s*${shadeToken}\\b`, 'i'));
-    const bare = prefixed ? null : work.match(new RegExp(`(?<![\\dA-Za-z])${shadeToken}(?![\\d.])`, ''));
+    const shadeToken = '(A3\\.5|A[1-4]|B[1-4]|C[1-4]|D[2-4]|BL[1-4])';
+    const prefixed = work.match(new RegExp(`shade(?:\\s+is|\\s*:)?\\s*${shadeToken}\\b`, 'i'));
+    const bare = prefixed ? null : work.match(new RegExp(`(?<![\\dA-Za-z])${shadeToken}(?!\\d|\\.\\d)`, ''));
     const m = prefixed ?? bare;
     if (m && m.index != null) {
       const token = m[1].toUpperCase();

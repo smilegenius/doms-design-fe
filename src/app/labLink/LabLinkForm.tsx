@@ -141,6 +141,17 @@ export default function LabLinkForm({ config, preview = false, start }: { config
   return shell(
     <form noValidate onSubmit={send} className="px-5 wide:px-7 py-6 space-y-7">
       <fieldset>
+        <legend className="text-base font-semibold text-[#030213] mb-3">Your details</legend>
+        <div className="grid grid-cols-1 wide:grid-cols-2 gap-4">
+          <Field label="Dentist or clinician" error={err('dentist')}>{a => <input {...a} value={v.dentist} onChange={set('dentist')} autoComplete="name" className={`${inputCls(!!err('dentist'))} h-11`} />}</Field>
+          <Field label="Practice" error={err('practice')}>{a => <input {...a} value={v.practice} onChange={set('practice')} autoComplete="organization" className={`${inputCls(!!err('practice'))} h-11`} />}</Field>
+          <div className="wide:col-span-2">
+            <Field label="Email" error={err('email')}>{a => <input {...a} type="email" value={v.email} onChange={set('email')} autoComplete="email" className={`${inputCls(!!err('email'))} h-11`} />}</Field>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend className="text-base font-semibold text-[#030213] mb-3">Which case is it for?</legend>
         <div className="grid grid-cols-1 wide:grid-cols-2 gap-4">
           <Field label="Case number" optional hint="For example CASE-053, or the scanner’s order ID. If you don’t have it, leave it blank.">
@@ -189,17 +200,6 @@ export default function LabLinkForm({ config, preview = false, start }: { config
           <Field label="Note for the lab" optional>
             {a => <textarea {...a} value={v.note} onChange={set('note')} rows={3} className={`${inputCls()} py-2.5 resize-y`} />}
           </Field>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend className="text-base font-semibold text-[#030213] mb-3">Your details</legend>
-        <div className="grid grid-cols-1 wide:grid-cols-2 gap-4">
-          <Field label="Dentist or clinician" error={err('dentist')}>{a => <input {...a} value={v.dentist} onChange={set('dentist')} autoComplete="name" className={`${inputCls(!!err('dentist'))} h-11`} />}</Field>
-          <Field label="Practice" error={err('practice')}>{a => <input {...a} value={v.practice} onChange={set('practice')} autoComplete="organization" className={`${inputCls(!!err('practice'))} h-11`} />}</Field>
-          <div className="wide:col-span-2">
-            <Field label="Email" error={err('email')}>{a => <input {...a} type="email" value={v.email} onChange={set('email')} autoComplete="email" className={`${inputCls(!!err('email'))} h-11`} />}</Field>
-          </div>
         </div>
       </fieldset>
 

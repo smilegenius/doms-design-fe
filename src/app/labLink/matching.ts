@@ -7,7 +7,7 @@ import type { LinkRequest } from './store';
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const ref = (s?: string) => (s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const words = (s: string) => norm(s).replace(/^(dr|mr|mrs|ms|miss)\.?\s+/, '').split(' ').filter(Boolean);
-const surname = (s: string) => words(s).slice(-1)[0] ?? '';
+export const surname = (s: string) => words(s).slice(-1)[0] ?? '';
 
 /** Letters to change to turn one name into the other. */
 function distance(a: string, b: string) {
@@ -30,7 +30,7 @@ export function nameMatch(a: string, b: string): 'same' | 'close' | null {
   return null;
 }
 /** “SG Bristol” is “Smile Genius Bristol”. */
-function samePractice(a: string, b: string) {
+export function samePractice(a: string, b: string) {
   const strip = (s: string) => norm(s).replace(/^(smile genius|sg)\s+/, '').replace(/\b(dental|clinic|practice|care)\b/g, '').trim();
   return norm(a) === norm(b) || (strip(a).length > 2 && strip(a) === strip(b));
 }
