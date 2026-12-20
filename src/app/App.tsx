@@ -32,6 +32,7 @@ import LabCaseDetail from './acceptOnPrint/LabCaseDetail';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import { UatLookSync } from './uat/UatLook';
 import LabLinkFlowPage from './labLink/LabLinkFlowPage';
+import DeliveryCalendarFlowPage from './deliveryCalendar/DeliveryCalendarFlowPage';
 import { LabLinkPublicPage, LabWebsiteDemo } from './labLink/PublicPages';
 import ClinicApp from './ClinicApp';
 import LabApp from './LabApp';
@@ -454,6 +455,8 @@ export default function App() {
       <Route path="/flows/case-scoring" element={<CaseScoringFlowPage />} />
       <Route path="/flows/hotfixes-30-sep" element={<HotfixesFlowPage />} />
       <Route path="/flows/denture-stages" element={<DentureStagesFlowPage />} />
+      {/* Delivery calendar (21-Dec): Flows redesign of the Growth calendar */}
+      <Route path="/flows/delivery-calendar" element={<DeliveryCalendarFlowPage />} />
       {/* Lab Link: the walkthrough, an example lab website, and the public form itself (no login). */}
       <Route path="/flows/lab-link" element={<LabLinkFlowPage />} />
       <Route path="/flows/lab-link/website" element={<LabWebsiteDemo />} />

@@ -32,6 +32,19 @@ export interface FlowEntry {
 
 export const FLOWS: FlowEntry[] = [
   {
+    // 21-Dec: the Growth delivery calendar, redesigned. Flows only.
+    title: 'Delivery calendar',
+    description: 'Every service on the day it’s due back at the practice. Late services and services with no date wait in a To schedule tray, each day shows its load against the lab’s daily capacity, and cards show progress, stage and who has the work. Drag a card to another day to move its date, or open it to reschedule, reassign and see the other services on the case.',
+    detail: 'Lab · Week & month · Drag to reschedule',
+    icon: <CalendarDays className="w-5 h-5 text-[#4D8EF7]" />,
+    badge: 'Preview',
+    accent: '#4D8EF7',
+    accentSoft: '#EEF4FF',
+    path: '/flows/delivery-calendar',
+    date: '21 Dec 2026',
+    month: '2026-12',
+  },
+  {
     // 15-Dec: an upload form for the lab's own website, and where the lab matches what comes in.
     title: 'Lab Link: files from the lab’s website',
     description: 'The lab copies a form onto its own website, and dentists send files there with the case number. When the number and patient match, the files go straight onto the case and the lab is told. Anything else waits in Lab Link.',
