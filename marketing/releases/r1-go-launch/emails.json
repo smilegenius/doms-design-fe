@@ -1,0 +1,188 @@
+{
+  "release": "r1-go-launch",
+  "name": "Release 1: Go Launch",
+  "base_path": "marketing/releases/r1-go-launch",
+  "book_demo_url": "https://www.smilegeniusdental.com/book-demo",
+  "install_url": "https://go.smilegenius.app/install",
+  "note": "Paths are relative to base_path. Media paths are relative to the repo root. WhatsApp entries share subject/preview with their email for reference only.",
+  "items": [
+    {
+      "audience": "paid-labs",
+      "feature": "go",
+      "subject": "Accept new cases in one tap, from your phone",
+      "alt_subject": "Smile Genius Go is live: your lab’s cases, on your phone",
+      "preview": "Open the order form and 3D scan, then accept. Install in under a minute. 50-second video inside.",
+      "channel": "email",
+      "path": "paid-labs/go/email.html",
+      "cta": "https://go.smilegenius.app/install",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_LAB_URL",
+        "gif": "marketing/go-launch/dist/go-lab-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_LAB_GIF_URL",
+        "length": "50 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "paid-labs",
+      "feature": "go",
+      "subject": "Accept new cases in one tap, from your phone",
+      "alt_subject": "Smile Genius Go is live: your lab’s cases, on your phone",
+      "preview": "Open the order form and 3D scan, then accept. Install in under a minute. 50-second video inside.",
+      "channel": "whatsapp",
+      "path": "paid-labs/go/whatsapp.md",
+      "also_in": "paid-labs/go/email.html#wa1",
+      "video": {
+        "mp4": "marketing/go-launch/dist/go-lab-app-whatsapp.mp4",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "paid-labs",
+      "feature": "bulk-actions",
+      "subject": "Download the files for many cases in one click",
+      "alt_subject": "New in your Lab Portal: Bulk Actions",
+      "preview": "Tick the cases you need and get every file in one zip, with a folder per case.",
+      "channel": "email",
+      "path": "paid-labs/bulk-actions/email.html",
+      "cta": null,
+      "video": {
+        "youtube_placeholder": "YOUTUBE_BULK_URL",
+        "gif": "marketing/go-launch/dist/bulk-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_BULK_GIF_URL",
+        "length": "45 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "paid-labs",
+      "feature": "bulk-actions",
+      "subject": "Download the files for many cases in one click",
+      "alt_subject": "New in your Lab Portal: Bulk Actions",
+      "preview": "Tick the cases you need and get every file in one zip, with a folder per case.",
+      "channel": "whatsapp",
+      "path": "paid-labs/bulk-actions/whatsapp.md",
+      "also_in": "paid-labs/bulk-actions/email.html#wa1",
+      "video": {
+        "mp4": "marketing/go-launch/dist/bulk-actions-whatsapp.mp4",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "free-labs",
+      "feature": "go",
+      "subject": "Be the lab that answers first",
+      "alt_subject": "Smile Genius Go: your lab, in your pocket",
+      "preview": "Reply to practices in seconds, from anywhere. Watch the 70-second tour.",
+      "channel": "email",
+      "path": "free-labs/go/email.html",
+      "cta": "https://go.smilegenius.app/install",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_GO_URL",
+        "gif": "marketing/go-launch/dist/go-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_GO_GIF_URL",
+        "length": "70 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "free-labs",
+      "feature": "bulk-actions",
+      "subject": "All your case files, in one tidy download",
+      "alt_subject": "Less clicking, more making",
+      "preview": "Pick your cases, get one zip with a folder for each. Your team starts sooner.",
+      "channel": "email",
+      "path": "free-labs/bulk-actions/email.html",
+      "cta": null,
+      "video": {
+        "youtube_placeholder": "YOUTUBE_BULK_URL",
+        "gif": "marketing/go-launch/dist/bulk-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_BULK_GIF_URL",
+        "length": "45 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "nurture-labs",
+      "feature": "go",
+      "subject": "What if your whole lab fitted in your pocket?",
+      "alt_subject": "The lab that answers first wins the case",
+      "preview": "Labs on Smile Genius now accept new cases from their phone. See it in 70 seconds.",
+      "channel": "email",
+      "path": "nurture-labs/go/email.html",
+      "cta": "https://www.smilegeniusdental.com/book-demo",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_GO_URL",
+        "gif": "marketing/go-launch/dist/go-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_GO_GIF_URL",
+        "length": "70 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "nurture-labs",
+      "feature": "bulk-actions",
+      "subject": "The end of saving case files one by one",
+      "alt_subject": "Get your mornings back",
+      "preview": "One click, every file, a tidy folder per case. See it in 45 seconds.",
+      "channel": "email",
+      "path": "nurture-labs/bulk-actions/email.html",
+      "cta": "https://www.smilegeniusdental.com/book-demo",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_BULK_URL",
+        "gif": "marketing/go-launch/dist/bulk-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_BULK_GIF_URL",
+        "length": "45 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "clinics",
+      "feature": "go",
+      "subject": "Your lab cases, on your phone",
+      "alt_subject": "Create, track and dispatch lab cases from your phone",
+      "preview": "Install in a minute. Create cases, check status and dispatch, all from your phone.",
+      "channel": "email",
+      "path": "clinics/go/email.html",
+      "cta": "https://go.smilegenius.app/install",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_CLINIC_URL",
+        "gif": "marketing/go-launch/dist/go-clinic-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_CLINIC_GIF_URL",
+        "length": "77 seconds",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "clinics",
+      "feature": "go",
+      "subject": "Your lab cases, on your phone",
+      "alt_subject": "Create, track and dispatch lab cases from your phone",
+      "preview": "Install in a minute. Create cases, check status and dispatch, all from your phone.",
+      "channel": "whatsapp",
+      "path": "clinics/go/whatsapp.md",
+      "also_in": "clinics/go/email.html#wa1",
+      "video": {
+        "mp4": "marketing/go-launch/dist/go-clinic-whatsapp.mp4",
+        "status": "ready"
+      }
+    },
+    {
+      "audience": "nurture-groups",
+      "feature": "go",
+      "subject": "Lab work that keeps pace with your practices",
+      "alt_subject": "Less chasing labs, across every practice",
+      "preview": "Your teams send and track lab cases from their phones. See it in 30 seconds.",
+      "channel": "email",
+      "path": "nurture-groups/go/email.html",
+      "cta": "https://www.smilegeniusdental.com/book-demo",
+      "video": {
+        "youtube_placeholder": "YOUTUBE_GROUPS_URL",
+        "gif": "marketing/go-launch/dist/go-groups-preview.gif",
+        "hosted_gif_placeholder": "HOSTED_GROUPS_GIF_URL",
+        "length": "30 seconds",
+        "status": "ready"
+      }
+    }
+  ]
+}

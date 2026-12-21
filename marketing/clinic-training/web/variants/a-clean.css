@@ -1,0 +1,42 @@
+/* Design A · Clean: white page, no boxes, thin rules and plenty of space */
+body{background:#fff}
+.wrap{max-width:1120px}
+.top{background:#fff;color:var(--ink);padding-top:clamp(22px,3vw,32px);padding-bottom:clamp(28px,4vw,48px)}
+.brand svg path[fill="#FFFFFF"]{fill:var(--navy)}
+.logos .x{background:var(--line)}
+.pill{background:none;color:var(--body);border:1px solid var(--line);font-weight:600}
+h1{font-weight:700;letter-spacing:-.025em;font-size:clamp(32px,4.4vw,52px);margin-top:clamp(40px,6vw,72px);max-width:18ch}
+.sub{color:var(--body);font-weight:500;margin-top:10px}
+
+.how{margin-top:0;padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--line)}
+.howcard{background:none;border:0;box-shadow:none;padding:0}
+.sec2 h2,.how h2,.benefits h2{font-weight:700;font-size:clamp(22px,2.2vw,28px)}
+.howcard>p,.benefits>p{margin-bottom:clamp(22px,3vw,32px)}
+.grid{gap:clamp(20px,3vw,40px)}
+.card,.howcard .card{background:none;border:0;border-radius:0;padding:0}
+.howcard .card{border-top:2px solid var(--line);padding-top:16px}
+.howcard .card:first-child{border-top-color:var(--blue)}
+.n{width:auto;height:auto;background:none;color:var(--blue);font-size:14px;font-weight:700;letter-spacing:.04em;margin-bottom:8px;border-radius:0}
+.n::before{content:"Step\00a0"}
+.card h3{font-weight:700;font-size:17px}
+
+.stage{margin-top:clamp(40px,5vw,64px)}
+.player{border-radius:14px;box-shadow:0 8px 30px rgba(0,12,40,.12)}
+.panel{background:var(--bg);border:0;border-radius:14px}
+.lock{background:#fff}
+
+.benefits{margin-top:clamp(56px,7vw,96px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--line)}
+.ic{width:auto;height:auto;background:none;justify-content:flex-start;margin-bottom:10px}
+.ic svg{width:24px;height:24px}
+
+.favour{margin-top:clamp(32px,4vw,48px);background:var(--soft);border:0;border-left:3px solid var(--blue);border-radius:0 12px 12px 0;padding:18px 22px}
+.fic{width:auto;height:auto;background:none;color:var(--blue)}
+.fic svg{width:24px;height:24px}
+.favour b{font-weight:700}
+
+.qcard,.certcard{border:0;background:var(--bg)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:560px){.top{padding-bottom:28px}.how{margin-top:0}}
+.gate{background:var(--bg)}
+.player.locked{box-shadow:none;border:1px solid var(--line);background:var(--bg)}
+.gcard{box-shadow:0 6px 24px rgba(0,12,40,.08)}

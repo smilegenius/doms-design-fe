@@ -1,0 +1,314 @@
+{
+  "release": "r1-go-launch",
+  "segment": "other-assets",
+  "title": "Release 1: Go Launch · Other Assets",
+  "base": "marketing/releases/r1-go-launch/other-assets/",
+  "note": "Paths are relative to 'base'. Content is problem → solution → outcome only; no product UI or feature walkthroughs.",
+  "assets": [
+    {
+      "id": "gif-accepted-anywhere",
+      "type": "gif",
+      "title": "New case, accepted anywhere",
+      "path": "social/gifs/accepted-anywhere.gif",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook",
+        "website"
+      ],
+      "labels": [
+        "labs",
+        "smile-genius-go",
+        "outcome-card"
+      ],
+      "summary": "A new case arrives and turns to 'Accepted' at the bench, on the delivery run and between meetings.",
+      "gif": "social/gifs/accepted-anywhere.gif",
+      "format": {
+        "width": 1080,
+        "height": 1080,
+        "duration_s": 8,
+        "loop": true
+      }
+    },
+    {
+      "id": "gif-missed-calls-drop",
+      "type": "gif",
+      "title": "“Where's my case?” calls drop",
+      "path": "social/gifs/missed-calls-drop.gif",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook",
+        "website"
+      ],
+      "labels": [
+        "practices",
+        "labs",
+        "smile-genius-go",
+        "outcome-card"
+      ],
+      "summary": "A counter of weekly chase calls between practice and lab falls from 14 to 2 (illustrative figures).",
+      "gif": "social/gifs/missed-calls-drop.gif",
+      "format": {
+        "width": 1080,
+        "height": 1080,
+        "duration_s": 7,
+        "loop": true
+      }
+    },
+    {
+      "id": "gif-case-sent-under-a-minute",
+      "type": "gif",
+      "title": "Case sent in under a minute",
+      "path": "social/gifs/case-sent-under-a-minute.gif",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook",
+        "website"
+      ],
+      "labels": [
+        "practices",
+        "smile-genius-go",
+        "outcome-card"
+      ],
+      "summary": "A timer ring sweeps to 0:48 and a tick confirms the case is sent.",
+      "gif": "social/gifs/case-sent-under-a-minute.gif",
+      "format": {
+        "width": 1080,
+        "height": 1080,
+        "duration_s": 7,
+        "loop": true
+      }
+    },
+    {
+      "id": "gif-practice-to-lab",
+      "type": "gif",
+      "title": "Practice ⇄ lab, visible from both ends",
+      "path": "social/gifs/practice-to-lab.gif",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook",
+        "website"
+      ],
+      "labels": [
+        "practices",
+        "labs",
+        "smile-genius-go",
+        "outcome-card"
+      ],
+      "summary": "A parcel travels practice → lab → practice as Sent, Accepted, In production, Dispatched and Received light up.",
+      "gif": "social/gifs/practice-to-lab.gif",
+      "format": {
+        "width": 1080,
+        "height": 1080,
+        "duration_s": 8,
+        "loop": true
+      }
+    },
+    {
+      "id": "gif-six-downloads-one-zip",
+      "type": "gif",
+      "title": "6 downloads → 1 zip",
+      "path": "social/gifs/six-downloads-one-zip.gif",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook",
+        "website"
+      ],
+      "labels": [
+        "labs",
+        "bulk-actions",
+        "outcome-card"
+      ],
+      "summary": "Six case files (STL, PDF, JPG, PLY) collapse into a single zip.",
+      "gif": "social/gifs/six-downloads-one-zip.gif",
+      "format": {
+        "width": 1080,
+        "height": 1080,
+        "duration_s": 8,
+        "loop": true
+      }
+    },
+    {
+      "id": "blog-your-lab-in-your-pocket",
+      "type": "blog",
+      "title": "Your lab, in your pocket: why labs are moving case work to the phone",
+      "path": "blogs/your-lab-in-your-pocket.html",
+      "slug": "your-lab-in-your-pocket",
+      "platforms": [
+        "website"
+      ],
+      "labels": [
+        "labs",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Why new cases wait for someone to get back to the desk, and what changes when lab case work moves to the phone.",
+      "gif": "social/gifs/accepted-anywhere.gif"
+    },
+    {
+      "id": "blog-less-chasing-more-chairside",
+      "type": "blog",
+      "title": "Less chasing, more chairside: how practices get lab work back on time",
+      "path": "blogs/less-chasing-more-chairside.html",
+      "slug": "less-chasing-more-chairside",
+      "platforms": [
+        "website"
+      ],
+      "labels": [
+        "practices",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "The hidden cost of ringing the lab, and how practices that can see their lab work send cases sooner and stop rebooking fits.",
+      "gif": "social/gifs/missed-calls-drop.gif"
+    },
+    {
+      "id": "blog-end-of-day-download-problem-solved",
+      "type": "blog",
+      "title": "The end-of-day download problem, solved",
+      "path": "blogs/end-of-day-download-problem-solved.html",
+      "slug": "end-of-day-download-problem-solved",
+      "platforms": [
+        "website"
+      ],
+      "labels": [
+        "labs",
+        "bulk-actions",
+        "cta-book-demo"
+      ],
+      "summary": "Downloading case files one by one is a job in its own right; what labs get back when the day's files come down in one go.",
+      "gif": "social/gifs/six-downloads-one-zip.gif"
+    },
+    {
+      "id": "newsletter-issue-1",
+      "type": "newsletter",
+      "title": "The Smile Genius Briefing · Issue 1: Less chasing, fewer clicks",
+      "path": "linkedin-newsletter/issue-1.md",
+      "platforms": [
+        "linkedin"
+      ],
+      "labels": [
+        "labs",
+        "practices",
+        "smile-genius-go",
+        "bulk-actions",
+        "cta-book-demo"
+      ],
+      "summary": "Release round-up as three outcome stories: labs picking up new work anywhere, practices chasing less, and the end-of-day download problem.",
+      "gif": "social/gifs/six-downloads-one-zip.gif"
+    },
+    {
+      "id": "social-1-new-work-shouldnt-wait",
+      "type": "social-post",
+      "title": "Post 1 · New work shouldn't wait for the desk",
+      "path": "social/posts.md#post-1",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "labs",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Cases sit unseen while the owner is away from the desk; Go lets the lab accept work wherever they are.",
+      "gif": "social/gifs/accepted-anywhere.gif"
+    },
+    {
+      "id": "social-2-wheres-my-case",
+      "type": "social-post",
+      "title": "Post 2 · “Where's my case?”",
+      "path": "social/posts.md#post-2",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "practices",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Reception loses hours a week ringing the lab; when status is visible, nobody needs to ring.",
+      "gif": "social/gifs/missed-calls-drop.gif"
+    },
+    {
+      "id": "social-3-sent-before-next-patient",
+      "type": "social-post",
+      "title": "Post 3 · Sent before the next patient sits down",
+      "path": "social/posts.md#post-3",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "practices",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Lab work waits for a free computer; sending in under a minute gets it to the lab the same morning.",
+      "gif": "social/gifs/case-sent-under-a-minute.gif"
+    },
+    {
+      "id": "social-4-visible-from-both-ends",
+      "type": "social-post",
+      "title": "Post 4 · Visible from both ends",
+      "path": "social/posts.md#post-4",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "labs",
+        "practices",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Practice and lab both fill the not-knowing gap with calls; one shared view of every case stops the chasing.",
+      "gif": "social/gifs/practice-to-lab.gif"
+    },
+    {
+      "id": "social-5-end-of-day-download",
+      "type": "social-post",
+      "title": "Post 5 · The end-of-day download problem",
+      "path": "social/posts.md#post-5",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "labs",
+        "bulk-actions",
+        "cta-book-demo"
+      ],
+      "summary": "Hundreds of clicks to get files to design; the day's files in one go means design starts on time.",
+      "gif": "social/gifs/six-downloads-one-zip.gif"
+    },
+    {
+      "id": "social-6-no-more-rebooked-fits",
+      "type": "social-post",
+      "title": "Post 6 · No more rebooked fits",
+      "path": "social/posts.md#post-6",
+      "platforms": [
+        "linkedin",
+        "instagram",
+        "facebook"
+      ],
+      "labels": [
+        "practices",
+        "smile-genius-go",
+        "cta-book-demo"
+      ],
+      "summary": "Returned work sits unopened and fits get rebooked; knowing it's on its way keeps the appointment.",
+      "gif": "social/gifs/practice-to-lab.gif"
+    }
+  ]
+}

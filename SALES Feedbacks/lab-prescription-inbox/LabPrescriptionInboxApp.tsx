@@ -40,6 +40,7 @@ import WhatsNewNavItem from '../growth-portal/WhatsNewNavItem';
 import BillingApp from '../lab-billing/BillingApp';
 import BillingNavItem from '../lab-billing/BillingNavItem';
 import CaseBillingTab, { pendingBillingTab } from '../lab-billing/CaseBillingTab';
+import CaseInvoiceSlot from '../lab-billing/labops/CaseInvoiceSlot';
 import DesignApp from '../cad-integration/DesignApp';
 import OrderFormPreview from '../bulk-actions/OrderFormPreview';
 import DocumentSamples from '../lab-documents/DocumentSamples';
@@ -48,7 +49,9 @@ import CaseDesignTab, { pendingCadTab } from '../cad-integration/screens/CaseDes
 import CaseOrderPrint from '../lab-documents/CaseOrderPrint';
 import { syncCad, syncCadNotifications, useCad } from '../cad-integration/cadStore';
 import { asVersion, setVersion, useVersion } from '../portalVersion';
-import VersionSwitch from '../growth-portal/VersionSwitch';
+import Walkthrough from '../lab-billing/v3/Walkthrough';
+import ShipPrompt from '../lab-billing/v3/ShipPrompt';
+import WalkthroughV1 from '../lab-billing/labops/Walkthrough';
 import QueuePage from '../case-workflow/QueuePage';
 import CalendarPage from '../case-workflow/CalendarPage';
 import BenchPage from '../case-workflow/BenchPage';
@@ -335,6 +338,7 @@ export default function LabPrescriptionInboxApp() {
           {caseInitialId && <CaseOrderFormTab caseId={caseInitialId} />}
           {caseInitialId && <CaseEmailTab caseId={caseInitialId} />}
           {caseInitialId && <CaseBillingTab caseId={caseInitialId} />}
+          {caseInitialId && <CaseInvoiceSlot caseId={caseInitialId} />}
           {caseInitialId && <CaseDesignTab caseId={caseInitialId} />}
           {caseInitialId && <CaseOrderPrint caseId={caseInitialId} />}
           {caseInitialId && v2 && <CaseWorkflowDrawer key={caseInitialId} caseId={caseInitialId} />}
@@ -379,7 +383,10 @@ export default function LabPrescriptionInboxApp() {
       {activePage === 'queue' && <QueuePage />}
       {activePage === 'calendar' && <CalendarPage />}
       {v2 && <WorkflowNavItems />}
-      <VersionSwitch />
+      {/* One version now (portalVersion.ts): no switch. */}
+      <Walkthrough />
+      <ShipPrompt />
+      <WalkthroughV1 />
       <WhatsNewNavItem />
       <BillingNavItem />
       <DesignNavItem />

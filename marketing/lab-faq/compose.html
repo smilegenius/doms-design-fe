@@ -1,0 +1,242 @@
+<!doctype html>
+<!-- Lab FAQ video frame: 1280x720 CSS, recorded at 1.5x = 1920x1080. White theme in the style of the
+     "Dental Lab and Clinic Software in One System" films: bold headline with a blue-violet highlight,
+     numbered question cards, real app screens with callouts. record.mjs drives it with go(scene, step). -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#141A33;
+  background:radial-gradient(900px 500px at 10% -10%,#EEF2FF 0,transparent 60%),radial-gradient(900px 600px at 110% 110%,#F1EEFF 0,transparent 60%),#F8F9FD}
+b.g,#cap b,.qc h2 b,.end h1 b{background:linear-gradient(90deg,#4D8EF7,#8F7BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cap{position:absolute;left:0;right:0;top:30px;text-align:center;font-size:31px;line-height:1.25;font-weight:700;letter-spacing:-.5px;z-index:50;padding:0 80px;transition:opacity .35s,transform .35s}
+#cap.out{opacity:0;transform:translateY(8px)}
+.layer{position:absolute;inset:0;transition:opacity .5s ease,transform .7s cubic-bezier(.3,.9,.3,1)}
+.off{opacity:0;pointer-events:none}
+.pop{transition:opacity .45s,transform .55s cubic-bezier(.3,1.3,.4,1)}
+.pop.off{transform:translateY(14px) scale(.96)}
+.logo{height:34px}
+/* Title + question cards */
+.qc{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:40;
+  background:radial-gradient(900px 500px at 10% -10%,#EEF2FF 0,transparent 60%),radial-gradient(900px 600px at 110% 110%,#F1EEFF 0,transparent 60%),#F8F9FD}
+.qc .n{font-size:118px;font-weight:800;line-height:1;letter-spacing:-4px;background:linear-gradient(90deg,#4D8EF7,#9D8BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qc h2{font-size:46px;line-height:1.15;margin:18px 0 10px;letter-spacing:-1.2px;max-width:900px}
+.qc p{font-size:19px;color:#6B6F85;margin:0}
+.qc .bar{width:64px;height:3px;border-radius:2px;background:linear-gradient(90deg,#4D8EF7,#8F7BFF);margin-top:22px}
+.qc .k{font-size:15px;font-weight:600;letter-spacing:2px;color:#5B7BEA;text-transform:uppercase;margin-bottom:10px}
+/* Browser window */
+.win{position:absolute;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35)}
+.win .chrome{height:28px;background:#F3F4F7;border-bottom:1px solid #E3E4EA;display:flex;align-items:center;gap:7px;padding:0 12px}
+.win .chrome i{width:10px;height:10px;border-radius:50%;display:block}
+.win .vp{position:relative;overflow:hidden}
+.win img.shot{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.45,0,.2,1)}
+/* Callouts */
+.call{position:absolute;z-index:20;background:#fff;border-radius:14px;padding:14px 18px;box-shadow:0 0 0 1px #E6E8F0,0 18px 40px -16px rgba(30,40,90,.35);font-size:16px;line-height:1.35}
+.call h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+.call h4:before{content:'';width:8px;height:8px;border-radius:50%;background:#4D8EF7}
+.call p{margin:0;color:#6B6F85;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#F3F5FF;border:1px solid #E1E6FB;font-size:14px;font-weight:600;color:#26305C}
+.chip i{font-style:normal}
+.chip img,.chip svg{width:18px;height:18px;object-fit:contain}
+.pill{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid #E1E3EA;color:#55597A}
+.pill.on{background:#4D8EF7;border-color:#4D8EF7;color:#fff}
+.dlb{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#2C64D8;background:#EAF2FF;padding:9px 16px;border-radius:10px;transition:box-shadow .5s,background .5s,color .5s}
+.dlb svg{width:17px;height:17px}
+.dlb.hl{background:linear-gradient(90deg,#4D8EF7,#8F7BFF);color:#fff;box-shadow:0 0 0 6px rgba(108,141,247,.2)}
+.tag{position:absolute;z-index:20;font-size:15px;font-weight:700;color:#26305C;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 0 0 1px #E6E8F0,0 12px 30px -14px rgba(30,40,90,.35)}
+.ring{position:absolute;border:3px solid #6C8DF7;border-radius:12px;box-shadow:0 0 0 6px rgba(108,141,247,.18);z-index:15}
+/* Phone */
+.phone{position:absolute;width:300px;height:612px;border-radius:44px;background:#0E1222;padding:11px;box-shadow:0 30px 70px -24px rgba(20,26,60,.5)}
+.phone .scr{width:100%;height:100%;border-radius:34px;overflow:hidden;position:relative;background:#fff}
+.phone .scr > img{width:100%;display:block}
+.list{position:absolute;display:flex;flex-direction:column;gap:20px}
+.li{display:flex;gap:14px;align-items:flex-start}
+.li .t{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#4D8EF7,#8F7BFF);flex:none;display:flex;align-items:center;justify-content:center}
+.li .t:after{content:'';width:10px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.li b{display:block;font-size:21px;letter-spacing:-.3px}
+.li span{font-size:15px;color:#6B6F85}
+/* Order form */
+.form{position:absolute;left:250px;top:128px;width:780px;background:#fff;border-radius:12px;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35);padding:22px 26px;font-size:13px;color:#2B2F45}
+.form .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #EDEDF2;padding-bottom:12px;margin-bottom:12px}
+.form .hd h3{margin:0;font-size:19px}
+.form .hd small{color:#7A7D90}
+.form .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;margin-bottom:14px}
+.form .grid div span{display:block;font-size:10.5px;color:#8A8DA0;text-transform:uppercase;letter-spacing:.6px}
+.form .grid div b{font-size:13.5px}
+.stmt{border:1px solid #E3E4EA;border-radius:10px;overflow:hidden;position:relative;transition:box-shadow .6s}
+.stmt.hl{box-shadow:0 0 0 3px #6C8DF7,0 0 0 9px rgba(108,141,247,.18)}
+.stmt .t{background:#F5F6FA;padding:7px 12px;font-weight:700;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:#3A3F5C}
+.stmt p{margin:0;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#3A3A44}
+.stmt .sig{display:flex;gap:40px;align-items:flex-end;padding:6px 12px 12px;border-top:1px solid #EDEDF0}
+.stmt .sig .s{font-family:'Brush Script MT','Segoe Script',cursive;font-size:30px;border-bottom:1px solid #1A1A1F;padding-right:30px;min-width:220px;height:42px;transition:clip-path 1.2s ease;clip-path:inset(0 100% 0 0)}
+.stmt.signed .sig .s{clip-path:inset(0 0 0 0)}
+.stmt .sig small{display:block;font-size:10px;color:#8A8DA0}
+/* Paper → case */
+.paper{position:absolute;left:170px;top:150px;width:360px;height:470px;background:#FFFEF9;border-radius:6px;box-shadow:0 20px 50px -18px rgba(30,40,90,.35);padding:26px 28px;transform:rotate(-5deg);font-family:'Bradley Hand','Segoe Print',cursive;color:#2C3E8C}
+.paper .h{font-family:Poppins;font-size:13px;font-weight:700;letter-spacing:1.5px;color:#55597A;border-bottom:2px solid #D9DBE6;padding-bottom:8px;margin-bottom:14px}
+.paper .r{font-size:21px;margin:10px 0;border-bottom:1px dashed #E3E4EC;padding-bottom:6px}
+.paper .r small{font-family:Poppins;font-size:10px;color:#9A9DB0;display:block;letter-spacing:.8px;text-transform:uppercase}
+.flash{position:absolute;inset:0;background:#fff;z-index:30;opacity:0;pointer-events:none}
+.flash.go{animation:fl .6s ease}
+@keyframes fl{0%{opacity:0}20%{opacity:.95}100%{opacity:0}}
+.vf{position:absolute;left:150px;top:130px;width:400px;height:510px;z-index:25;pointer-events:none}
+.vf i{position:absolute;width:38px;height:38px;border:4px solid #4D8EF7}
+.vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 10px}
+.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.case{position:absolute;left:640px;top:160px;width:470px;background:#fff;border-radius:16px;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35);padding:22px 24px}
+.case .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.case .top b{font-size:19px}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#EAF2FF;color:#2C64D8}
+.field{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid #F0F1F5;font-size:15px}
+.field span{color:#7A7D90}
+.field b{opacity:0;transform:translateX(8px);transition:opacity .4s,transform .4s}
+.field.in b{opacity:1;transform:none}
+.field.in:after{content:'';width:8px;height:8px;border-radius:50%;background:#22A06B;margin-left:10px}
+.track{display:flex;gap:8px;margin-top:16px}
+.track div{flex:1;font-size:12px;font-weight:600;text-align:center;padding:8px 4px;border-radius:9px;background:#F3F4F8;color:#9A9DB0;transition:background .4s,color .4s}
+.track div.on{background:#E7F6EE;color:#17804F}
+/* Email */
+.mail{position:absolute;left:700px;top:330px;width:470px;background:#fff;border-radius:14px;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35);padding:16px 20px;font-size:14px}
+.mail .row{display:flex;gap:10px;padding:5px 0;color:#7A7D90}
+.mail .row b{color:#141A33;font-weight:600}
+.mail .row .you{background:#EAF2FF;color:#2C64D8;padding:1px 8px;border-radius:6px;font-weight:700}
+.mail .body{border-top:1px solid #F0F1F5;margin-top:8px;padding-top:10px;color:#3A3F5C;line-height:1.5}
+/* End */
+.end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.end h1{font-size:62px;line-height:1.12;margin:0;letter-spacing:-2px}
+.end .cta{margin-top:34px;display:flex;align-items:center;gap:26px;transition:opacity .5s}
+.end .btn{background:linear-gradient(90deg,#4D8EF7,#8F7BFF);color:#fff;font-weight:700;font-size:24px;padding:16px 30px;border-radius:999px}
+.end .url{font-size:19px;color:#55597A;margin-top:10px;font-weight:500}
+.end img.qr{width:150px;height:150px;border-radius:12px;background:#fff;padding:8px;box-shadow:0 0 0 1px #E3E4EA}
+</style></head><body>
+<div id="cap" class="out"></div>
+
+<!-- Hook -->
+<section class="layer qc" id="hook">
+  <img class="logo" src="/__asset/sg-logo.svg" alt="Smile Genius">
+  <h2 style="font-size:58px;margin-top:30px"><b>5 questions</b> labs ask us</h2>
+  <p>Answered in under two minutes</p>
+  <div class="bar"></div>
+</section>
+
+<!-- Question cards -->
+<section class="layer qc off" id="qc1"><div class="n">01</div><h2>Do all my dentists need a login?</h2><div class="bar"></div></section>
+<section class="layer qc off" id="qc2"><div class="n">02</div><h2>Can I see all my files, STLs included?</h2><div class="bar"></div></section>
+<section class="layer qc off" id="qc3"><div class="n">03</div><h2>Does it create a patient statement?</h2><div class="bar"></div></section>
+<section class="layer qc off" id="qc4"><div class="n">04</div><h2>Can I create digital cases for analog work?</h2><div class="bar"></div></section>
+<section class="layer qc off" id="qc5"><div class="n">05</div><h2>Do we need a new email account?</h2><div class="bar"></div></section>
+
+<!-- 01: every case, every source, one list -->
+<section class="layer off" id="v1">
+  <div class="win" style="left:110px;top:118px;width:1060px;height:590px">
+    <div class="chrome"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+    <div class="vp" style="height:562px"><img class="shot" id="s1" src="/__asset/lab-cases.png" style="width:1440px;transform:scale(.736)"></div>
+  </div>
+  <div class="ring pop off" id="r1" style="left:196px;top:262px;width:70px;height:430px"></div>
+  <div class="call pop off" id="c1a" style="left:640px;top:240px;width:500px">
+    <h4>Cases arrive from any source</h4><p>Your dentists keep sending the way they do today.</p>
+    <div class="chips">
+      <span class="chip"><img src="/__asset/itero.svg">iTero</span>
+      <span class="chip"><img src="/__asset/3shape.png">3Shape</span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8EF7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>Email</span>
+      <span class="chip"><svg viewBox="0 0 32 32"><path fill="#25D366" d="M16 2.7A13.2 13.2 0 0 0 4.6 22.6L2.7 29.3l6.9-1.8A13.2 13.2 0 1 0 16 2.7z"/><path fill="#fff" d="M23.3 19.4c-.4-.2-2.3-1.1-2.6-1.3-.4-.1-.6-.2-.9.2l-1.2 1.5c-.2.3-.4.3-.8.1a10.8 10.8 0 0 1-5.4-4.7c-.4-.7.4-.6 1.1-2.1.1-.3.1-.5 0-.7l-1.2-2.8c-.3-.7-.6-.6-.9-.6h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.1 6.6 5.8 2.5 1.1 3.4 1.2 4.7 1 .8-.1 2.3-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.1-.4-.2-.8-.4z"/></svg>WhatsApp</span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="#8F7BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/></svg>Paper</span>
+    </div>
+  </div>
+  <div class="call pop off" id="c1b" style="left:640px;top:470px;width:500px">
+    <h4>One funnel for your whole lab</h4><p>The only change is on your side: every case, in one list.</p>
+  </div>
+</section>
+
+<!-- 02: files and 3D scans, on the computer and on the app -->
+<section class="layer off" id="v2">
+  <div class="win pop off" id="w2" style="left:70px;top:122px;width:740px;height:470px">
+    <div class="chrome"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+    <div class="vp" style="height:442px;background:#fff;padding:18px 22px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><b style="font-size:19px">Files &amp; scans</b><div style="font-size:13px;color:#7A7D90">John Doe · Crown · 16</div></div>
+        <div id="dl" class="dlb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download</div>
+      </div>
+      <div style="position:relative;margin-top:14px;height:300px;border-radius:12px;background:#F8FAFD;border:1px solid #E8EAF1;overflow:hidden">
+        <img id="jawD" src="/__asset/jaw.png" style="position:absolute;left:50%;top:50%;width:300px;margin:-161px 0 0 -150px;transition:transform 1.6s cubic-bezier(.45,0,.2,1)">
+        <div style="position:absolute;left:14px;top:12px;font-size:12px;font-weight:600;color:#55597A;background:#fff;border:1px solid #E6E8F0;border-radius:8px;padding:4px 10px">Upper arch · 3D</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <span class="pill on">STL</span><span class="pill">PLY</span><span class="pill">OBJ</span>
+        <span style="margin-left:auto;font-size:13px;color:#7A7D90;align-self:center">upper_arch.stl · 18.4 MB</span>
+      </div>
+    </div>
+  </div>
+  <div class="tag pop off" id="t2a" style="left:345px;top:608px">On your computer</div>
+  <div class="phone pop off" id="p2" style="left:880px;top:96px;transform:scale(1.03);transform-origin:50% 0"><div class="scr">
+    <img id="s2" src="/__asset/files-scans.jpg">
+    <!-- The screenshot's patient name, swapped for the standard one. -->
+    <div style="position:absolute;left:31px;top:87px;width:60px;height:12px;background:#fff;font-size:7.6px;line-height:12px;color:#8A8A99">John Doe</div>
+    <div style="position:absolute;left:112px;top:4px;width:56px;height:13px;background:#87898A"></div>
+    <div id="vw" style="position:absolute;left:35px;top:157px;width:214px;height:230px;overflow:hidden;background:#F8FAFD">
+      <img id="jaw" src="/__asset/jaw.png" style="width:100%;display:block;transition:transform 1.6s cubic-bezier(.45,0,.2,1)">
+      <img src="/__asset/vbtns.png" style="position:absolute;left:183px;top:131px;width:30px">
+    </div>
+  </div></div>
+  <div class="tag pop off" id="t2b" style="left:950px;top:655px">On our mobile app</div>
+</section>
+
+<!-- 03: the conformity statement on every order (Growth designs order form) -->
+<section class="layer off" id="v3">
+  <div id="sheet" style="position:absolute;left:190px;top:112px;width:780px;height:592px;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35)">
+    <img id="of" src="/__asset/order-form.png" style="width:780px;display:block;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.45,0,.2,1)">
+    <div class="ring pop off" id="r3" style="left:14px;top:304px;width:752px;height:200px;border-radius:8px"></div>
+  </div>
+  <div class="list" style="left:1000px;top:300px;gap:16px">
+    <div class="li pop off" id="c3a"><div class="t"></div><div><b style="font-size:17px">On every order</b></div></div>
+    <div class="li pop off" id="c3b"><div class="t"></div><div><b style="font-size:17px">Created automatically</b></div></div>
+    <div class="li pop off" id="c3c"><div class="t"></div><div><b style="font-size:17px">Signed and kept on file</b></div></div>
+  </div>
+</section>
+
+<!-- 04: analog work, entered by hand on the web or the mobile app -->
+<section class="layer off" id="v4">
+  <div class="win pop off" id="w4" style="left:50px;top:118px;width:820px;height:522px">
+    <div class="chrome"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+    <div class="vp" style="height:494px">
+      <img src="/__asset/web-new-empty.png" style="position:absolute;left:0;top:0;width:820px">
+      <img id="wf" src="/__asset/web-new-filled.png" style="position:absolute;left:0;top:0;width:820px;opacity:0;transition:opacity .8s">
+    </div>
+  </div>
+  <div class="phone pop off" id="p4" style="left:920px;top:96px;transform:scale(1.03);transform-origin:50% 0"><div class="scr"><img src="/__asset/go-manual.png"></div></div>
+  <div class="case pop off" id="trk4" style="left:200px;top:560px;width:520px;padding:16px 20px">
+    <div style="font-size:14px;font-weight:700;margin-bottom:2px">Impression · John Doe · Clinic Alpha</div>
+    <div class="track" id="trk" style="margin-top:10px"><div>Impression in</div><div>In production</div><div>Dispatched</div></div>
+  </div>
+</section>
+
+<!-- 05: your own mailbox -->
+<section class="layer off" id="v5">
+  <img id="m1" class="pop off" src="/__asset/email-connect.png" style="position:absolute;left:110px;top:150px;width:520px;border-radius:16px;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35)">
+  <img id="m2" class="pop off" src="/__asset/email-connected.png" style="position:absolute;left:700px;top:118px;width:420px;border-radius:14px;box-shadow:0 0 0 1px #E3E4EA,0 30px 70px -24px rgba(30,40,90,.35)">
+  <div class="mail pop off" id="m3" style="top:500px">
+    <div class="row">From <b><span class="you">cases@abcdentallab.co.uk</span></b></div>
+    <div class="row">To <b>Dr. Mary Jones · Clinic Alpha</b></div>
+    <div class="body">John Doe · crown on 16: could you confirm the shade?</div>
+  </div>
+</section>
+
+<!-- End -->
+<section class="layer end off" id="end">
+  <img class="logo" src="/__asset/sg-logo.svg" alt="Smile Genius" style="margin-bottom:34px">
+  <h1>Same dentists.<br>Same lab.<br><b>One system.</b></h1>
+  <div class="cta off" id="cta"><div><div class="btn">Start free</div><div class="url">smilegeniusdental.com/start-free</div></div><img class="qr" id="qr" alt=""></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+window.show = (id, on = true) => $(id).classList.toggle('off', !on);
+window.only = id => document.querySelectorAll('section.layer').forEach(s => s.classList.toggle('off', s.id !== id));
+window.cls = (id, c, on = true) => $(id).classList.toggle(c, on);
+window.css = (id, prop, v) => { $(id).style[prop] = v; };
+window.cap = html => { const c = $('cap'); c.classList.add('out'); setTimeout(() => { c.innerHTML = html; c.classList.toggle('out', !html); }, 350); };
+</script>
+</body></html>

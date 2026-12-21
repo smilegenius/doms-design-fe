@@ -12,7 +12,6 @@ import { useSyncExternalStore } from 'react';
 
 export type PortalVersion = 'v1' | 'v2';
 export const VERSIONS: { id: PortalVersion; label: string; about: string }[] = [
-  { id: 'v0', label: 'V0', about: 'Foundation' },
   { id: 'v1', label: 'V1', about: 'V0 + simpler billing' },
   { id: 'v2', label: 'V2', about: 'V0 + lab workflow' },
 ];
@@ -26,11 +25,12 @@ export function asVersion(v: string | null | undefined): PortalVersion | null {
   if (v === 'v1' || v === 'v0') return 'v1';
   return null;
 }
-export function getVersion(): PortalVersion {
-  try { return asVersion(localStorage.getItem(KEY)) ?? 'v2'; } catch { return 'v2'; }
-}
-export function setVersion(v: PortalVersion) {
-  try { localStorage.setItem(KEY, v); } catch { /* memory only */ }
+// One version now: what used to be V2 is simply the portal. getVersion always
+// answers 'v2' so code written for the switch keeps its V2 path; setVersion and
+// ?v= links are kept for old links and change nothing.
+export function getVersion(): PortalVersion { return 'v2'; }
+export function setVersion(_v: PortalVersion) {
+  try { localStorage.setItem(KEY, 'v2'); } catch { /* memory only */ }
   listeners.forEach(l => l());
 }
 export function useVersion(): PortalVersion {

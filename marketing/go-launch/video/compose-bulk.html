@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- 16:9 frame for the Bulk Actions video (1280x720 CSS, recorded at 1.5x = 1920x1080), white theme.
+     The Lab Portal page (portal.html) runs in #app at a real 1440px web width. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#030213;background:#fff}
+#top{position:absolute;left:0;right:0;top:0;height:104px;padding:14px 50px 0;text-align:center}
+.brand{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#1565C0}
+.brand img{width:26px}
+#cap{margin-top:6px;font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-.3px;transition:opacity .35s,transform .35s}
+#cap.out{opacity:0;transform:translateY(6px)}
+#cap b{background:linear-gradient(90deg,#4D8EF7,#8F7BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+#win{position:absolute;left:70px;top:110px;width:1140px;height:596px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #E3E4EA,0 24px 60px -20px rgba(30,40,90,.28)}
+#chrome{height:30px;background:#F3F4F7;border-bottom:1px solid #E3E4EA;display:flex;align-items:center;gap:7px;padding:0 12px;position:relative}
+#chrome i{width:11px;height:11px;border-radius:50%;display:block}
+#chrome span{margin-left:16px;font-size:11.5px;color:#5A5568;background:#fff;border-radius:7px;padding:2px 14px;border:1px solid #E6E6EC;width:420px}
+#vp{position:absolute;left:0;top:30px;width:1140px;height:566px;overflow:hidden;background:#F5F6FA}
+#cam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1s cubic-bezier(.45,0,.2,1)}
+#app{width:1440px;height:1200px;border:0;display:block}
+#tap{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:60;opacity:0;pointer-events:none;transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1),opacity .25s}
+#tap::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(77,142,247,.3);transform:scale(0)}
+#tap svg{position:absolute;left:15px;top:15px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+#tap.on{opacity:1}
+#tap.press::before{animation:ring .45s ease}
+@keyframes ring{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.7);opacity:0}}
+.ov{position:absolute;z-index:30;transition:opacity .45s,transform .55s cubic-bezier(.3,.9,.3,1)}
+.hide{opacity:0;pointer-events:none}
+/* Chrome download bubble */
+#dlb{right:10px;top:6px;width:330px;background:#fff;border-radius:12px;box-shadow:0 12px 36px rgba(20,30,80,.22);padding:14px 16px;display:flex;gap:12px;align-items:center;font-size:13px;transform:translateY(-10px)}
+#dlb:not(.hide){transform:none}
+#dlb .z{width:38px;height:44px;border-radius:6px;background:#EEF3FF;color:#2F4FC4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
+#dlb small{display:block;color:#717182;font-size:12px}
+/* Finder-style view of the zip */
+#zip{left:50%;top:60px;width:700px;margin-left:-350px;background:#fff;border-radius:12px;box-shadow:0 30px 80px rgba(20,30,80,.3);overflow:hidden;font-size:13px;transform:translateY(24px)}
+#zip:not(.hide){transform:none}
+#zip .tb{height:36px;background:#F3F4F7;border-bottom:1px solid #E3E4EA;display:flex;align-items:center;gap:7px;padding:0 12px}
+#zip .tb i{width:11px;height:11px;border-radius:50%}
+#zip .tb b{margin-left:auto;margin-right:auto;font-weight:600;font-size:12.5px;transform:translateX(-30px)}
+#zip .ls{padding:8px 0;font-family:-apple-system,Poppins,sans-serif}
+#zip .it{display:flex;align-items:center;gap:9px;height:28px;padding:0 16px;opacity:0;transform:translateX(-8px);transition:all .3s}
+#zip .it.in{opacity:1;transform:none}
+#zip .it:nth-child(odd){background:#F7F8FA}
+#zip .it .k{color:#717182;margin-left:auto;font-size:12px}
+#zip .it.f{padding-left:44px}
+#zip .it.hl{background:#E8F0FF!important}
+.fd{width:18px;height:14px;border-radius:2px;background:#7FB2F5;position:relative}.fd::before{content:'';position:absolute;left:0;top:-3px;width:8px;height:4px;border-radius:2px 2px 0 0;background:#7FB2F5}
+.fi{width:13px;height:16px;border-radius:2px;border:1.5px solid #9EA3B5;background:#fff}
+.fi.pdf{border-color:#E26A5A}.fi.stl{border-color:#8F7BFF}.fi.jpg{border-color:#3BC46B}
+/* print preview */
+#pv{inset:0;background:#E9EAF0;overflow:hidden}
+#pv .bar{height:46px;background:#fff;border-bottom:1px solid #E0E0E6;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:14px;font-weight:600;position:relative;z-index:2}
+#pv .bar b{background:#1565C0;color:#fff;border-radius:8px;padding:7px 18px;font-weight:600}
+#pv .bar span small{color:#717182;font-weight:500;margin-left:8px}
+#pages{position:absolute;left:0;top:70px;display:flex;gap:28px;padding:0 40px;transition:transform 4s ease-in-out}
+.pg{width:330px;height:466px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12);padding:22px 22px;font-size:9px;color:#222;position:relative;flex:none}
+.pg .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1565C0;padding-bottom:10px}
+.pg .lg{font-weight:700;font-size:13px;color:#1565C0}.pg .lg small{display:block;color:#717182;font-weight:500;font-size:8.5px}
+.pg .id{text-align:right;font-weight:700;font-size:11px}.pg .id small{display:block;font-weight:500;color:#717182}
+.pg .bc{height:22px;margin-top:4px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 7px)}
+.pg .gr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:14px}
+.pg .gr div{border-bottom:1px solid #E6E7EE;padding-bottom:5px}.pg .gr em{display:block;font-style:normal;color:#8D90A6;font-size:7.5px;letter-spacing:.8px;text-transform:uppercase}
+.pg .gr b{font-size:10.5px}
+.pg .tc{margin-top:14px;display:grid;grid-template-columns:repeat(16,1fr);gap:2px}
+.pg .tc i{height:14px;border:1px solid #C9CCD8;border-radius:3px}.pg .tc i.on{background:#4D8EF7;border-color:#4D8EF7}
+.pg .ins{margin-top:14px;border:1px solid #E6E7EE;border-radius:6px;padding:8px;min-height:70px;line-height:1.5}
+.pg .due{position:absolute;right:22px;bottom:20px;background:#FFF4E5;color:#A8570C;font-weight:700;padding:5px 10px;border-radius:6px;font-size:10px}
+.pg .no{position:absolute;left:22px;bottom:22px;color:#9A9CB0}
+#toast{left:50%;bottom:26px;transform:translate(-50%,20px);background:#0B0B1A;color:#fff;border-radius:14px;padding:13px 20px;font-size:15px;display:flex;gap:12px;align-items:center;white-space:nowrap}
+#toast:not(.hide){transform:translate(-50%,0)}
+#toast i{width:26px;height:26px;border-radius:50%;background:#34C27A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+/* cards */
+#card{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;transition:opacity .6s}
+#card h1{font-size:50px;margin:24px 0 8px;letter-spacing:-1px;line-height:1.1}
+#card p{font-size:22px;line-height:1.4;margin:0;color:#5A5568;font-weight:500}
+.chips{display:flex;gap:14px;margin-top:30px}
+.chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E0E0E6;border-radius:14px;padding:11px 18px;font-size:18px;font-weight:600}
+.chip i{font-style:normal;width:32px;height:32px;border-radius:9px;background:#EEF4FF;color:#1565C0;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo{width:110px;height:110px;border-radius:28px;background:linear-gradient(135deg,#4D8EF7,#A59DFF);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(77,142,247,.35)}
+.logo svg{width:54px;height:54px}
+</style></head><body>
+<div id="top"><div class="brand"><img src="/favicon.svg" alt="" onerror="this.remove()">Smile Genius Lab Portal</div><div id="cap" class="out"></div></div>
+<div id="win">
+  <div id="chrome"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>portal.smilegenius.app/cases</span>
+    <div id="dlb" class="ov hide"><div class="z">ZIP</div><div><b id="dlname"></b><small id="dlsub"></small></div></div></div>
+  <div id="vp"><div id="cam"><iframe id="app"></iframe></div>
+    <div id="zip" class="ov hide"><div class="tb"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><b id="zipname"></b></div><div class="ls" id="ziplist"></div></div>
+    <div id="toast" class="ov hide"><i>✓</i><span id="tt"></span></div>
+    <div id="pv" class="ov hide"><div class="bar"><span>Print <small id="pvn"></small></span><b>Print</b></div><div id="pages"></div></div>
+  </div>
+</div>
+<div id="tap"><svg width="22" height="26" viewBox="0 0 22 26"><path d="M2 2l17 11-7.5 1.6L16 23l-3.3 1.5-4.2-8.3L2 21z" fill="#030213" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+<div id="card" class="hide"></div>
+<script>
+window.events = [];
+addEventListener('message', e => { if (e.data && e.data.type) window.events.push(e.data); });
+// One Smile Genius order form per case, in print order.
+window.forms = cases => cases.map((c, i) => `<div class="pg">
+  <div class="hd"><div class="lg">smile genius<small>Lab order form</small></div><div class="id">${c.id}<small>${c.sc} · ${c.scid}</small><div class="bc"></div></div></div>
+  <div class="gr"><div><em>Patient</em><b>${c.p}</b></div><div><em>Practice</em><b>${c.pr}</b></div>
+    <div><em>Dentist</em><b>${c.dent}</b></div><div><em>Work</em><b>${c.w}</b></div>
+    <div><em>Delivery date</em><b>${c.due || '—'}</b></div><div><em>Received</em><b>Mon 30 Nov</b></div></div>
+  <div class="tc">${Array.from({ length: 32 }, (_, k) => `<i class="${(k * 7 + i * 5) % 11 === 0 ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="ins"><em style="font-style:normal;color:#8D90A6;font-size:7.5px;letter-spacing:.8px">INSTRUCTIONS</em><br>Zirconia, shade A2. Light contacts mesial and distal. Natural characterisation.</div>
+  <div class="no">Page ${i + 1} of ${cases.length}</div><div class="due">Due ${c.due || '—'}</div></div>`).join('');
+</script>
+</body></html>

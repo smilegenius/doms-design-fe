@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- Clinic case page, Order Timeline tab, for a lab that hasn't joined Smile Genius yet.
+     A faithful rebuild of the production screen (screenshot of 23-Nov-2026), drawn at 2000x1125 CSS px
+     and rendered at 2x by render-screens.mjs so it stays sharp when the film zooms in. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:2000px;height:1125px;overflow:hidden;font-family:Poppins,Arial,sans-serif;color:#030213;background:#F4F6F8}
+svg{display:block}
+.side{position:absolute;left:0;top:0;width:212px;height:1125px;background:linear-gradient(180deg,#F6F1FF 0%,#EEF0FB 45%,#E3F4F6 100%);border-right:1px solid #ECEBF2}
+.logo{position:absolute;left:20px;top:20px;font-weight:600;font-size:25px;letter-spacing:-.01em;color:#2C2C3A}
+.logo i{position:absolute;left:98px;top:26px;width:62px;height:16px;border-bottom:3px solid #7C8DF5;border-radius:0 0 40px 40px;transform:rotate(-4deg)}
+.logo b{color:#2C2C3A}
+.collapse{position:absolute;left:198px;top:20px;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid #E5E5EC;display:flex;align-items:center;justify-content:center;color:#9A9AAA}
+.nav{position:absolute;left:6px;top:80px;width:186px}
+.nav a{display:flex;align-items:center;gap:12px;height:48px;padding-left:12px;font-size:16px;font-weight:500;color:#2C2C3A;border-radius:10px;text-decoration:none;margin-bottom:0}
+.nav a.on{background:#fff;font-weight:600;color:#030213;box-shadow:inset 3px 0 0 #3A57E8}
+.nav svg{width:22px;height:22px}
+.sg{position:absolute;left:15px;top:898px;width:54px;height:54px;border-radius:50%;background:#111;color:#fff;font-weight:700;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.settings{position:absolute;left:0;top:958px;width:212px;border-top:1px solid #E4E3EC;padding:16px 0 0 24px;display:flex;gap:12px;align-items:center;font-size:16px;font-weight:500}
+.top{position:absolute;left:213px;right:0;top:0;height:46px;background:#fff;border-bottom:1px solid #EEEEF2}
+.ticons{position:absolute;right:24px;top:6px;display:flex;gap:18px;align-items:center}
+.badge{position:absolute;top:-6px;left:12px;background:#F04438;color:#fff;font-size:11px;font-weight:600;border-radius:10px;padding:1px 6px}
+.av{width:34px;height:34px;border-radius:50%;border:1px solid #E1E1E8;display:flex;align-items:center;justify-content:center;font-size:17px;background:#fff}
+.main{position:absolute;left:238px;right:25px;top:56px}
+.card{background:#fff;border:1px solid #ECECF1;border-radius:16px}
+.head{height:406px;padding:18px 22px 0}
+.idrow{display:flex;align-items:center;gap:12px;height:56px;border-bottom:1px solid #E8E8EE;padding-bottom:4px}
+.cid{font-weight:700;font-size:18px;letter-spacing:.01em}
+.pill{padding:8px 16px;border-radius:20px;background:#FFEEDC;color:#C2570C;font-weight:600;font-size:15px}
+.mar{margin-left:auto;height:54px;width:199px;border-radius:10px;background:linear-gradient(90deg,#A7A0FF,#6E9BFF);color:#fff;font-weight:600;font-size:18px;display:flex;align-items:center;justify-content:center}
+.dots{width:24px;margin-left:18px;color:#444;font-size:22px;text-align:center;line-height:1}
+.grid{display:grid;grid-template-columns:360px 360px 360px 287px 1fr;margin-top:24px}
+.col{border-right:1px solid #E8E8EE;height:232px;padding-left:22px}
+.col:first-child{padding-left:0}
+.col:nth-child(4),.col:nth-child(5){border-right:0}
+.k{font-size:14px;line-height:20px;color:#7A7A88;margin-bottom:4px}
+.v{font-size:15px;line-height:22px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.pen{width:16px;height:16px;color:#9A9AA6}
+.req .k{color:#D01F1F;font-weight:500}
+.req .box{border:1.5px solid #E26D6D;border-radius:5px;height:28px;margin:-2px -12px 20px -10px;padding:2px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.warn{position:absolute;right:21px;top:351px;background:#FFECEC;border:1px solid #F8D3D3;color:#C8102E;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:500;display:flex;gap:8px;align-items:center}
+.hr{position:absolute;left:22px;right:22px;top:338px;border-top:1px solid #EBEBF0}
+.join{margin-top:12px;background:#FFF5E3;border:1px solid #F5DDA9;border-radius:10px;padding:12px 16px 14px;font-size:12.6px;color:#3F3A33}
+.join h4{margin:0 0 8px;font-size:13.5px;font-weight:700;color:#B54708;display:flex;align-items:center;gap:7px}
+.join h4:before{content:"";width:6px;height:6px;border-radius:50%;background:#F79009}
+.join p{margin:0 0 8px}
+.join .ln{display:flex;gap:7px;align-items:center;margin:0 0 8px}
+.join .ln:last-child{margin-bottom:0}
+.join svg{width:14px;height:14px;flex:none}
+.tabs{margin-top:13px;height:74px;padding:0 18px;display:flex;align-items:flex-end;justify-content:space-between}
+.tab{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;padding:0 8px 14px;border-bottom:3px solid #1B1B2A}
+.tab span{width:30px;height:30px;border-radius:50%;background:#F1EEFF;color:#7357F6;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.upd{font-size:13px;color:#9A9AA6;padding-bottom:22px}
+.lower{display:flex;gap:20px;margin-top:13px}
+.menu{width:347px;height:400px;padding:22px 14px}
+.menu a{display:flex;gap:10px;align-items:center;height:56px;padding-left:14px;font-size:16px;color:#3A3A48;margin-bottom:4px;border-radius:8px}
+.menu a.on{background:#EEF2FF;color:#3D63E0;font-weight:600}
+.menu svg{width:18px;height:18px}
+.pane{flex:1;height:400px;padding:42px 18px 0}
+.inner{background:#F7F7FA;border-radius:12px;padding:20px 14px 14px}
+.imp{background:#FFF4E0;border:1px solid #F4D79A;border-radius:8px;padding:12px 16px 12px 40px;position:relative;font-size:14.6px;line-height:1.45;color:#B54708}
+.imp b{color:#7A2E0E}
+.imp svg{position:absolute;left:12px;top:15px;width:18px;height:18px;color:#B54708}
+.chev{display:flex;justify-content:flex-end;padding:10px 6px 4px;color:#7C8DF5}
+.editor{background:#fff;border:1px solid #E5E5EC;border-radius:10px;height:200px}
+.mb{display:flex;gap:18px;padding:14px 22px 0;font-size:15px;color:#333}
+.tb{display:flex;gap:22px;align-items:center;padding:14px 22px;border-bottom:1px solid #EFEFF3;color:#444}
+.tb svg{width:19px;height:19px}
+.tb .g{width:14px}
+.body{padding:16px 22px;font-size:15px;color:#A0A0AC}
+</style></head><body>
+<div class="side">
+  <div class="logo">smile genius<b>.</b><i></i></div>
+  <div class="collapse"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg></div>
+  <div class="nav">
+    <a><svg viewBox="0 0 24 24" fill="#2C2C3A"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Overview</a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="#2C2C3A" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h10M3 10h7M3 15h5M3 20h9"/><circle cx="17" cy="9" r="3" fill="#2C2C3A"/><path d="M13 20c0-3 2-5 4-5s4 2 4 5" fill="#2C2C3A"/></svg>Patients</a>
+    <a class="on"><svg viewBox="0 0 24 24" fill="#1F2A8A"><path d="M6 3c2 0 3 1 6 1s4-1 6-1c2.5 0 3.5 2 3 5-.4 2.5-1.5 4-2 6-.6 2.5-.8 7-3 7-1.6 0-1.5-4-4-4s-2.4 4-4 4c-2.2 0-2.4-4.5-3-7-.5-2-1.6-3.5-2-6C2.5 5 3.5 3 6 3z"/></svg>Lab Work</a>
+    <a><svg viewBox="0 0 24 24" fill="#2C2C3A"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M8 13h8M8 17h6" stroke="#fff" stroke-width="2"/></svg>Invoices</a>
+    <a><svg viewBox="0 0 24 24" fill="#2C2C3A"><rect x="3" y="13" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Analytics</a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="#2C2C3A" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 4M12 17.5v.1"/></svg>Help</a>
+  </div>
+  <div class="sg">sg</div>
+  <div class="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="#555"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.3 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.8 1.7 1l.3 2.7h4l.3-2.7c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.4zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg>Settings</div>
+</div>
+<div class="top"><div class="ticons">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="1.8"><path d="M4 4h16v12H8l-4 4z"/></svg>
+  <div style="position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="badge">16</span></div>
+  <div class="av">D</div></div></div>
+
+<div class="main">
+  <div class="card head" style="position:relative">
+    <div class="idrow"><span class="cid">CAS26112382216</span><span class="pill">Submitted</span><span class="mar">Mark as Received</span><span class="dots">⋮</span></div>
+    <div class="grid">
+      <div class="col"><div class="k">Patient:</div><div class="v">TS</div><div class="k">Age/Gender:</div><div class="v">-</div><div class="k">Patient ID:</div><div class="v">171900</div></div>
+      <div class="col"><div class="k">Lab:</div><div class="v">MegaGen Implants UK &amp; Ireland</div><div class="k">Address:</div><div class="v">-</div><div class="k">Phone:</div><div class="v">-</div></div>
+      <div class="col"><div class="k">Dentist:</div><div class="v">Mike Hughes <svg class="pen" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8L17.8 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div><div class="k">Dentist Email:</div><div class="v">mikey3223@yopmail.com</div><div class="k">Phone:</div><div class="v">-</div><div class="k">Order Type:</div><div class="v">Private <svg class="pen" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8L17.8 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div></div>
+      <div class="col"><div class="k">Assignee:</div><div class="v">-- <svg class="pen" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8L17.8 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div><div class="k">Created On:</div><div class="v">23-Nov-2026</div></div>
+      <div class="col req"><div class="k">Requested delivery date:</div><div class="box">- <svg class="pen" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8L17.8 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div><div class="k" style="color:#7A7A88;font-weight:400">Created By:</div><div class="v">Daclinic (Practice)</div><div class="k" style="color:#7A7A88;font-weight:400">Received via:</div><div class="v">Created on Smile Genius</div></div>
+    </div>
+    <div class="hr"></div>
+    <div class="warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="#D92D20"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4" stroke="#D92D20" stroke-width="2"/><path d="M3 10h18" stroke="#fff" stroke-width="2"/></svg>Warning - Please enter requested delivery date</div>
+  </div>
+
+  <div class="join" id="join">
+    <div id="jointop" style="display:inline-block;margin-bottom:8px">
+    <h4>Joining Smile Genius Soon</h4>
+    <p>This lab is currently onboarding to Smile Genius.</p>
+    <div class="ln"><svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>Your case has been recorded in Smile Genius.</div>
+    <div class="ln"><svg viewBox="0 0 24 24" fill="none" stroke="#DC6803" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 9v5M12 17v.1"/></svg>The lab has been notified but cannot access this case or its information until it has joined Smile Genius.</div>
+    </div>
+    <div class="ln"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6BE6" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>Please continue recording all clinical information and files related to this case in Smile Genius to maintain a complete case record.</div>
+    <div class="ln"><svg viewBox="0 0 24 24" fill="none" stroke="#DC6803" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 9v5M12 17v.1"/></svg>Until the lab joins the platform, you must also share all information and files required by the lab through your usual external communication channel.</div>
+    <div class="ln"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6BE6" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>Once the lab joins Smile Genius, it will be able to access the case information recorded here. Continue using your usual external communication process until onboarding is complete.</div>
+  </div>
+
+  <div class="card tabs"><div class="tab"><span>C</span>Crown</div><div class="upd">Updated: 23-Nov-2026</div></div>
+
+  <div class="lower">
+    <div class="card menu">
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h8l5 5v15H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Prescription</a>
+      <a class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Order Timeline</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h8l5 5v15H6z"/><path d="M9 12h7M9 16h7"/></svg>Invoice</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Shipping</a>
+    </div>
+    <div class="card pane"><div class="inner">
+      <div class="imp" id="imp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 9v5M12 17v.1"/></svg><b>Important:</b> Please record all clinical information and updates in Smile Genius to maintain a complete case record. This lab is not yet participating in Smile Genius and cannot see comments or other case information recorded here. You must also share any information intended for the lab through your usual external communication channel until the lab joins the platform.</div>
+      <div class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 15 6-6 6 6"/></svg></div>
+      <div class="editor" id="editor">
+        <div class="mb"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Table</span></div>
+        <div class="tb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span class="g"></span>
+          <b style="font-size:19px">B</b><i style="font-size:19px;font-family:Georgia">I</i><span class="g"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg><span class="g"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 6h10M10 12h10M10 18h10M4 5v3M3.5 12h2l-2 3h2"/></svg><span class="g"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M10 4v16"/></svg><span class="g"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </div>
+        <div class="body">Add a comment or drop files for this case…</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</body></html>

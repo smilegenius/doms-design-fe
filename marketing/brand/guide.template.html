@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en" data-sg="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMG Website Design System</title>
+<style>
+/* VOICE: a studio brand book. Calm, exact, the team's single source of truth.
+   IDEA: one book, two lights. Every token, mark and component sits in its day and night form.
+   PICTURE: a split light/dark specimen of the wordmark, buttons and the new smile-arc icons.
+   COLOUR and TYPE: SMG tokens only (blue #3291FF, lilac #A59DFF, navy); Manrope 500/600/700.
+   LAYOUT: sticky contents rail on the left, sections run down; stacks to one column under 900px. */
+/*@FONTS*/
+[data-sg=light]{color-scheme:light;--bg:#F8F9FC;--surface:#FFFFFF;--panel:#F8F9FC;--inset:#F4F6FD;--card:#FFFFFF;--hover:#E6EAF7;--border:#E0E0E6;--border-l:#F0EFF6;--accent:#3291FF;--accent-h:#3A7EEC;--lilac:#A59DFF;--lilac-h:#8E87DC;--navy:#000C28;--ink1:#030213;--ink2:#5A5568;--ink3:#717182;--grad:linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%);--sh:0 1px 2px rgba(3,2,19,.04),0 8px 24px -16px rgba(3,2,19,.18)}
+[data-sg=dark]{color-scheme:dark;--bg:#07090F;--surface:#0D1019;--panel:#0D1019;--inset:#141826;--card:#0F1320;--hover:#1B2133;--border:#232839;--border-l:#1A1F2F;--accent:#3195FF;--accent-h:#5AA8FF;--lilac:#A59DFF;--lilac-h:#8F87E2;--navy:#07142F;--ink1:#F4F6FD;--ink2:#B3B5C9;--ink3:#8A8DA3;--grad:linear-gradient(116.4deg,#3195FF .86%,#A59DFF 100.16%);--sh:0 24px 50px -30px rgba(0,0,0,.9)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink1);font:500 16px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background .3s,color .3s}
+a{color:var(--accent);text-decoration:none}
+code,.mono{font-family:Consolas,ui-monospace,Menlo,monospace;font-size:12px}
+code{overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);padding:26px 18px 40px;display:flex;flex-direction:column;gap:22px}
+.rail .wm{width:140px;color:var(--ink1)}
+.rail nav{display:flex;flex-direction:column;gap:18px}
+.rail b{display:block;font-size:12px;font-weight:600;color:var(--ink3);margin:0 0 6px 8px}
+.rail a{display:block;font-size:14px;color:var(--ink2);padding:6px 8px;border-radius:8px}
+.rail a:hover{background:var(--inset);color:var(--ink1)}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--inset);border:1px solid var(--border);gap:2px}
+.seg button{border:0;background:none;padding:8px 14px;min-height:36px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink1);box-shadow:var(--sh)}
+main{padding-bottom:120px}
+.hero{padding:56px clamp(20px,4vw,56px) 44px;background:var(--surface);border-bottom:1px solid var(--border)}
+.hero h1{margin:0;font-size:clamp(32px,4vw,46px);line-height:1.08;font-weight:700;letter-spacing:-.02em;text-wrap:balance;max-width:820px}
+.hero p.lead{margin:14px 0 0;font-size:17px;color:var(--ink2);max-width:640px}
+.hero .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.split{display:grid;grid-template-columns:1fr 1fr;margin-top:32px;border-radius:24px;overflow:hidden;border:1px solid var(--border);box-shadow:var(--sh)}
+.half{padding:28px;display:flex;flex-direction:column;gap:22px;min-height:300px}
+.half.l{background:#FFFFFF;color:#030213}.half.d{background:#07090F;color:#F4F6FD;background-image:radial-gradient(60% 80% at 20% 0,rgba(49,149,255,.18),transparent),radial-gradient(50% 70% at 100% 100%,rgba(165,157,255,.16),transparent)}
+.half .tag{font-size:12px;font-weight:600;opacity:.7}
+.half .wm{width:170px}
+.half .icons{display:flex;flex-wrap:wrap;gap:14px}
+.half .icons svg{width:36px;height:36px}
+.half .btns{display:flex;flex-wrap:wrap;gap:10px}
+section.s{padding:64px clamp(20px,4vw,56px) 0;max-width:1180px}
+.s h2{margin:0 0 10px;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.s .intro{margin:0 0 28px;font-size:15px;line-height:1.65;color:var(--ink2);max-width:680px}
+.s h3{margin:32px 0 12px;font-size:16px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mark .pv{height:150px;display:flex;align-items:center;justify-content:center;gap:20px;padding:0 24px}
+.mark .pv.l{background:#fff;color:#030213}.mark .pv.d{background:#07090F;color:#F4F6FD}
+.mark .pv .wm{width:min(100%,220px)}
+.mark .tx{padding:14px 18px;border-top:1px solid var(--border-l);font-size:13px;color:var(--ink3)}
+.mark .tx b{display:block;color:var(--ink1);font-size:14px;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--ink3);background:var(--inset);padding:11px 16px;border-bottom:1px solid var(--border)}
+td{padding:12px 16px;border-bottom:1px solid var(--border-l);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.chip{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.chip i{width:30px;height:30px;border-radius:8px;border:1px solid rgba(128,128,150,.28);flex:none}
+.chip span{font-family:Consolas,ui-monospace,monospace;font-size:12px;color:var(--ink2)}
+.tname{font-weight:600}.tname small{display:block;font-weight:500;color:var(--ink3);font-size:12px;font-family:Consolas,ui-monospace,monospace}
+.scroll{overflow-x:auto}
+.code{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:16px;margin-top:16px}
+.code pre{margin:0;padding:18px 20px;max-height:360px;overflow:auto;font:12px/1.7 Consolas,ui-monospace,Menlo,monospace;color:var(--ink2)}
+.copy{position:absolute;right:10px;top:10px;border:1px solid var(--border);background:var(--card);color:var(--ink1);font-size:13px;font-weight:600;padding:8px 12px;border-radius:8px;cursor:pointer;min-height:36px}
+.trow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;padding:16px 20px;border-bottom:1px solid var(--border-l);align-items:center}
+.trow:last-child{border-bottom:0}
+.trow .m{font-size:12px;color:var(--ink3);font-family:Consolas,ui-monospace,monospace;line-height:1.6}
+.trow .m b{display:block;font-family:Manrope,sans-serif;font-size:14px;color:var(--ink1)}
+.stage{padding:24px;display:flex;flex-direction:column;gap:16px}
+.stage.l{background:#fff;color:#030213}.stage.d{background:#07090F;color:#F4F6FD}
+.stage .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.stage .lbl{font-size:12px;font-weight:600;opacity:.65;width:100%}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;font:600 14px/16px Manrope,sans-serif;padding:12px 24px;border:0;cursor:pointer;white-space:nowrap;transition:background .2s,filter .2s,transform .2s}
+.b:active{transform:scale(.97)}
+.b.lg{font-size:20px;line-height:22px;padding:16px 32px}
+.ins{box-shadow:0 2px 2px 0 rgba(255,255,255,.25) inset,0 2px 6px 0 rgba(255,255,255,.25) inset,-2px -2px 2px 0 rgba(131,131,131,.25) inset}
+.b.grad{color:#fff;background:linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%)}.b.grad:hover{background:linear-gradient(120deg,#3A7EEC .92%,#8E87DC 103.39%)}
+.b.blue{color:#fff;background:#3291FF}.b.blue:hover{background:#3A7EEC}
+.b.navy{color:#fff;background:#000C28}.b.navy:hover{background:#0A1A40}
+.b.o-blue{padding:10.4px 22.4px;border:1.6px solid #3291FF;color:#3291FF;background:transparent}.b.o-blue:hover{background:#3291FF;color:#fff}
+.b.light{padding:10.4px 22.4px;border:1.6px solid #F0EFF6;background:#F4F6FD;color:#000C28}.b.light:hover{background:#E6EAF7}
+.b.o-navy{padding:10.4px 22.4px;border:1.6px solid #000C28;color:#000C28;background:transparent}.b.o-navy:hover{background:#000C28;color:#fff}
+.b.dgrad{color:#fff;background:linear-gradient(116.4deg,#3195FF .86%,#A59DFF 100.16%);box-shadow:0 8px 30px -10px rgba(49,149,255,.7),inset 0 2px 4px rgba(255,255,255,.25)}.b.dgrad:hover{filter:brightness(1.06) saturate(1.1)}
+.b.neutral{padding:11px 23px;background:#141826;border:1px solid #232839;color:#F4F6FD}.b.neutral:hover{background:#1B2133}
+.b.o-white{padding:11px 23px;border:1px solid #fff;color:#fff;background:transparent}.b.o-white:hover{background:rgba(255,255,255,.1)}
+.b.dblue{color:#fff;background:#3195FF;box-shadow:inset 0 2px 4px rgba(255,255,255,.25)}.b.dblue:hover{filter:brightness(1.08)}
+.b.dlilac{color:#02060F;background:#A59DFF;box-shadow:inset 0 2px 4px rgba(255,255,255,.25)}.b.dlilac:hover{background:#8F87E2}
+.b.ghost{padding:11px 23px;border:1px solid #3195FF;color:#3195FF;background:transparent}.b.ghost:hover{background:#3195FF;color:#fff}
+.radius{display:flex;flex-wrap:wrap;gap:14px;padding:20px}
+.radius div{text-align:center;font-size:12px;color:var(--ink3)}
+.radius i{display:block;width:66px;height:52px;background:var(--inset);border:1px solid var(--border);margin:0 auto 6px}
+.sp{padding:20px;display:flex;flex-direction:column;gap:10px}
+.sp div{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ink3)}
+.sp i{height:18px;border-radius:3px;background:var(--grad);flex:none}
+.sp code{width:90px;color:var(--ink2)}
+.sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.sh .tile{height:110px;border-radius:16px;display:flex;align-items:flex-end;padding:14px;font-size:12px;font-weight:600}
+/* icons */
+.concept{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.anat{position:relative;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px;display:flex;gap:24px;align-items:center;justify-content:center}
+.anat .big{width:min(220px,46vw);aspect-ratio:1;background-image:linear-gradient(var(--border-l) 1px,transparent 1px),linear-gradient(90deg,var(--border-l) 1px,transparent 1px);background-size:calc(100%/24) calc(100%/24);border:1px solid var(--border);border-radius:12px;color:var(--ink1)}
+.anat .big svg{width:100%;height:100%}
+.anat ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--ink2);max-width:260px}
+.anat li b{color:var(--ink1);display:block;font-size:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.rule{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;font-size:14px;color:var(--ink2)}
+.rule b{display:block;color:var(--ink1);margin-bottom:4px}
+.tools{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);padding:14px 0;margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--border-l)}
+.search{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0 12px;min-height:44px}
+.search input{flex:1;border:0;background:none;outline:none;font:500 16px Manrope,sans-serif;color:var(--ink1);min-height:42px}
+.search svg{width:18px;height:18px;color:var(--ink3);flex:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
+.chips button{flex:none;border:1px solid var(--border);background:var(--card);color:var(--ink2);border-radius:999px;padding:8px 14px;min-height:38px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
+.chips small{opacity:.7;font-weight:500;margin-left:4px}
+.count{font-size:13px;color:var(--ink3);margin:6px 0 0}
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:14px}
+.ig button{border:1px solid var(--border);background:var(--card);border-radius:14px;padding:18px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;color:var(--ink1);min-height:118px;transition:border-color .2s,transform .2s}
+.ig button:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ig .ico{height:48px;display:flex;align-items:center;justify-content:center}
+.ig .ico svg{width:var(--sz,24px);height:var(--sz,24px)}
+.ig span.n{font-size:12px;color:var(--ink2);text-align:center;line-height:1.3}
+.empty{padding:40px;text-align:center;color:var(--ink3);border:1px dashed var(--border);border-radius:16px;margin-top:14px}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn2{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--card);color:var(--ink1);border-radius:12px;padding:10px 16px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+.btn2.pri{border:0;color:#fff;background:var(--grad)}
+.btn2 svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink1);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;transition:.25s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%)}
+dialog{border:1px solid var(--border);border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--card);color:var(--ink1);box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(3,2,19,.45)}
+.dlg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 0}
+.dlg-h h4{margin:0;font-size:20px;font-weight:700}
+.dlg-h p{margin:2px 0 0;font-size:13px;color:var(--ink3)}
+.x{border:0;background:var(--inset);border-radius:10px;width:40px;height:40px;cursor:pointer;color:var(--ink2);font-size:20px;line-height:1}
+.pv2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 22px}
+.pv2 div{border-radius:14px;height:150px;display:flex;align-items:center;justify-content:center;gap:22px;border:1px solid var(--border)}
+.pv2 .l{background:#fff;color:#030213}.pv2 .d{background:#07090F;color:#F4F6FD}
+.pv2 svg.s64{width:64px;height:64px}.pv2 svg.s24{width:24px;height:24px}
+.aka{padding:0 22px;display:flex;flex-wrap:wrap;gap:6px}
+.aka span{font-size:12px;background:var(--inset);color:var(--ink2);border-radius:999px;padding:4px 10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:18px 22px 22px}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);padding:14px 16px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px}
+  .rail nav{flex-direction:row;overflow-x:auto;gap:4px;width:100%}
+  .rail nav div{display:flex;gap:2px;flex:none}
+  .rail b{display:none}.rail a{white-space:nowrap}
+  .split,.concept{grid-template-columns:minmax(0,1fr)}
+  .trow{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@media(max-width:600px){.pv2{grid-template-columns:minmax(0,1fr)}.anat{flex-direction:column}.ig{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}td,th{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sg-grad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#3291FF"/><stop offset="1" stop-color="#A59DFF"/></linearGradient></defs></svg>
+<!--@WORDMARK-->
+<div class="app">
+  <aside class="rail">
+    <svg class="wm" viewBox="0 0 171 40" role="img" aria-label="smile genius"><use href="#wordmark"/></svg>
+    <div class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-btn="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">Dark</button>
+    </div>
+    <nav>
+      <div><b>Foundations</b><a href="#brand">Brand marks</a><a href="#color">Colour</a><a href="#type">Typography</a><a href="#layout">Space &amp; radius</a><a href="#elevation">Elevation &amp; motion</a></div>
+      <div><b>Components</b><a href="#buttons">Buttons</a></div>
+      <div><b>Iconography</b><a href="#icons">Icon pack</a><a href="#icon-rules">Icon rules</a></div>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <h1>Smile Genius brand guidelines, in light and dark</h1>
+      <p class="lead">One reference for the website, the Supplier, Clinic and Lab portals, and marketing. Every token, mark and component is shown in its light and dark form, plus the new smile-arc icon pack.</p>
+      <div class="bar">
+        <a class="btn2 pri" href="#icons">Browse <!--@N--> icons</a>
+        <a class="btn2" href="#color">Compare colour tokens</a>
+      </div>
+      <div class="split" aria-label="Light and dark theme specimen">
+        <div class="half l">
+          <span class="tag">Light · portals, website, email</span>
+          <svg class="wm" viewBox="0 0 171 40" role="img" aria-label="smile genius"><use href="#wordmark"/></svg>
+          <div class="icons" data-hero></div>
+          <div class="btns"><button class="b grad ins" type="button">Book a demo</button><button class="b light" type="button">See pricing</button></div>
+        </div>
+        <div class="half d">
+          <span class="tag">Dark · website hero, events, social</span>
+          <svg class="wm" viewBox="0 0 171 40" role="img" aria-label="smile genius"><use href="#wordmark"/></svg>
+          <div class="icons" data-hero></div>
+          <div class="btns"><button class="b dgrad" type="button">Book a demo</button><button class="b neutral" type="button">See pricing</button></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="s" id="brand">
+      <h2>Brand marks</h2>
+      <p class="intro">The wordmark is lowercase, set in one weight. On light grounds the letters are near-black; on dark grounds they turn to #F4F6FD. The gradient smile never changes. Keep the rest of the UI neutral so the mark stands out.</p>
+      <div class="grid3">
+        <div class="card mark"><div class="pv l"><svg class="wm" viewBox="0 0 171 40" role="img" aria-label="wordmark on light"><use href="#wordmark"/></svg></div><div class="tx"><b>Wordmark · light</b>The 171×40 SVG from <code>Layout.tsx</code>. Minimum width 120px; clear space equals the height of the "s".</div></div>
+        <div class="card mark"><div class="pv d"><svg class="wm" viewBox="0 0 171 40" role="img" aria-label="wordmark on dark"><use href="#wordmark"/></svg></div><div class="tx"><b>Wordmark · dark</b>Letters and the dot become #F4F6FD. Use on #07090F page, navy bands and video end cards.</div></div>
+        <div class="card mark"><div class="pv l" style="background:var(--inset)"><!--@APPMARK--></div><div class="tx"><b>Collapsed app mark</b>227×227 black tile, white "sg", gradient smile. 32px in the collapsed sidebar, holds to 16px. The tile is already dark, so it works on both themes.</div></div>
+        <div class="card mark"><div class="pv l"><!--@FAVICON_L--></div><div class="tx"><b>Favicon · light</b><code>public/favicon.svg</code>, 219×77. Gradient smile plus one #1A1A1A dot. Never force it to 1:1.</div></div>
+        <div class="card mark"><div class="pv d"><!--@FAVICON_D--></div><div class="tx"><b>Favicon · dark</b>Same file with the dot switched to #F4F6FD for dark browser tabs and dark social cards.</div></div>
+      </div>
+    </section>
+
+    <section class="s" id="color">
+      <h2>Colour</h2>
+      <p class="intro">Both themes share one set of token names. Light is the portal and website default; dark comes from the dark website page. Use the token, never the hex, so a component works in both.</p>
+      <div class="card scroll"><table>
+        <thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Used for</th></tr></thead>
+        <tbody data-tokens></tbody>
+      </table></div>
+      <h3>Brand gradient</h3>
+      <div class="grid3">
+        <div class="card"><div style="height:90px;background:linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%)"></div><div class="mark"><div class="tx"><b>Light</b><code>linear-gradient(120deg, #3291FF 0.92%, #A59DFF 103.39%)</code></div></div></div>
+        <div class="card"><div style="height:90px;background:linear-gradient(116.4deg,#3195FF .86%,#A59DFF 100.16%)"></div><div class="mark"><div class="tx"><b>Dark</b><code>linear-gradient(116.4deg, #3195FF 0.86%, #A59DFF 100.16%)</code></div></div></div>
+        <div class="card"><div style="height:90px;background:linear-gradient(102.3deg,#07142F .75%,#02060F 101%)"></div><div class="mark"><div class="tx"><b>Dark navy band</b><code>linear-gradient(102.3deg, #07142F 0.75%, #02060F 101%)</code></div></div></div>
+      </div>
+      <h3>CSS tokens</h3>
+      <div class="code"><button class="copy" type="button" data-copy="tokens-css">Copy</button><pre id="tokens-css"></pre></div>
+    </section>
+
+    <section class="s" id="type">
+      <h2>Typography</h2>
+      <p class="intro">Manrope only. Light portals set headings at 700 and paragraphs at 500. The dark website sets headings at 600 with tighter leading, 1.15 to 1.3. Sizes scale between a 375px and a 1440px viewport.</p>
+      <div class="card" data-type></div>
+    </section>
+
+    <section class="s" id="layout">
+      <h2>Space &amp; radius</h2>
+      <p class="intro">A 4px scale, used in a narrow band. Radius is the strongest structural signal: 8px for controls, 12px for containers, 16px for floating surfaces. The dark website adds larger radii for marketing cards and bands.</p>
+      <div class="grid3">
+        <div class="card"><div class="sp" data-space></div></div>
+        <div class="card"><div class="radius" data-radius></div></div>
+      </div>
+    </section>
+
+    <section class="s" id="elevation">
+      <h2>Elevation &amp; motion</h2>
+      <p class="intro">Light surfaces lean on borders and a soft inset highlight on primary buttons. Dark surfaces add glow: a blue halo under the gradient button and deep drop shadows on hovered cards. Motion uses one ease-out curve, cubic-bezier(.22, 1, .36, 1), and turns off under reduced motion.</p>
+      <div class="sh" data-shadows></div>
+    </section>
+
+    <section class="s" id="buttons">
+      <h2>Buttons</h2>
+      <p class="intro">Manrope 600, 12px radius, 10px gap. Medium is 14/16 with 12px 24px padding; Large is 20/22 with 16px 32px. Secondary buttons take 1.6px off the padding for their border. Hover any button to see its state.</p>
+      <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+        <div class="card stage l">
+          <span class="lbl">Light · primary</span>
+          <div class="row"><button class="b grad ins" type="button">Gradient</button><button class="b blue ins" type="button">Blue</button><button class="b navy ins" type="button">Dark blue</button></div>
+          <span class="lbl">Light · secondary</span>
+          <div class="row"><button class="b o-blue" type="button">Blue outline</button><button class="b light" type="button">Light</button><button class="b o-navy" type="button">Dark blue outline</button></div>
+          <span class="lbl">Large</span>
+          <div class="row"><button class="b grad ins lg" type="button">Book a demo</button></div>
+        </div>
+        <div class="card stage d">
+          <span class="lbl">Dark · primary</span>
+          <div class="row"><button class="b dgrad" type="button">Gradient</button><button class="b dblue" type="button">Blue</button><button class="b dlilac" type="button">Lilac</button></div>
+          <span class="lbl">Dark · secondary</span>
+          <div class="row"><button class="b neutral" type="button">Neutral</button><button class="b o-white" type="button">Outline</button><button class="b ghost" type="button">Ghost</button></div>
+          <span class="lbl">Large</span>
+          <div class="row"><button class="b dgrad lg" type="button">Book a demo</button></div>
+        </div>
+      </div>
+      <div class="code"><button class="copy" type="button" data-copy="btn-css">Copy</button><pre id="btn-css">/* Shared */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; border-radius:12px; font:600 14px/16px Manrope, sans-serif; padding:12px 24px; }
+.btn-lg { font-size:20px; line-height:22px; padding:16px 32px; }
+.btn-primary { border:0; color:#fff; box-shadow: 0 2px 2px 0 rgba(255,255,255,.25) inset, 0 2px 6px 0 rgba(255,255,255,.25) inset, -2px -2px 2px 0 rgba(131,131,131,.25) inset; }
+
+/* Light */
+.btn-primary.gradient { background: linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%); }  /* hover #3A7EEC → #8E87DC */
+.btn-primary.blue     { background:#3291FF; }  /* hover #3A7EEC */
+.btn-primary.navy     { background:#000C28; }  /* hover #0A1A40 */
+.btn-secondary.blue   { border:1.6px solid #3291FF; color:#3291FF; }  /* hover fill #3291FF, text #fff */
+.btn-secondary.light  { border:1.6px solid #F0EFF6; background:#F4F6FD; color:#000C28; }  /* hover #E6EAF7 */
+.btn-secondary.navy   { border:1.6px solid #000C28; color:#000C28; }  /* hover fill #000C28, text #fff */
+
+/* Dark */
+[data-theme=dark] .btn-primary.gradient { background: linear-gradient(116.4deg,#3195FF .86%,#A59DFF 100.16%); box-shadow: 0 8px 30px -10px rgba(49,149,255,.7), inset 0 2px 4px rgba(255,255,255,.25); }
+[data-theme=dark] .btn-neutral { background:#141826; border:1px solid #232839; color:#F4F6FD; }  /* hover #1B2133 */
+[data-theme=dark] .btn-outline { border:1px solid #fff; color:#fff; }                           /* hover rgba(255,255,255,.1) */
+[data-theme=dark] .btn-lilac   { background:#A59DFF; color:#02060F; }                           /* hover #8F87E2 */
+[data-theme=dark] .btn-ghost   { border:1px solid #3195FF; color:#3195FF; }                     /* hover fill #3195FF */</pre></div>
+    </section>
+
+    <section class="s" id="icons">
+      <h2>Icon pack · the smile arc</h2>
+      <p class="intro"><!--@N--> icons drawn for how a case actually moves between clinic, lab and dental group. That covers prescriptions and case pans, remakes and rescans, zirconia and e.max, VAT and GL codes. Every icon carries one smile arc, the curve from our wordmark. Where the object has its own curve, the arc becomes the crown margin, an aligner's trim line or a courier's route. Status icons use it as mood: a smile is on track, a flat line is at risk, a frown is late.</p>
+      <div class="concept">
+        <div class="anat">
+          <div class="big" data-anat></div>
+          <ul>
+            <li><b>24px grid, 2px stroke</b>Round caps and joins, so outline icons sit next to Lucide in the portals.</li>
+            <li><b>One smile arc</b>Gradient in duotone. It's the brand signature, so never more than one.</li>
+            <li><b>The period dot</b>The wordmark's full stop, used only for live, unread or AI states.</li>
+          </ul>
+        </div>
+        <div class="rules" id="icon-rules">
+          <div class="rule"><b>Outline · product</b>Portals and apps at 16, 20 or 24px. Ink 3 when idle, Ink 1 when active, accent blue when selected.</div>
+          <div class="rule"><b>Duotone · marketing</b>Emails, website, one-pagers, social and GIF covers at 32px or larger. Use the dark file on dark grounds.</div>
+          <div class="rule"><b>Do</b>Pair an icon with a plain label for clinics; use the lab term (Rx, pan, die) for labs.</div>
+          <div class="rule"><b>Don't</b>Recolour the arc, add a second arc, fill outline icons, or mix with filled third-party sets.</div>
+        </div>
+      </div>
+      <div class="tools">
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search: Rx, remake, zirconia, DSO, VAT…" autocomplete="off"></label>
+        <div class="seg" role="group" aria-label="Style"><button type="button" data-style="outline" aria-pressed="true">Outline</button><button type="button" data-style="duotone" aria-pressed="false">Duotone</button></div>
+        <div class="seg" role="group" aria-label="Size" data-sizes></div>
+      </div>
+      <div class="chips" data-chips></div>
+      <p class="count" data-count></p>
+      <div class="ig" data-grid></div>
+      <div class="dl">
+        <button class="btn2 pri" type="button" data-dl-all>Download all (.zip)</button>
+        <button class="btn2" type="button" data-dl-sprite>Download outline sprite</button>
+        <button class="btn2" type="button" data-copy-json>Copy icon list (JSON)</button>
+      </div>
+      <p class="count">The zip has outline, duotone (light) and duotone-dark SVGs, a sprite, a JSON manifest with industry synonyms, and a README.</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <div class="dlg-h"><div><h4 id="dlg-t"></h4><p id="dlg-m"></p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="pv2"><div class="l" id="pv-l"></div><div class="d" id="pv-d"></div></div>
+  <div class="aka" id="dlg-aka"></div>
+  <div class="acts">
+    <button class="btn2 pri" type="button" data-act="svg">Download SVG</button>
+    <button class="btn2" type="button" data-act="copy">Copy SVG</button>
+    <button class="btn2" type="button" data-act="use">Copy sprite snippet</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="icon-data" type="application/json">/*@ICONS*/</script>
+<script>
+{
+const DATA = JSON.parse(document.getElementById('icon-data').textContent);
+const ICONS = DATA.icons, GROUPS = DATA.groups;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const toastEl = $('#toast'); let tt;
+const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 1800); };
+
+// page-shared gradient for duotone (self-contained files keep their own defs)
+const duo = (ic) => ic.duotone.replace(/<defs>.*?<\/defs>/, '').replaceAll(`url(#sg-g-${ic.name})`, 'url(#sg-grad)');
+const darkFile = (ic) => ic.duotone.replace('stroke="currentColor"', 'stroke="#F4F6FD"');
+const lightFile = (ic) => ic.duotone.replace('stroke="currentColor"', 'stroke="#030213"');
+
+// theme
+const root = document.documentElement;
+const setTheme = (t) => { root.dataset.sg = t; $$('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === t)); store.set('sg-theme', t); };
+const vt = root.getAttribute('data-theme');
+setTheme(store.get('sg-theme') || (vt === 'dark' || vt === 'light' ? vt : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')));
+$$('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeBtn)));
+
+// tokens
+const TOK = [
+  ['--surface', 'Surface', '#FFFFFF', '#07090F', 'Page background, header'],
+  ['--surface-bg', 'Surface bg', '#F8F9FC', '#0D1019', 'Alternating bands, panels, sidebar'],
+  ['--surface-bg-dark', 'Surface inset', '#F4F6FD', '#141826', 'Inset tiles, selected rows, table headers'],
+  ['--surface-card', 'Card', '#FFFFFF', '#0F1320', 'Cards, menus, pills, FAQ items'],
+  ['--surface-hover', 'Hover', '#E6EAF7', '#1B2133', 'Hover on neutral controls'],
+  ['--border', 'Border', '#E0E0E6', '#232839', 'Card and input borders'],
+  ['--border-light', 'Border light', '#F0EFF6', '#1A1F2F', 'Dividers inside cards'],
+  ['--accent', 'Accent 1 · blue', '#3291FF', '#3195FF', 'Links, focus, selected, primary actions'],
+  ['--accent-hover', 'Accent 1 hover', '#3A7EEC', 'brightness(1.08)', 'Hover on blue'],
+  ['--accent-2', 'Accent 2 · lilac', '#A59DFF', '#A59DFF', 'Second accent, gradient end, AI'],
+  ['--accent-2-hover', 'Accent 2 hover', '#8E87DC', '#8F87E2', 'Hover on lilac, lilac labels on dark'],
+  ['--bg-accent', 'Navy', '#000C28', '#07142F', 'Navy buttons, CTA bands'],
+  ['--bg-accent-dark', 'Navy deep', '#0A1A40', '#02060F', 'Navy hover (light), footer (dark)'],
+  ['--ink-1', 'Ink 1', '#030213', '#F4F6FD', 'Headings, values, menu items'],
+  ['--ink-2', 'Ink 2', '#5A5568', '#B3B5C9', 'Body copy, descriptions'],
+  ['--ink-3', 'Ink 3', '#717182', '#8A8DA3', 'Labels, captions, idle icons'],
+];
+const sw = (v) => v.startsWith('#') ? `<span class="chip"><i style="background:${v}"></i><span>${v}</span></span>` : `<span class="chip"><span>${v}</span></span>`;
+$('[data-tokens]').innerHTML = TOK.map(([t, n, l, d, u]) => `<tr><td class="tname">${n}<small>${t}</small></td><td>${sw(l)}</td><td>${sw(d)}</td><td style="color:var(--ink2)">${u}</td></tr>`).join('');
+const cssBlock = (sel, i) => `${sel} {\n${TOK.filter((r) => r[i].startsWith('#')).map((r) => `  ${r[0]}: ${r[i]};`).join('\n')}\n  --grad: ${i === 2 ? 'linear-gradient(120deg, #3291FF 0.92%, #A59DFF 103.39%)' : 'linear-gradient(116.4deg, #3195FF 0.86%, #A59DFF 100.16%)'};\n}`;
+$('#tokens-css').textContent = `/* Smile Genius tokens · light is the default */\n${cssBlock(':root, [data-theme="light"]', 2)}\n\n${cssBlock('[data-theme="dark"]', 3)}`;
+
+// type
+const TYPE = [['H1', '40 → 48px', 'clamp(40px, 2.6vw + 30px, 48px)', 700, 'Every case, one place'], ['H2', '32 → 40px', 'clamp(32px, 2.6vw + 22px, 40px)', 700, 'Go paperless with your lab'], ['H3', '24 → 32px', 'clamp(24px, 2.4vw + 15px, 32px)', 700, 'Prescriptions that arrive complete'], ['H4', '20 → 24px', 'clamp(20px, 1.2vw + 15px, 24px)', 700, 'Remakes down, turnaround up'], ['H5', '18 → 20px', 'clamp(18px, .6vw + 16px, 20px)', 700, 'Lab cases in production this week'], ['H6', '16px', '16px', 700, 'Clinic details and opening hours'], ['P L', '16 → 18px', 'clamp(16px, .6vw + 14px, 18px)', 500, 'Keep every clinic, lab and supplier connected so each case moves forward without delay.'], ['P M', '14 → 16px', 'clamp(14px, .6vw + 12px, 16px)', 500, 'Keep every clinic, lab and supplier connected so each case moves forward without delay.'], ['P XS', '12px', '12px', 500, 'Small print, captions and table meta.']];
+$('[data-type]').innerHTML = TYPE.map(([n, s, f, w, t]) => `<div class="trow"><div class="m"><b>${n}</b>${s}<br>weight ${w === 700 ? '700 · dark site 600' : '500'} · line ${w === 700 ? '1.3' : '1.5'}</div><p style="margin:0;font-size:${f};font-weight:${w};line-height:${w === 700 ? 1.3 : 1.5};letter-spacing:${w === 700 ? '-.01em' : '0'};color:var(${w === 700 ? '--ink1' : '--ink2'});overflow-wrap:anywhere">${t}</p></div>`).join('');
+
+$('[data-space]').innerHTML = [[8, 'gap-2', 'Icon to label, chip rows'], [12, 'gap-3', 'Button groups, stat cards'], [16, 'gap-4', 'Grid gutters, form fields'], [24, 'p-6', 'Page and modal padding'], [32, 'p-8', 'Dialogs, wide gutters'], [64, 'section', 'Dark site section padding (mobile)'], [100, 'section-xl', 'Dark site hero padding']].map(([p, c, u]) => `<div><i style="width:${Math.min(p, 100) * .9}px"></i><code>${p}px · ${c}</code><span>${u}</span></div>`).join('');
+$('[data-radius]').innerHTML = [[4, 'table rows'], [6, 'icon button'], [8, 'buttons, inputs'], [12, 'cards, menus'], [16, 'toasts, dialogs'], [20, 'nav bar · dark'], [24, 'marketing cards · dark'], [40, 'CTA band · dark'], [999, 'badges, pills']].map(([r, u]) => `<div><i style="border-radius:${r}px"></i>${r === 999 ? 'full' : r + 'px'}<br>${u}</div>`).join('');
+$('[data-shadows]').innerHTML = [
+  ['#fff', '#030213', '0 2px 2px rgba(255,255,255,.25) inset, 0 8px 24px -16px rgba(3,2,19,.18)', 'Light card'],
+  ['#fff', '#030213', '0 2px 2px 0 rgba(255,255,255,.25) inset, -2px -2px 2px 0 rgba(131,131,131,.25) inset, 0 1px 2px rgba(3,2,19,.06)', 'Light primary inset'],
+  ['#0F1320', '#F4F6FD', '0 24px 50px -30px rgba(0,0,0,.9)', 'Dark card hover'],
+  ['#0F1320', '#F4F6FD', '0 8px 30px -10px rgba(49,149,255,.7)', 'Dark glow'],
+].map(([bg, c, s, n]) => `<div class="tile" style="background:${bg};color:${c};box-shadow:${s};border:1px solid ${bg === '#fff' ? '#E0E0E6' : '#232839'}">${n}</div>`).join('');
+
+// hero + anatomy
+const HERO = ['rx', 'crown', 'clear-aligner', 'courier', 'dental-group', 'ai-sparkle', 'remake', 'invoice'];
+const byName = Object.fromEntries(ICONS.map((i) => [i.name, i]));
+$$('[data-hero]').forEach((h) => { h.innerHTML = HERO.map((n) => duo(byName[n])).join(''); });
+$('[data-anat]').innerHTML = duo(byName['crown']);
+
+// grid
+const state = { q: '', g: 'all', style: store.get('sg-style') || 'outline', size: +(store.get('sg-size') || 24) };
+const SIZES = [16, 20, 24, 32, 48];
+$('[data-sizes]').innerHTML = SIZES.map((s) => `<button type="button" data-size="${s}" aria-pressed="${s === state.size}">${s}</button>`).join('');
+$('[data-chips]').innerHTML = [['all', 'All', ICONS.length], ...GROUPS.map(([g, l]) => [g, l, ICONS.filter((i) => i.group === g).length])].map(([g, l, c]) => `<button type="button" data-g="${g}" aria-pressed="${g === 'all'}">${esc(l)}<small>${c}</small></button>`).join('');
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
+ICONS.forEach((i) => { i._s = norm([i.name, i.label, ...(i.aka || []), i.group].join(' ')); });
+const grid = $('[data-grid]');
+function render() {
+  const q = norm(state.q);
+  const list = ICONS.filter((i) => (state.g === 'all' || i.group === state.g) && (!q || q.split(' ').every((w) => i._s.includes(w))));
+  grid.style.setProperty('--sz', state.size + 'px');
+  grid.innerHTML = list.length ? list.map((i) => `<button type="button" data-icon="${i.name}" title="${esc(i.label)}"><span class="ico">${state.style === 'outline' ? i.outline : duo(i)}</span><span class="n">${esc(i.label)}</span></button>`).join('') : '';
+  $('[data-count]').textContent = list.length ? `${list.length} of ${ICONS.length} icons` : '';
+  if (!list.length) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">No icon matches "${esc(state.q)}". Try a lab or clinic term, like pan, die, Rx or DSO.</div>`;
+  $$('[data-style]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.style === state.style));
+  $$('[data-size]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.size === state.size));
+  $$('[data-g]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === state.g));
+}
+$('#q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+$$('[data-style]').forEach((b) => b.addEventListener('click', () => { state.style = b.dataset.style; store.set('sg-style', state.style); render(); }));
+$('[data-sizes]').addEventListener('click', (e) => { const b = e.target.closest('[data-size]'); if (!b) return; state.size = +b.dataset.size; store.set('sg-size', state.size); render(); });
+$('[data-chips]').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; state.g = b.dataset.g; render(); });
+render();
+
+// copy + downloads
+const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Copy blocked by the browser'); } };
+$$('[data-copy]').forEach((b) => b.addEventListener('click', () => copy($('#' + b.dataset.copy).textContent, 'Copied')));
+let downloads = null;
+const ready = window.claude && window.claude.use ? window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {}) : Promise.resolve();
+async function save(filename, data) {
+  await ready;
+  if (!downloads) { toast('Downloads are not available in this view'); return; }
+  try { await downloads.save({ filename, data }); toast('Saved ' + filename); }
+  catch (e) { if (e && e.code !== 'declined') toast('Could not save: ' + (e.message || e.code || 'error')); }
+}
+
+// dialog
+const dlg = $('#dlg'); let cur = null;
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-icon]'); if (!b) return;
+  cur = byName[b.dataset.icon];
+  $('#dlg-t').textContent = cur.label;
+  $('#dlg-m').textContent = `${cur.name} · ${GROUPS.find((g) => g[0] === cur.group)[1]}${cur.note ? ' · ' + cur.note : ''}`;
+  const pv = (svg) => svg.replace('class="', 'class="s64 ') + svg.replace('class="', 'class="s24 ');
+  const o = state.style === 'outline';
+  $('#pv-l').innerHTML = pv(o ? cur.outline : duo(cur));
+  $('#pv-d').innerHTML = pv(o ? cur.outline : duo(cur));
+  $('#dlg-aka').innerHTML = (cur.aka || []).map((a) => `<span>${esc(a)}</span>`).join('');
+  $('[data-act=svg]').textContent = o ? 'Download SVG' : 'Download SVG (light + dark)';
+  dlg.showModal();
+});
+$('[data-close]').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+$('.acts').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-act]')?.dataset.act; if (!a || !cur) return;
+  const o = state.style === 'outline';
+  if (a === 'copy') copy(o ? cur.outline : lightFile(cur), 'SVG copied');
+  if (a === 'use') copy(`<svg width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#sg-${cur.name}"/></svg>`, 'Snippet copied');
+  if (a === 'svg') {
+    if (o) save(`sg-${cur.name}.svg`, cur.outline + '\n');
+    else save(`sg-${cur.name}-duotone.zip`, zip([[`${cur.name}.svg`, lightFile(cur)], [`${cur.name}-dark.svg`, darkFile(cur)]]));
+  }
+});
+
+// sprite + zip (built in the page, store-only zip)
+const sprite = () => `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n${ICONS.map((i) => i.outline.replace(/^<svg[^>]*>/, `<symbol id="sg-${i.name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`).replace(/<\/svg>$/, '</symbol>')).join('\n')}\n</svg>\n`;
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true); h.setUint32(14, crc, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, db);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true); c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + db.length;
+  }
+  const size = cen.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+const manifest = () => JSON.stringify({ version: DATA.version, groups: GROUPS, icons: ICONS.map(({ name, group, label, aka, note }) => ({ name, group, label, aka, note })) }, null, 2);
+$('[data-dl-all]').addEventListener('click', () => {
+  const f = [];
+  for (const i of ICONS) { f.push([`outline/${i.name}.svg`, i.outline + '\n'], [`duotone/${i.name}.svg`, lightFile(i) + '\n'], [`duotone-dark/${i.name}.svg`, darkFile(i) + '\n']); }
+  f.push(['sprite.svg', sprite()], ['icons.json', manifest()], ['README.md', `# Smile Genius icon pack\n\n${ICONS.length} icons on a 24px grid. Each icon carries one smile arc taken from the wordmark.\n\n- outline/: product UI. 2px round stroke, currentColor. Sits next to Lucide.\n- duotone/: marketing on light grounds. #030213 ink with a brand-gradient arc.\n- duotone-dark/: marketing on dark grounds. #F4F6FD ink.\n- sprite.svg: outline symbols. <svg><use href="sprite.svg#sg-crown"/></svg>\n- icons.json: names, groups, labels and industry synonyms.\n`]);
+  save('smile-genius-icons.zip', zip(f));
+});
+$('[data-dl-sprite]').addEventListener('click', () => save('smile-genius-sprite.svg', sprite()));
+$('[data-copy-json]').addEventListener('click', () => copy(manifest(), 'Icon list copied'));
+}
+</script>
+</body>
+</html>
