@@ -4,6 +4,8 @@ import { AlertTriangle, HelpCircle, PauseCircle, Plus, Receipt, Trash2 } from 'l
 import Modal from '../../src/app/components/Modal';
 import { useToast } from '../../src/app/context/ToastContext';
 import OrderPanelTab from '../intake-form/OrderPanelTab';
+import CaseBillingV3 from './v3/CaseTab';
+import { useBillingVersion } from './labops/version';
 import { covers, isOverdue, account, caseById, DISPATCHED, itemFor, lineNet, sourceShort, sourceText, stagedMode, stagesDone, totals } from './engine';
 import { fmtDate, money } from './format';
 import { addPart, billNow, billStage, decideRemake, notRemake, previewLines, releaseCase, setCaseKind, stopCase, syncBilling, useBilling } from './billingStore';
@@ -18,7 +20,6 @@ export const pendingBillingTab = { value: false };
 
 export default function CaseBillingTab({ caseId }: { caseId: string }) {
   const [open] = useState(() => { const v = new URLSearchParams(window.location.search).get('sf') === 'billing' || pendingBillingTab.value; pendingBillingTab.value = false; return v; });
-  useEffect(() => { syncBilling(); }, [caseId]);
   // Multi-service cases open on "Case Summary", which has no order form panel:
   // for the deep link, step into the first service so the Billing tab shows.
   useEffect(() => {
@@ -30,6 +31,16 @@ export default function CaseBillingTab({ caseId }: { caseId: string }) {
     }, 700);
     return () => window.clearTimeout(t);
   }, [open, caseId]);
+  // V0 (Invoicing): the case's invoice is fully editable here (v3/CaseTab.tsx).
+  // V1 (Lab operations) runs on its sandbox labs, so a real case points there.
+  const bv = useBillingVersion();
+  // V1: the case's invoice is in the case's own Invoice section (labops/CaseInvoiceSlot.tsx).
+  if (bv === 'v1') return null;
+  return <CaseBillingV3 caseId={caseId} open={open} />;
+}
+
+function CaseBillingTabV1({ caseId, open }: { caseId: string; open: boolean }) {
+  useEffect(() => { syncBilling(); }, [caseId]);
   const s = useBilling();
   const meta = s.cases[caseId];
   const c = caseById(caseId);

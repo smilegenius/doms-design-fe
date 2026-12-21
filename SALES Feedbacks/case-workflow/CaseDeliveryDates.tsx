@@ -19,7 +19,8 @@ import { useMe } from './shared';
 const VIA = 'on the case page';
 
 function findHeader(): { input: HTMLInputElement | null; grid: HTMLElement } | null {
-  const labels = [...document.querySelectorAll<HTMLElement>('main p')].filter(p => p.children.length === 0);
+  // Skip our own injected cell, or we'd find ourselves and re-insert forever.
+  const labels = [...document.querySelectorAll<HTMLElement>('main p')].filter(p => p.children.length === 0 && !p.closest('[data-sf-delivery]'));
   const input = labels.find(p => p.textContent?.trim() === 'Delivery Date' && p.nextElementSibling instanceof HTMLInputElement)?.nextElementSibling as HTMLInputElement | undefined;
   const grid = (input ?? labels.find(p => p.textContent?.trim() === 'Assignee'))?.closest<HTMLElement>('.grid');
   return grid ? { input: input ?? null, grid } : null;

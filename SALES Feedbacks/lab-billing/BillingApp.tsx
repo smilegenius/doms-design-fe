@@ -18,8 +18,10 @@ import Catalog from './screens/Catalog';
 import Pricing from './screens/Pricing';
 import BillingSettings from './screens/BillingSettings';
 import { Card, Pill } from './ui';
-import { useBillingUi } from './v1/version';
-import BillingV1 from './v1/BillingV1';
+import BillingV3 from './v3/BillingV3';
+import LabOpsApp from './labops/App';
+import BillingVersionSwitch, { switchBilling } from './labops/VersionSwitch';
+import { useBillingVersion } from './labops/version';
 
 // ── Billing (Growth Team Feedback): Lab Invoicing, Requirements v2 ───────────
 // /growth/billing/…  home · invoices[/:id] · statements · insights · accounts[/:id]
@@ -34,9 +36,29 @@ export const ReadOnly = createContext(false);
 export const useReadOnly = () => useContext(ReadOnly);
 
 export default function BillingApp() {
+  // V2 follows the Invoicing V3 scenario plan (lab-billing/v3, its own sandbox lab).
   // The simpler design (V1) replaced the first one; BillingV0 is kept for reference only.
-  if (useBillingUi() === 'v1') return <BillingV1 />;
-  return <BillingV0 />;
+  // Two designs behind a switch: V0 = Invoicing (lab-billing/v3, unchanged),
+  // V1 = Lab operations (lab-billing/labops). BillingV0 below and v1/ are older
+  // designs and are not reachable.
+  const v = useBillingVersion();
+  const { search } = useLocation();
+  // A V0 scenario link (?scenario=N) always opens V0; a V1 simulation (?sim=) opens V1.
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (q.get('scenario') && v !== 'v0') switchBilling('v0');
+    if (q.get('sim') && v !== 'v1') switchBilling('v1');
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (v === 'v1') return <LabOpsApp />;
+  return (
+    <>
+      <div className="px-4 sm:px-6 lg:px-8 pt-4 -mb-2 flex flex-wrap items-center gap-2">
+        <BillingVersionSwitch />
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F3F3F5] text-[#717182] border border-[#E0E0E6]">V0 · previous design, kept for reference</span>
+      </div>
+      <BillingV3 />
+    </>
+  );
 }
 
 function BillingV0() {

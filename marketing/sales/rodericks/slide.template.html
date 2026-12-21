@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Rodericks: from lab order to paid</title>
+<style>
+/*FONTS*/
+:root{
+  --ink:#030213;--body:#5A5568;--mute:#717182;--line:#E0E0E6;--line2:#EEEFF5;
+  --bg2:#F4F6FD;--blue:#3291FF;--lilac:#A59DFF;--navy:#000C28;
+  --grad:linear-gradient(120deg,#3291FF 0.92%,#A59DFF 103.39%);
+  --cb:#34405E;--p2d:#7A8296;--empty:#F3F4F8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Manrope',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{width:1920px;height:1080px;padding:48px 72px 32px;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:flex-start}
+.eyebrow{font-size:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 8px}
+h1{font-size:46px;line-height:1.15;font-weight:800;margin:0;letter-spacing:-.01em}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:19px;line-height:1.4;color:var(--body);margin:8px 0 0;font-weight:500}
+.sub b{color:var(--ink);font-weight:700}
+.wm{width:180px;height:42px;color:#3C3C3C;flex:none;margin-top:4px}
+
+.grid{display:grid;grid-template-columns:196px 72px repeat(10,1fr);column-gap:10px}
+
+/* master journey */
+.master{margin-top:22px;background:var(--navy);border-radius:20px;padding:14px 16px 16px;color:#fff}
+.phases{display:contents}
+.phase{grid-row:1;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9FB0D6;padding-bottom:7px;border-bottom:1.6px solid #243556;margin-bottom:10px}
+.phase.o{grid-column:3/8}.phase.p{grid-column:8/12}.phase.i{grid-column:12/13}
+.jl{grid-column:1/3;grid-row:2;display:flex;flex-direction:column;justify-content:center;padding-right:8px}
+.jl b{font-size:20px;font-weight:800;line-height:1.2}
+.jl span{font-size:13.5px;color:#9FB0D6;font-weight:600;margin-top:4px;line-height:1.3}
+.step{grid-row:2;background:#0F2347;border:1px solid #1F3562;border-radius:14px;padding:12px 11px 13px;min-height:126px}
+.step .ic{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;margin-bottom:8px}
+.step .ic svg{width:20px;height:20px}
+.step b{display:block;font-size:15px;line-height:1.2;font-weight:800}
+.step span{display:block;font-size:12.5px;line-height:1.3;color:#B9C6E4;font-weight:500;margin-top:4px}
+
+/* vendor blocks */
+.block{position:relative;padding:11px 16px 11px 16px;row-gap:7px}
+.block+.block{border-top:1.6px solid var(--line2)}
+.block.sg{background:var(--bg2);border:0;border-radius:18px;margin-top:10px;padding:13px 16px 13px 16px}
+.block.sg:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:6px;border-radius:6px;background:var(--grad)}
+.who{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;justify-content:center;padding-left:6px}
+.who b{font-size:23px;font-weight:800;line-height:1.2}
+.who span{font-size:13.5px;font-weight:600;color:var(--mute);margin-top:3px;line-height:1.3}
+.who svg{width:160px;height:38px;color:#3C3C3C}
+.tag{display:inline-block;align-self:flex-start;margin-top:7px;font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px}
+.tag.fee{color:#7A4A0C;background:#FDF3DF}.tag.free{color:#0B5CBF;background:#E3F0FF}.tag.note{color:#454B5C;background:#EAECF3}
+.lane{grid-column:2;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center}
+.lane i{font-style:normal;font-size:10px;margin-right:5px}
+.r1{grid-row:1}.r3{grid-row:3}
+.flat{grid-column:2/-1;grid-row:2;height:2px;background:#C9CCD8;align-self:center}
+.sg .flat{background:#B9C6EA}
+.p{height:46px;border-radius:12px}
+.p.none{background:var(--empty);border:1px solid #E9EAF1}
+.p.full.cb{background:var(--cb)}
+.p.full.p2d{background:var(--p2d)}
+.p.full.sg{background:var(--grad);box-shadow:0 5px 14px rgba(50,145,255,.2)}
+.p.proposed{background:#fff;border:2px dashed #7C97F2}
+
+.keys{display:flex;gap:28px;align-items:center;margin-top:14px;font-size:14.5px;font-weight:600;color:var(--body)}
+.keys span{display:flex;align-items:center;gap:8px}
+.keys i{width:32px;height:16px;border-radius:5px;display:inline-block}
+footer{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.proof{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:600}
+.proof .dot{width:12px;height:12px;border-radius:50%;background:var(--grad);flex:none}
+.intg{width:820px;background:var(--bg2);border-radius:14px;padding:12px 16px;flex:none}.intg h4{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}.intg table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.35}.intg th{text-align:left;font-weight:700;color:var(--mute);font-size:11.5px;padding:0 8px 4px 0}.intg td{padding:5px 8px 5px 0;border-top:1px solid #DCE2F3;vertical-align:top;color:var(--body);font-weight:500}.intg td:first-child{font-weight:800;color:var(--ink);white-space:nowrap}.intg .src2{margin-top:6px;font-size:10.5px;color:var(--mute)}
+.src{font-size:12.5px;color:var(--mute);font-weight:500;text-align:right;line-height:1.5;max-width:900px}
+</style>
+</head>
+<body>
+<!--SYMBOL-->
+<div class="slide">
+  <header>
+    <div>
+      <p class="eyebrow">Rodericks Dental Partners · lab spend</p>
+      <h1>From lab order to paid, <em>in one system.</em></h1>
+      <p class="sub"><b>Above the line:</b> lab work. <b>Below the line:</b> everything else a practice buys.</p>
+    </div>
+    <svg class="wm" aria-label="smile genius"><use href="#wordmark"/></svg>
+  </header>
+
+  <section class="master grid">
+    <!--MASTER-->
+  </section>
+
+  <!--BLOCKS-->
+
+  <div class="keys">
+    <span><i style="background:var(--grad)"></i>Covered</span>
+    <span><i style="background:var(--empty);border:1px solid #E1E2EA"></i>Not covered</span>
+    <span><i style="background:#fff;border:2px dashed #7C97F2"></i>Proposed with Rodericks</span>
+    <span style="margin-left:auto;font-weight:500;color:var(--mute);font-size:13.5px"><!--FOOTNOTES--></span>
+  </div>
+
+  <footer>
+    <div class="proof"><span class="dot"></span>Smile Clinic Group replaced P2D with Smile Genius and saved on both cost and AP time.</div>
+    <!--NOTE-->
+  </footer>
+</div>
+</body>
+</html>

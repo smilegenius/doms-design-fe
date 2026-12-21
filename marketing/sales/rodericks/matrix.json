@@ -1,0 +1,233 @@
+{
+  "_states": "full = covered (painted); none = not covered (empty); proposed = agreed to build with Rodericks (dashed)",
+  "steps": [
+    {
+      "id": "labs",
+      "title": "Approved labs",
+      "line": "Dentists see only approved labs",
+      "icon": "lab",
+      "phase": "order"
+    },
+    {
+      "id": "price",
+      "title": "Price at order",
+      "line": "Cost visible before they order",
+      "icon": "price-list",
+      "phase": "order"
+    },
+    {
+      "id": "order",
+      "title": "Order",
+      "line": "One standard digital order",
+      "icon": "order-form",
+      "phase": "order"
+    },
+    {
+      "id": "po",
+      "title": "Purchase order",
+      "line": "PO created from the order",
+      "icon": "purchase-order",
+      "phase": "order"
+    },
+    {
+      "id": "track",
+      "title": "Track & receive",
+      "line": "Where it is, and when it arrived",
+      "icon": "case-timeline",
+      "phase": "order"
+    },
+    {
+      "id": "invoice",
+      "title": "Invoice in",
+      "line": "Every invoice read and coded",
+      "icon": "invoice",
+      "phase": "pay"
+    },
+    {
+      "id": "match",
+      "title": "Check & match",
+      "line": "Ordered = delivered = invoiced",
+      "icon": "invoice-review",
+      "phase": "pay"
+    },
+    {
+      "id": "approve",
+      "title": "Approve & split",
+      "line": "Right approver, dentist, NHS / private",
+      "icon": "case-accepted",
+      "phase": "pay"
+    },
+    {
+      "id": "sync",
+      "title": "Sync & pay",
+      "line": "Straight to Sage and Carrigan",
+      "icon": "payment",
+      "phase": "pay"
+    },
+    {
+      "id": "insight",
+      "title": "Spend insight",
+      "line": "Spend, quality and savings",
+      "icon": "spend-analytics",
+      "phase": "insight"
+    }
+  ],
+  "products": [
+    {
+      "id": "cb",
+      "name": "Crown Beam",
+      "sub": "Lab management software",
+      "tag": "Labs pay to join",
+      "tagKind": "fee",
+      "lab": [
+        "none",
+        "full",
+        "full",
+        "none",
+        "full",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "nonlab": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "notes": {
+        "lab.price": "Stated (help centre): lab prices are optional and shown to a practice only if the lab ticks 'Show prices'.",
+        "lab.order": "Stated: practices order online via the lab-invited portal, free to the practice.",
+        "lab.track": "Stated: status, due dates, delivery notes. Receipt confirmation not mentioned.",
+        "lab.po": "Not mentioned. 'Cost estimate' is a quote step, not an order or PO.",
+        "lab.invoice": "Not mentioned. 'Deliberately not billing software'; invoices are created in the lab's own billing tool.",
+        "lab.sync": "Case data goes out to the LAB's billing tools (Xero, isiLab, CRM Dental, Softdent, open API). Nothing sends supplier invoices to the group's accounts; Sage never mentioned.",
+        "lab.insight": "Workload dashboards for the lab only; analytics 'connect through the API'.",
+        "lab.labs": "Practices are invited by each lab; no group control over which labs a dentist can use."
+      }
+    },
+    {
+      "id": "p2d",
+      "name": "P2D",
+      "sub": "Invoice digitising",
+      "tag": "Shown as Rodericks uses it today",
+      "tagKind": "note",
+      "lab": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "full",
+        "none",
+        "full",
+        "full",
+        "none"
+      ],
+      "nonlab": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "full",
+        "none",
+        "full",
+        "full",
+        "none"
+      ],
+      "notes": {
+        "invoice": "Stated (Rodericks news, 18 Oct 2025): lab coding and performer validations. Dan, 16 Nov: invoices digitised by P2D, then routed to the practice manager.",
+        "approve": "Dan, 16 Nov: practice manager approves, allocates by dentist and NHS/private inside P2D.",
+        "sync": "Stated: Caragon export included in the renewed service; Rodericks exports at month end and uploads to Carrigan. Sage not stated.",
+        "po / receipt / match": "P2D's site describes a PO system and PO/goods-receipt matching. Rodericks does not use them (Dan, 9 Dec: no PO system). Left empty per decision; never state that P2D lacks them.",
+        "insight": "No spend or quality analytics claimed beyond supplier-trend anomaly flags."
+      }
+    },
+    {
+      "id": "sg",
+      "name": "smile genius",
+      "sub": "Head office, practice and dentist views",
+      "tag": "Labs join free",
+      "tagKind": "free",
+      "isSG": true,
+      "lab": [
+        "proposed",
+        "proposed",
+        "full",
+        "full",
+        "full",
+        "full",
+        "full",
+        "full",
+        "full",
+        "full"
+      ],
+      "nonlab": [
+        "none",
+        "none",
+        "proposed",
+        "proposed",
+        "proposed",
+        "full",
+        "full",
+        "full",
+        "full",
+        "full"
+      ],
+      "notes": {
+        "lab.labs": "Favourite/own labs listed first today. Central approval and per-dentist visibility were taken back on 9 Dec: proposed.",
+        "lab.price": "Not shown at order today (9 Dec). Proposed.",
+        "lab.po": "The lab order is the PO; invoices are matched to it (9 Dec).",
+        "lab.track": "Case audit trail from scan/impression to delivery; remakes linked to originals (12 Nov).",
+        "invoice": "Forwarded-email ingestion, AI extraction for lab and non-lab invoices (16 Nov).",
+        "match": "Rules engine (duplicates, unapproved suppliers, contract discounts), lab-order matching, statement matching.",
+        "approve": "Configurable approvers; NHS/private captured at case creation; AI split (16 Nov).",
+        "sync": "Sage chart of accounts mirrored, status back, Carrigan pay-period export (16 Nov).",
+        "insight": "Spend by supplier/category, on-time %, remake rate, potential savings (12 and 16 Nov).",
+        "nonlab.order/po/track": "Non-lab ordering, POs and receipt: proposed with Rodericks (9 Dec)."
+      }
+    }
+  ],
+  "footnotes": [
+    "Crown Beam shows lab prices only where the lab turns them on.",
+    "P2D is shown as Rodericks uses it today.",
+    "Dashed: agreed to build with Rodericks."
+  ],
+  "integrations": {
+    "title": "Integrations that matter in the UK",
+    "cols": [
+      "Scanners",
+      "Practice management",
+      "Accounting"
+    ],
+    "rows": [
+      {
+        "who": "smile genius",
+        "sg": true,
+        "cells": [
+          "iTero, 3Shape, Medit, Dexis, DS Core, Shining 3D, Straumann and more",
+          "Carestack, Dentally",
+          "Xero, Microsoft, Sage"
+        ]
+      },
+      {
+        "who": "Crown Beam",
+        "sg": false,
+        "cells": [
+          "Limited: 3Shape, DS-Core, Medit",
+          "No UK PMS listed",
+          "Xero only"
+        ]
+      }
+    ]
+  }
+}

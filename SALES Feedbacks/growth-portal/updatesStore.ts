@@ -28,7 +28,7 @@ export interface Update {
   custom?: boolean;
 }
 
-export const BUCKETS = ['Cases & intake', 'Case workflow (V2)', 'Billing', 'Design & CAD', 'Settings & notifications', 'Navigation'] as const;
+export const BUCKETS = ['Cases & intake', 'Case workflow', 'Billing', 'Design & CAD', 'Settings & notifications', 'Navigation'] as const;
 
 export const BUILT_IN: Update[] = [
   {
@@ -93,15 +93,15 @@ export const BUILT_IN: Update[] = [
     ],
   },
   {
-    id: 'v2-workflow', bucket: 'Case workflow (V2)', title: 'V2: case handoff workflow (on top of V0)', tag: 'new',
-    note: 'From the spec "Lab Case Handoff Workflow" (23 Nov). Switch versions with V0 · V1 · V2 at the bottom of every Growth page: V0 is the foundation, V1 adds the simpler Billing, V2 adds this workflow (with V0\'s Billing). After a case is Accepted, every service line (not the case) moves through its service\'s route of stages (Crown: Model → Design → Mill → Sinter → Ceramics → Quality Control), with one owner at a time. Done → next is one tap and the next person is assigned automatically (the stage\'s default person, or the same person continues; otherwise it waits In Queue for the team). Several lines can be pushed on at once. Hold puts a line On Hold (Lab), with a reason, or On Hold (Practice), which notifies the practice; releasing returns it to where it was. Send back returns a line to an earlier stage with a reason (logged as rework); Skip passes a stage that isn\'t needed. The stage is a label on In Queue / In Production, so no new statuses; the clinic keeps seeing Submitted until Shipped.',
+    id: 'v2-workflow', bucket: 'Case workflow', title: 'Case handoff workflow', tag: 'new',
+    note: 'From the spec "Lab Case Handoff Workflow" (23 Nov). After a case is Accepted, every service line (not the case) moves through its service\'s route of stages (Crown: Model → Design → Mill → Sinter → Ceramics → Quality Control), with one owner at a time. Done → next is one tap and the next person is assigned automatically (the stage\'s default person, or the same person continues; otherwise it waits In Queue for the team). Several lines can be pushed on at once. Hold puts a line On Hold (Lab), with a reason, or On Hold (Practice), which notifies the practice; releasing returns it to where it was. Send back returns a line to an earlier stage with a reason (logged as rework); Skip passes a stage that isn\'t needed. The stage is a label on In Queue / In Production, so no new statuses; the clinic keeps seeing Submitted until Shipped.',
     examples: [
       { label: 'Dashboard: work in the lab today', to: '/growth?v=v2' },
       { label: 'A case\'s workflow (services, notes, timeline)', to: '/growth/cases/CASE-053?sf=workflow&v=v2' },
     ],
   },
   {
-    id: 'v2-queue', bucket: 'Case workflow (V2)', title: 'My queue, notes you must read, bench mode', tag: 'new',
+    id: 'v2-queue', bucket: 'Case workflow', title: 'My queue, notes you must read, bench mode', tag: 'new',
     note: 'My queue (sidebar) opens to what you\'re working on and what\'s coming to you, by due date, with a red dot for unread notes and overdue in red; the intake owner sees To accept first. The name picker switches person for the demo. Notes are either internal (amber) or to the dentist (blue), for the whole case or one line, and can be pinned to a stage ("for Ceramics"). With note acknowledgement on (a lab setting, Simply C&B\'s tick-box), the new owner ticks unread notes before the line can move; a dentist reply that changes the prescription counts as unread. Each docket line has a QR (the QR icon, in the demo) that opens bench mode on a tablet or phone: pick your name, enter a 4-digit PIN (Maria\'s is 4444 in the demo), then big buttons: Pick up, Done, Hold, Ship. Picking up a line someone else holds asks first and logs a takeover.',
     examples: [
       { label: 'My queue', to: '/growth/queue?v=v2' },
@@ -110,7 +110,7 @@ export const BUILT_IN: Update[] = [
     ],
   },
   {
-    id: 'v2-calendar', bucket: 'Case workflow (V2)', title: 'Delivery calendar and dashboard blocks', tag: 'new',
+    id: 'v2-calendar', bucket: 'Case workflow', title: 'Delivery calendar and dashboard blocks', tag: 'new',
     note: 'The delivery calendar (sidebar) shows one card per service line on its requested delivery date, week or month, with No date on the left and Done on the right; overdue lines roll forward to today with a badge; Not Approved and Cancelled are hidden behind a one-line banner. Filters: assigned (Me, a person, everyone), service, practice, status. Click a card to open it in place (date, reassign, the line\'s actions). On Overview, V2 adds the spec\'s blocks above the existing dashboard: Today in the lab: tiles (overdue, due soon, to accept with "on the way", on hold split Practice / Lab, no date), By stage (In Queue / In Production per stage, plus Unassigned), This week (due per day) and Turnaround (to production, average, in days). Every number opens the lines behind it; all counts are service lines. The sandbox\'s Overview is a different screen from the one in the spec, so the blocks sit above it rather than inside it.',
     examples: [
       { label: 'Delivery calendar', to: '/growth/calendar?v=v2' },
@@ -119,10 +119,34 @@ export const BUILT_IN: Update[] = [
     ],
   },
   {
-    id: 'v2-settings', bucket: 'Case workflow (V2)', title: 'Settings › Workflow, and invoicing per service', tag: 'new',
+    id: 'v2-settings', bucket: 'Case workflow', title: 'Settings › Workflow, and invoicing per service', tag: 'new',
     note: 'Admins only: every service gets a simple default route, editable (rename, reorder, add or remove stages; Quality Control stays last) with a default person per stage, "same person continues" or "anyone". Route edits apply forward to services already in progress. Also: which route each service follows, the intake owner, note acknowledgement, the due-date buffer (requested delivery minus N days), shipping services one at a time, the bench PIN, and assignment notifications (in-app and email per person). Billing in V2 is V1\'s, with one change from the spec: an invoice per service, raised when the clinic marks that service received (Delivered), instead of one per case on Shipped.',
     examples: [
       { label: 'Settings › Workflow', to: '/growth/settings?tab=workflow&v=v2' },
+    ],
+  },
+  {
+    id: 'billing-settings-tab', bucket: 'Billing', title: 'Settings › Billing and invoicing (setup, rules, Xero, suppliers)', tag: 'new',
+    note: 'Billing setup and settings moved out of Billing into the lab\'s own Settings page: the setup checklist (steps 0–8), billing rules, payments and reminders, your business, accounting (Xero), emails, and a Suppliers list. Billing keeps the day-to-day work, with a "Billing settings" button to get here. V1 · Lab operations.',
+    examples: [
+      { label: 'Settings › Billing and invoicing', to: '/growth/settings?tab=billing', group: 'Settings' },
+      { label: 'Set up, step 1 (products, routes and suppliers)', to: '/growth/settings?tab=billing&sub=setup&step=1', group: 'Settings' },
+      { label: 'Suppliers', to: '/growth/settings?tab=billing&sub=suppliers', group: 'Settings' },
+    ],
+  },
+  {
+    id: 'billing-case-invoice', bucket: 'Billing', title: 'Case › Invoice: the invoice is drafted when the case comes in', tag: 'new',
+    note: 'Every case\'s Invoice section now starts with its invoice to the practice, drafted from the case\'s services the moment it arrives and priced by the lab\'s lists (with "Why?"). Change quantities or prices, add a line or an extra, or pick a product for a service the catalog doesn\'t know yet. It goes out when the case ships; supplier invoices stay listed below. V1 · Lab operations.',
+    examples: [
+      { label: 'A crown case › Invoice', to: '/growth/cases/CASE-RS-2002?sf=invoice' },
+    ],
+  },
+  {
+    id: 'billing-extras-suppliers', bucket: 'Billing', title: 'Catalog: your own extras, and suppliers on each step', tag: 'new',
+    note: 'Catalog › Extras has "New extra" (name, price, per case, item or shipment, VAT) for charges like a shade visit or rush design; they can be added to any case. On a product\'s route, each step\'s Supplier box has "Add or manage suppliers…" to add, edit or remove a supplier without leaving the step. V1 · Lab operations.',
+    examples: [
+      { label: 'Catalog › Extras', to: '/growth/billing/catalog?tab=extras' },
+      { label: 'A product\'s steps (Zirconia crown)', to: '/growth/billing/catalog/zc' },
     ],
   },
   {

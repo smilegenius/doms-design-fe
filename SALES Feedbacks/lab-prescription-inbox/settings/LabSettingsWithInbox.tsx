@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { GitBranch, Bell, Building2, CheckCircle2, Circle, FileSignature, FileText, FlaskConical, Globe, Inbox, Layers, PenTool, Plug, Sliders, User, Users } from 'lucide-react';
+import { Receipt, GitBranch, Bell, Building2, CheckCircle2, Circle, FileSignature, FileText, FlaskConical, Globe, Inbox, Layers, PenTool, Plug, Sliders, User, Users } from 'lucide-react';
 import SettingsPage from '../../../src/app/pages/SettingsPage';
 import PrescriptionInboxSettings from './PrescriptionInboxSettings';
 import RxInboxNotificationCategory from './RxInboxNotificationCategory';
@@ -10,6 +10,7 @@ import CadSettings from '../../cad-integration/screens/CadSettings';
 import OrderFormSettings from '../../lab-documents/DocumentsSettings';
 import WorkflowSettings from '../../case-workflow/WorkflowSettings';
 import { useVersion } from '../../portalVersion';
+import BillingSettingsTab from '../../lab-billing/labops/BillingSettingsTab';
 
 // ─── Lab Settings + "Prescription Email Inbox" tab ───────────────────────────
 // SettingsPage's tab list is internal to it, so this page draws the same
@@ -19,7 +20,7 @@ import { useVersion } from '../../portalVersion';
 // header and sidebar so only one of each shows. Notification Preferences
 // also get the "Prescription Email Inbox" category appended below the real ones.
 
-type TabId = 'personal' | 'dso' | 'services' | 'users' | 'notifications' | 'prescription-builder' | 'case-scoring' | 'scanners' | 'rx-inbox' | 'intake-form' | 'bulk-actions' | 'cad' | 'order-form' | 'workflow';
+type TabId = 'personal' | 'dso' | 'services' | 'users' | 'notifications' | 'prescription-builder' | 'case-scoring' | 'scanners' | 'rx-inbox' | 'intake-form' | 'bulk-actions' | 'cad' | 'order-form' | 'workflow' | 'billing';
 
 // Same order, labels and icons as SettingsPage's LAB_TABS, plus the new tab.
 const ALL_TABS: { id: TabId; label: string; description: string; icon: any }[] = [
@@ -38,6 +39,8 @@ const ALL_TABS: { id: TabId; label: string; description: string; icon: any }[] =
   { id: 'order-form',           label: 'Order form',               description: 'Logo, statement, case label',    icon: FileSignature },
   // V2 only: the case handoff workflow.
   { id: 'workflow',             label: 'Workflow',                 description: 'Routes, handoffs, bench PIN',    icon: GitBranch },
+  // New: billing setup and settings (V1 · Lab operations), moved here from inside Billing.
+  { id: 'billing',              label: 'Billing and invoicing',    description: 'Setup, rules, Xero, suppliers',  icon: Receipt },
 ];
 
 // Matches SettingsPage's CONFIGURED set, plus the inbox and intake form (both exist from day one).
@@ -98,7 +101,7 @@ export default function LabSettingsWithInbox() {
                   <Icon className={`w-4 h-4 flex-shrink-0 mt-0.5 ${active ? 'text-[#4D8EF7]' : 'text-[#717182]'}`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-sm font-medium leading-tight ${active ? 'text-[#030213]' : 'text-[#5A5568]'}`}>{label}</p>
+                      <p className={`text-sm font-medium leading-tight ${active ? 'text-[#030213]' : 'text-[#5A5568]'}`}>{label}{id === 'billing' && <span className="ml-1.5 px-1.5 py-px rounded text-[9px] font-bold text-white bg-gradient-to-r from-[#4D8EF7] to-[#7C6BFF] align-middle">New</span>}</p>
                       {done ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#2E7D32] flex-shrink-0" />
                       ) : (
@@ -141,6 +144,8 @@ export default function LabSettingsWithInbox() {
             <OrderFormSettings />
           ) : activeTab === 'workflow' ? (
             <WorkflowSettings />
+          ) : activeTab === 'billing' ? (
+            <BillingSettingsTab />
           ) : (
             <>
               <div className="sf-embedded-settings">

@@ -47,6 +47,6 @@ fc += `[0:v]fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p,trim=0:${dur}[v]
 
 fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
 execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]',
-  '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '22', '-maxrate', '2M', '-bufsize', '4M',
+  '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', process.env.CRF || '22', '-maxrate', process.env.MAXRATE || '2M', '-bufsize', process.env.BUFSIZE || '4M',
   '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-t', dur, outFile], { stdio: 'inherit' });
 console.log(outFile, (fs.statSync(outFile).size / 1e6).toFixed(1) + ' MB');

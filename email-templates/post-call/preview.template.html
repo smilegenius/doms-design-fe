@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales lab emails</title>
+<meta name="claude:search" content="A library of send-ready sales emails for dental labs, ordered by the stage of the sales process. Each email is shown as it lands in the inbox, with copy buttons for the subject, preheader and full email, and a desktop or phone preview. Also known as a sales email playbook or email template outbox.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&display=swap">
+<style>
+/* Sales lab emails: the sales-process stages on top, then one card per email (envelope + email as it lands).
+   SMG light: #F8F9FC ground, #030213 ink, #3291FF + #A59DFF accents, Manrope. */
+:root{--bg:#F8F9FC;--card:#fff;--ink:#030213;--body:#5A5568;--muted:#717182;--line:#E0E0E6;--blue:#3291FF;--lilac:#A59DFF;--tint:#EEF5FF;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Manrope,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding:36px max(5vw,16px) 56px}
+.eyebrow{font-size:13px;font-weight:700;color:var(--blue)}
+h1{margin:6px 0 8px;font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.lede{margin:0;color:var(--body);font-size:16px;max-width:70ch}
+.stages{list-style:none;margin:22px 0 26px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stages li>a,.stages li.todo{display:grid;gap:2px;height:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:inherit;text-decoration:none}
+.stages li>a{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+.stages li>a:hover{background:var(--tint)}
+.stages li.todo{background:transparent;border-style:dashed;color:var(--muted)}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:11px;background:var(--tint);color:var(--blue);font-size:12px}
+.stages li.todo b{background:#ECEDF2;color:var(--muted)}
+.stages span{font-weight:700;font-size:14px;margin-top:4px}
+.stages em{font-style:normal;font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:24px;scroll-margin-top:16px}
+.meta{padding:18px 20px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.who{font-weight:700;font-size:19px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.st{font-size:12px;font-weight:700;color:var(--blue);background:var(--tint);border-radius:999px;padding:3px 10px}
+.when,.tip{margin:0;font-size:14px;color:var(--body)}
+.tip{font-size:13px;color:var(--muted)}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--body)}
+.k{font-size:12px;font-weight:700;color:var(--muted);min-width:76px}
+.subj{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+code{font:600 12px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--tint);color:#1F5FBF;border-radius:6px;padding:1px 6px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:4px}
+.cp{font:600 12px/1 Manrope,Arial,sans-serif;cursor:pointer;border:1.6px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:6px 12px;min-height:30px}
+.cp.main{border:0;color:#fff;background:linear-gradient(120deg,#3291FF .92%,#A59DFF 103.39%);border-radius:12px;padding:12px 20px;font-size:14px;min-height:44px}
+.cp:focus-visible,.seg button:focus-visible,.stages a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ok{font-size:12px;font-weight:700;color:#1E8E5A}
+.seg{margin-left:auto;display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{font:600 12px/1 Manrope,Arial,sans-serif;border:0;background:none;color:var(--body);padding:9px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(3,2,19,.12)}
+.frame{background:var(--bg);padding:16px 10px;overflow-x:auto}
+.box{margin:0 auto;max-width:640px;transition:max-width .3s}
+.box.phone{max-width:390px}
+@media (prefers-reduced-motion:reduce){.box{transition:none}}
+mark.ph{background:#FFF3C4;color:inherit;border-radius:4px;padding:0 2px}
+.note{color:var(--muted);font-size:13px}
+</style></head><body>
+<div class="wrap">
+ <div class="eyebrow">Smile Genius sales · labs</div>
+ <h1>Sales lab emails</h1>
+ <p class="lede">Send-ready emails for each stage of selling to a lab. Copy the subject, copy the email into Gmail, then replace the <mark class="ph">highlighted</mark> placeholders. New emails are added here as the sales process grows.</p>
+ <ol class="stages">__STAGES__</ol>
+ __EMAILS__
+ <p class="note">Built from email-templates/post-call/build.mjs. The phone view is a narrow preview; real mail apps also stack the columns. Images show as stand-ins here and use the real hosted images once copied.</p>
+</div>
+<script>
+{
+  const SWAPS = __SWAPS__;
+  const originals = {};
+  document.querySelectorAll('[id^="h-"]').forEach((box) => {
+    originals[box.id] = box.innerHTML;
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), list = [];
+    let n; while ((n = w.nextNode())) if (/\{\{[^}]+\}\}/.test(n.nodeValue)) list.push(n);
+    list.forEach((t) => {
+      const frag = document.createDocumentFragment();
+      t.nodeValue.split(/(\{\{[^}]+\}\})/).forEach((part) => {
+        if (/^\{\{/.test(part)) { const m = document.createElement('mark'); m.className = 'ph'; m.textContent = part; frag.appendChild(m); }
+        else if (part) frag.appendChild(document.createTextNode(part));
+      });
+      t.parentNode.replaceChild(frag, t);
+    });
+  });
+  document.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    seg.closest('.card').querySelector('.box').className = 'box ' + b.dataset.w;
+  })));
+  document.querySelectorAll('.cp').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.t) {
+      const t = document.getElementById(b.dataset.t).textContent;
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Copy failed'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1500); return;
+    }
+    const html = SWAPS.reduce((acc, [data, url]) => acc.split(data).join(url), originals[b.dataset.h]);
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const ok = document.getElementById('ok-' + b.dataset.h);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tmp.innerText], { type: 'text/plain' }) })]);
+      ok.textContent = 'Copied. Paste into Gmail.';
+    } catch (e) {
+      const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-9999px'; h.appendChild(tmp); document.body.appendChild(h);
+      const r = document.createRange(); r.selectNode(tmp); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      let done = false; try { done = document.execCommand('copy'); } catch (_) {}
+      s.removeAllRanges(); h.remove(); ok.textContent = done ? 'Copied. Paste into Gmail.' : 'Copy blocked here. Open the file instead.';
+    }
+    setTimeout(() => { ok.textContent = ''; }, 3000);
+  }));
+}
+</script>
+</body></html>

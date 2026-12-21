@@ -8,6 +8,7 @@ import { getCreatedCases } from '../../src/app/data/createdCases';
 import {
   addUpdate, BUCKETS, isEdited, markAllSeen, removeUpdate, resetNote, setNote, Update, UpdateExample, UpdateTag, useUpdates,
 } from './updatesStore';
+import WhatsNewBilling from '../lab-billing/labops/WhatsNewBilling';
 
 // ── What's new ───────────────────────────────────────────────────────────────
 // Rendered inside the portal's Layout, in its own page header + card style.
@@ -205,6 +206,7 @@ export default function WhatsNewPage() {
           <div className="flex justify-end -mb-3">
             <button onClick={() => setOpen(allOpen ? [] : shown.map(u => u.id))} className="text-[11px] font-medium text-[#717182] hover:text-[#030213]">{allOpen ? 'Hide all details' : 'Show all details'}</button>
           </div>
+          {!q.trim() && <div className="pt-3"><WhatsNewBilling /></div>}
           {areas.length === 0 && <p className="text-sm text-[#A0A0B0] text-center py-10">Nothing matches "{q}".</p>}
           {areas.map(({ b, items }) => (
             <section key={b} id={areaAnchor(b)} className="scroll-mt-4">

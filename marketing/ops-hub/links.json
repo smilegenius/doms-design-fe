@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-14",
   "hub": "https://claude.ai/artifact/6Mjsam6ihRGHp61BYZHeTX",
   "folders": [
     {
@@ -33,6 +33,13 @@
       "blurb": "Feature launches and marketing content"
     },
     {
+      "id": "sales",
+      "label": "Sales",
+      "icon": "invite-clinic",
+      "blurb": "Leads and sales emails",
+      "minor": true
+    },
+    {
       "id": "design",
       "label": "Design",
       "icon": "smile-design",
@@ -60,6 +67,10 @@
     {
       "id": "release",
       "label": "Marketing content"
+    },
+    {
+      "id": "email",
+      "label": "Email templates"
     },
     {
       "id": "page",
@@ -133,6 +144,40 @@
       "source": "smilegeniusdental.com/scg-sg-ct-7k3f9q",
       "url": "https://www.smilegeniusdental.com/scg-sg-ct-7k3f9q",
       "keywords": "SCG Smile Clinic Group video training course certificate quiz onboarding go live paperless mandatory"
+    },
+    {
+      "id": "scg-cases",
+      "title": "Smile Clinic Group cases",
+      "summary": "Tracks Smile Genius adoption across Smile Clinic Group's clinics: the lab cases each practice is sending through Smile Genius.",
+      "details": [
+        "Adoption by clinic",
+        "Case volumes",
+        "Group rollout"
+      ],
+      "folder": "scg",
+      "kind": "dashboard",
+      "thumb": "growth",
+      "internal": true,
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/FQm6vAtV3jBWp67VdFySXN",
+      "keywords": "SCG Smile Clinic Group cases adoption usage clinics practices rollout tracking dashboard go live"
+    },
+    {
+      "id": "scg-practice-status",
+      "title": "SCG practice case status",
+      "summary": "Weekly Red / Orange / Green status for each Smile Clinic Group practice: iTero, manual and email cases from Mixpanel, case mix, and notes on who needs a nudge.",
+      "details": [
+        "Weekly RAG status",
+        "Cases by source",
+        "Status rules tab"
+      ],
+      "folder": "scg",
+      "kind": "sheet",
+      "thumb": "health",
+      "internal": true,
+      "source": "Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/11ZFhcNk8Q0uecCRPM-UBSZjo5WCrvObvPRB2-dIbPxM/edit",
+      "keywords": "SCG Smile Clinic Group practice status red orange green RAG adoption iTero manual email cases weekly Mixpanel rollout"
     },
     {
       "id": "scg-attendance",
@@ -239,6 +284,39 @@
       "source": "Claude artifact",
       "url": "https://claude.ai/artifact/WNLfcQ9xWwYxp5h4QSZq28",
       "keywords": "product marketing releases launch features emails nurture groups campaign videos social assets Go launch bulk actions labs clinics"
+    },
+    {
+      "id": "sales-lab-emails",
+      "title": "Sales lab emails",
+      "summary": "Send-ready, branded emails for each stage of selling to a lab: the follow-up after a first call and the demo confirmation, with more to come. Copy any email straight into Gmail.",
+      "details": [
+        "Email templates",
+        "Sales",
+        "Living page"
+      ],
+      "folder": "sales",
+      "kind": "email",
+      "thumb": "emails",
+      "internal": true,
+      "source": "Claude artifact",
+      "url": "https://claude.ai/artifact/Wavv78jQ3hjpVUgdcgayRB",
+      "keywords": "sales emails email templates lab outreach follow up post call first call demo book demo offer end of year FAQ video Gmail playbook sequence demo confirmation confirmed booking meeting link"
+    },
+    {
+      "id": "ad-lead-list",
+      "title": "Ad marketing lead list",
+      "summary": "The leads our ad campaigns bring in, for sales to follow up. It holds prospects' contact details, so only people the sheet is shared with can open it.",
+      "details": [
+        "Google Sheet",
+        "Sales",
+        "Restricted access"
+      ],
+      "folder": "sales",
+      "kind": "sheet",
+      "restricted": true,
+      "source": "Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/13yhUUKON14eRZQbykDhaxwaWe9I2PtcrR2gJUtIgQaw/edit?gid=0#gid=0",
+      "keywords": "sales leads lead list ads ad marketing paid campaigns prospects pipeline follow up Meta Google LinkedIn"
     },
     {
       "id": "brand-guide",

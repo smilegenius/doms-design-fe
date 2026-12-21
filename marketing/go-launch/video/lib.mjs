@@ -70,7 +70,7 @@ export async function recorder(page, outDir, { maxWidth = 1080, maxHeight = 1920
   let t0 = null;
   return {
     async start() {
-      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth, maxHeight, everyNthFrame: 1 });
+      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: Number(process.env.SCREENCAST_Q || 92), maxWidth, maxHeight, everyNthFrame: 1 });
       // Nudge a repaint so the first frame arrives immediately
       await page.evaluate(() => { document.body.style.outline = '0 solid transparent'; });
       while (!frames.length) await wait(20);

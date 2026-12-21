@@ -1,0 +1,37 @@
+{
+  "voice": {
+    "id": "j98abMrE0ALhypC19Bnz",
+    "name": "Lauren: Gentle, Clear & Reassuring",
+    "model": "eleven_multilingual_v2"
+  },
+  "faq": [
+    {
+      "id": "hook",
+      "text": "Thinking about running your lab on Smile Genius? Here are the five questions labs ask us first."
+    },
+    {
+      "id": "q1",
+      "text": "Do all my dentists need a login? No. Your dentists keep sending cases exactly as they do today: from their scanner, by email, on WhatsApp, or on paper. The only change is on your side. Every case, from every source, lands in one list: one funnel for your whole lab."
+    },
+    {
+      "id": "q2",
+      "text": "Can I see all my files, STLs included? Yes. Scans, STLs, photos and prescriptions sit on the case they belong to. Preview any scan in 3D, on your computer or on our mobile app, without downloading it. And when you do need the file, it's ready to download."
+    },
+    {
+      "id": "q3",
+      "text": "Does it create a patient statement? Yes. Every order a clinic places with you comes with its patient conformity statement, created automatically, ready to sign and keep on file."
+    },
+    {
+      "id": "q4",
+      "text": "Can I create digital cases for analog work? Yes. When an impression comes in, enter the case yourself, on our mobile app or on the web: patient, teeth, shade and due date. From then on, it's tracked to dispatch, just like a scan."
+    },
+    {
+      "id": "q5",
+      "text": "Do we need a new email account? No. Connect the business email you already use, Google Workspace or Microsoft 365, in a couple of clicks. Emails to your dentists go out from your own address."
+    },
+    {
+      "id": "cta",
+      "text": "Same dentists. Same lab. One system. Start free at smilegeniusdental.com."
+    }
+  ]
+}

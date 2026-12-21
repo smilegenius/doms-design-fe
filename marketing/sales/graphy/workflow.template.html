@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Graphy: possible initial workflow</title>
+<style>
+/*FONTS*/
+:root{--ink:#030213;--body:#4A4560;--mute:#717182;--line:#DDE1EE;--bg2:#F4F6FD;--blue:#3291FF;--navy:#000C28;
+--grad:linear-gradient(120deg,#3291FF 0.92%,#A59DFF 103.39%);--opt:#C98A1E;--optbg:#FFFAEF}
+*{box-sizing:border-box}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Manrope',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{position:relative;width:1920px;height:1080px;padding:44px 64px 36px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;justify-content:space-between;align-items:flex-start}
+.eyebrow{font-size:16px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 6px}
+h1{font-size:50px;line-height:1.12;font-weight:800;margin:0;letter-spacing:-.01em}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hr{display:flex;flex-direction:column;align-items:flex-end;gap:14px;margin-top:4px}
+.wm{width:170px;height:40px;color:#3C3C3C}
+.legend{display:flex;gap:22px;font-size:15px;font-weight:600;color:var(--body)}
+.legend span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.legend i{display:inline-block;width:30px;height:16px;border-radius:5px}
+.l-solid{background:#fff;border:2px solid #6B7BA8}
+.l-sys{background:#F7F6FF;border:2px solid #8D84F0}
+.l-opt{background:var(--optbg);border:2px dashed var(--opt)}
+
+.lanes{position:relative;flex:1;display:grid;grid-template-columns:190px repeat(8,1fr);grid-template-rows:40px repeat(4,1fr);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.ch{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--bg2);border-bottom:1.5px solid var(--line)}
+.lane{grid-column:1;display:flex;align-items:center;padding:0 14px 0 20px;border-top:1.5px solid var(--line);background:var(--bg2);font-size:19px;font-weight:800;line-height:1.2}
+.cell{border-top:1.5px solid var(--line);border-left:1px dashed #E7EAF4;display:flex;align-items:center;justify-content:center;padding:8px 9px}
+.cell.alt{background:#FBFCFF}
+.c8{padding-right:22px}
+.card{position:relative;width:100%;border-radius:13px;background:#fff;border:2.2px solid #6B7BA8;padding:11px 12px 12px 44px;z-index:2;font-size:17.5px;line-height:1.28;font-weight:700}
+.card .n{position:absolute;left:11px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center}
+.card.opt{background:var(--optbg);border:2.2px dashed var(--opt)}
+.card.opt .n{background:#fff;color:var(--opt);border:2px dashed var(--opt)}
+.card.sys{border-color:#8D84F0;background:#F7F6FF}
+.card.sys .n{background:#6C5FE0}
+.card.end{border-color:#3291FF;background:#EAF3FF}
+.card.end .n{background:var(--blue)}
+#wires{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<!--SYMBOL-->
+<div class="slide">
+  <header>
+    <div>
+      <p class="eyebrow">Draft for discussion</p>
+      <h1>Graphy: possible initial workflow, <em>for confirmation</em></h1>
+    </div>
+    <div class="hr">
+      <svg class="wm" aria-label="smile genius"><use href="#wordmark"/></svg>
+      <div class="legend"><span><i class="l-solid"></i>Step</span><span><i class="l-sys"></i>Portal action</span><span><i class="l-opt"></i>If the dentist asks</span></div>
+    </div>
+  </header>
+
+  <section class="lanes" id="lanes">
+    <div class="ch" style="grid-column:1"></div>
+    <div class="ch">Set up</div><div class="ch">Access</div><div class="ch">Submit</div><div class="ch">Assign</div><div class="ch">Plan</div><div class="ch">Request</div><div class="ch">Revise</div><div class="ch">Deliver</div>
+
+    <div class="lane" style="grid-row:2">Dentist / clinic</div>
+    <div class="lane" style="grid-row:3">Graphy HQ</div>
+    <div class="lane" style="grid-row:4">Dr Hussein's team</div>
+    <div class="lane" style="grid-row:5">Smile Genius portal</div>
+
+    <!-- grid backgrounds -->
+    <div class="cell" style="grid-row:2;grid-column:2"></div><div class="cell alt" style="grid-row:2;grid-column:3"></div><div class="cell" style="grid-row:2;grid-column:4"></div><div class="cell alt" style="grid-row:2;grid-column:5"></div><div class="cell" style="grid-row:2;grid-column:6"></div><div class="cell alt" style="grid-row:2;grid-column:7"></div><div class="cell" style="grid-row:2;grid-column:8"></div><div class="cell alt c8" style="grid-row:2;grid-column:9"></div>
+    <div class="cell alt" style="grid-row:3;grid-column:2"></div><div class="cell" style="grid-row:3;grid-column:3"></div><div class="cell alt" style="grid-row:3;grid-column:4"></div><div class="cell" style="grid-row:3;grid-column:5"></div><div class="cell alt" style="grid-row:3;grid-column:6"></div><div class="cell" style="grid-row:3;grid-column:7"></div><div class="cell alt" style="grid-row:3;grid-column:8"></div><div class="cell c8" style="grid-row:3;grid-column:9"></div>
+    <div class="cell" style="grid-row:4;grid-column:2"></div><div class="cell alt" style="grid-row:4;grid-column:3"></div><div class="cell" style="grid-row:4;grid-column:4"></div><div class="cell alt" style="grid-row:4;grid-column:5"></div><div class="cell" style="grid-row:4;grid-column:6"></div><div class="cell alt" style="grid-row:4;grid-column:7"></div><div class="cell" style="grid-row:4;grid-column:8"></div><div class="cell alt c8" style="grid-row:4;grid-column:9"></div>
+    <div class="cell alt" style="grid-row:5;grid-column:2"></div><div class="cell" style="grid-row:5;grid-column:3"></div><div class="cell alt" style="grid-row:5;grid-column:4"></div><div class="cell" style="grid-row:5;grid-column:5"></div><div class="cell alt" style="grid-row:5;grid-column:6"></div><div class="cell" style="grid-row:5;grid-column:7"></div><div class="cell alt" style="grid-row:5;grid-column:8"></div><div class="cell c8" style="grid-row:5;grid-column:9"></div>
+
+    <!-- cards (placed in own overlay cells via absolute grid items) -->
+    <div class="cell" style="grid-row:3;grid-column:2;background:transparent;border:0;z-index:2"><div class="card" id="s1"><span class="n">1</span>Sets up products, geographies and prices</div></div>
+    <div class="cell" style="grid-row:2;grid-column:3;background:transparent;border:0;z-index:2"><div class="card" id="s2"><span class="n">2</span>Creates access and buys prepaid credits</div></div>
+    <div class="cell" style="grid-row:5;grid-column:3;background:transparent;border:0;z-index:2"><div class="card sys" id="p2"><span class="n">2</span>Records the credit balance</div></div>
+    <div class="cell" style="grid-row:2;grid-column:4;background:transparent;border:0;z-index:2"><div class="card" id="s3"><span class="n">3</span>Submits a treatment-planning case</div></div>
+    <div class="cell" style="grid-row:3;grid-column:5;background:transparent;border:0;z-index:2"><div class="card" id="s4"><span class="n">4</span>Receives the case and assigns it</div></div>
+    <div class="cell" style="grid-row:4;grid-column:6;background:transparent;border:0;z-index:2"><div class="card" id="s5a"><span class="n">5</span>Prepares the treatment plan</div></div>
+    <div class="cell" style="grid-row:2;grid-column:6;background:transparent;border:0;z-index:2"><div class="card" id="s5b"><span class="n">5</span>Reviews the plan</div></div>
+    <div class="cell" style="grid-row:2;grid-column:7;background:transparent;border:0;z-index:2"><div class="card opt" id="s6"><span class="n">6</span>Asks for a modification or a refinement</div></div>
+    <div class="cell" style="grid-row:5;grid-column:7;background:transparent;border:0;z-index:2"><div class="card sys" id="p6"><span class="n">6</span>Deducts credits for a modification; prompts a top-up if low</div></div>
+    <div class="cell" style="grid-row:4;grid-column:8;background:transparent;border:0;z-index:2"><div class="card opt" id="s7"><span class="n">7</span>Revises the plan or refines the same case</div></div>
+    <div class="cell c8" style="grid-row:4;grid-column:9;background:transparent;border:0;z-index:2"><div class="card end" id="s8"><span class="n">8</span>Provides the final file</div></div>
+    <div class="cell c8" style="grid-row:5;grid-column:9;background:transparent;border:0;z-index:2"><div class="card sys" id="p8"><span class="n">8</span>Makes the file available in the portal</div></div>
+    <div class="cell c8" style="grid-row:2;grid-column:9;background:transparent;border:0;z-index:2"><div class="card end" id="s9"><span class="n">9</span>Downloads the final file</div></div>
+    <svg id="wires" width="0" height="0"></svg>
+  </section>
+</div>
+<script>
+(function(){
+  var root=document.getElementById('lanes'), svg=document.getElementById('wires'), R=root.getBoundingClientRect();
+  svg.setAttribute('width',R.width);svg.setAttribute('height',R.height);
+  svg.innerHTML='<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7BA8"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C98A1E"/></marker></defs>';
+  function box(id){var r=document.getElementById(id).getBoundingClientRect();return{l:r.left-R.left,r:r.right-R.left,t:r.top-R.top,b:r.bottom-R.top,cx:(r.left+r.right)/2-R.left,cy:(r.top+r.bottom)/2-R.top}}
+  function wire(a,b,mode,dash){var A=box(a),B=box(b),d;
+    if(mode==='v'){d='M'+A.cx+' '+(A.cy<B.cy?A.b:A.t)+' L'+A.cx+' '+(A.cy<B.cy?B.t:B.b)}
+    else if(mode==='up-r'){d='M'+A.r+' '+A.cy+' L'+B.cx+' '+A.cy+' L'+B.cx+' '+B.b}
+    else if(mode==='under'){var y=A.b+22;d='M'+A.cx+' '+A.b+' L'+A.cx+' '+y+' L'+(B.l+34)+' '+y+' L'+(B.l+34)+' '+B.b}
+    else if(mode==='dn-from-r'){d='M'+A.r+' '+A.cy+' L'+B.cx+' '+A.cy+' L'+B.cx+' '+B.t}
+    else {var mx=(A.r+B.l)/2;d='M'+A.r+' '+A.cy+' L'+mx+' '+A.cy+' L'+mx+' '+B.cy+' L'+B.l+' '+B.cy}
+    var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',dash?'#C98A1E':'#6B7BA8');p.setAttribute('stroke-width','2.6');if(dash)p.setAttribute('stroke-dasharray','7 6');p.setAttribute('marker-end','url(#'+(dash?'d':'a')+')');svg.appendChild(p)}
+  wire('s1','s2','h');
+  wire('s2','s3','h');
+  wire('s2','p2','v');
+  wire('s3','s4','h');
+  wire('s4','s5a','h');
+  wire('s5a','s5b','up-r');
+  wire('s5b','s6','h',true);
+  wire('s6','p6','v',true);
+  wire('s6','s7','dn-from-r',true);
+  wire('s7','s8','h',true);
+  wire('s5a','s8','under');
+  wire('s8','p8','v');
+  wire('s8','s9','v');
+})();
+</script>
+</body>
+</html>
