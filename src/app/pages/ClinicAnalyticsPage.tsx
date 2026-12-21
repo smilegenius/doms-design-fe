@@ -5,6 +5,9 @@ import {
   ChevronRight, ChevronDown, Check, Info, X,
 } from 'lucide-react';
 import ModalPortal from '../components/ModalPortal';
+import { useToast } from '../context/ToastContext';
+import { useUatLook } from '../uat/UatLook';
+import { AnalyticsHeader, ClinicalTab, RangeId, SegmentedTabs, StatementsTab } from '../uat/ClinicAnalytics';
 
 // ─── Clinic Portal — Analytics ───────────────────────────────────────────────
 // Practice-scoped analytics, restyled to mirror the group/supplier portal
@@ -26,7 +29,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 
 // ── Period (display-only for the prototype) ──────────────────────────────────
 type Period = 'Month' | 'Quarter' | 'Year';
-type Tab = 'intelligence' | 'spend' | 'suppliers' | 'clinical';
+type Tab = 'intelligence' | 'spend' | 'suppliers' | 'clinical' | 'statements';
 
 // Sub-tabs + per-tab subtitle. Styled to match the group/supplier portal
 // (gradient pills) so the two analytics surfaces feel like one product.
@@ -41,6 +44,7 @@ const SUBTITLE: Record<Tab, string> = {
   spend:        'What your practice buys, by month and category.',
   suppliers:    'Who you buy from — dental labs and general suppliers.',
   clinical:     'Lab performance and six-month clinical trends.',
+  statements:   '',
 };
 
 // ── Invoice Intelligence — clinic AP pipeline (counts + £) ────────────────────
@@ -249,17 +253,49 @@ const SERVICE_CASES: ServiceCase[] = (() => {
 })();
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function ClinicAnalyticsPage({ onOpenInvoices }: {
+export default function ClinicAnalyticsPage({ onOpenInvoices, onOpenDelayed }: {
+  /** UAT look: the Delayed Cases card opens the overdue lab work. */
+  onOpenDelayed?: () => void;
   onOpenInvoices?: (filter?: string) => void;
   onOpenCases?: () => void;
 }) {
   const [period, setPeriod] = useState<Period>('Month');
   const [tab, setTab] = useState<Tab>('clinical');
+  const { on: uat } = useUatLook();
+  const { toast } = useToast();
+  const [range, setRange] = useState<RangeId>('month');
+  const trends = (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <ChartCard title="Clinical trend" subtitle="Cases submitted per month">
+        <BarChart data={CLINICAL_TREND} max={Math.max(...CLINICAL_TREND) * 1.12} />
+      </ChartCard>
+      <ChartCard
+        title="Delivery performance" subtitle="On-time vs delayed cases"
+        legend={<><LegendDot color="#2E7D32" label="On time" /><LegendDot color="#D4183D" label="Delayed" /></>}
+      >
+        <LineChart
+          max={100}
+          series={[
+            { values: DELIVERY_TREND.onTime, color: '#2E7D32' },
+            { values: DELIVERY_TREND.delayed, color: '#D4183D' },
+          ]}
+        />
+      </ChartCard>
+    </div>
+  );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl space-y-5">
+    <div className={uat ? 'p-4 sm:p-6 lg:p-8 space-y-4' : 'p-4 sm:p-6 lg:p-8 max-w-6xl space-y-5'}>
+      {uat && (
+        <>
+          <AnalyticsHeader range={range} onRange={setRange} onExport={() => toast.success('Analytics exported for the selected dates')} />
+          <SegmentedTabs tabs={[...TABS, { id: 'statements' as Tab, label: 'Statements' }]} value={tab} onChange={setTab} />
+          {tab === 'clinical' && <ClinicalTab range={range} trends={trends} onOpenDelayed={onOpenDelayed} />}
+          {tab === 'statements' && <StatementsTab range={range} />}
+        </>
+      )}
       {/* Header + period */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
+      <div className={uat ? 'hidden' : 'flex items-start justify-between gap-3 flex-wrap'}>
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold text-[#030213]">Analytics</h1>
           <p className="text-sm text-[#717182] mt-0.5">{SUBTITLE[tab]}</p>
@@ -281,7 +317,7 @@ export default function ClinicAnalyticsPage({ onOpenInvoices }: {
       </div>
 
       {/* Sub-tabs — gradient pills, matching the group/supplier portal */}
-      <div className="flex items-center gap-1 flex-wrap">
+      <div className={uat ? 'hidden' : 'flex items-center gap-1 flex-wrap'}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -595,7 +631,7 @@ export default function ClinicAnalyticsPage({ onOpenInvoices }: {
       )}
 
       {/* ── CLINICAL TAB — moved off the dashboard ───────────────── */}
-      {tab === 'clinical' && (
+      {!uat && tab === 'clinical' && (
         <>
           {/* Lab performance — manager-requested KPIs */}
           <section>
@@ -635,23 +671,7 @@ export default function ClinicAnalyticsPage({ onOpenInvoices }: {
           {/* Trends & performance */}
           <section>
             <SectionLabel info="Six-month view of clinical throughput and delivery reliability.">Trends &amp; performance</SectionLabel>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <ChartCard title="Clinical trend" subtitle="Cases submitted per month">
-                <BarChart data={CLINICAL_TREND} max={Math.max(...CLINICAL_TREND) * 1.12} />
-              </ChartCard>
-              <ChartCard
-                title="Delivery performance" subtitle="On-time vs delayed cases"
-                legend={<><LegendDot color="#2E7D32" label="On time" /><LegendDot color="#D4183D" label="Delayed" /></>}
-              >
-                <LineChart
-                  max={100}
-                  series={[
-                    { values: DELIVERY_TREND.onTime, color: '#2E7D32' },
-                    { values: DELIVERY_TREND.delayed, color: '#D4183D' },
-                  ]}
-                />
-              </ChartCard>
-            </div>
+            {trends}
           </section>
         </>
       )}

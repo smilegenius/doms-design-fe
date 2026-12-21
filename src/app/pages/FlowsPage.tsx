@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Workflow, Wrench, Plug, MessageCircle, CalendarDays, Layers, UserX, Truck, Play, FilePlus2, BarChart3, FileText, Printer, PanelTop, Gauge, FolderInput } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { setUserId, setUx } from '../newCase/store';
+import { setV2Return } from '../newCase/returnTo';
 
 // ─── Flows ───────────────────────────────────────────────────────────────────
 // Everything that isn't "sign in and look around a portal": the standalone
@@ -31,18 +32,58 @@ export interface FlowEntry {
 
 export const FLOWS: FlowEntry[] = [
   {
-    // WhatsApp communication epic — lab settings + the case Conversation hub.
-    // 13-Nov: updated (WhatsApp Inbox for unmatched messages), so it leads November.
-    title: 'WhatsApp communication',
-    description: 'Step-by-step walkthrough of the lab’s WhatsApp channel: connecting the Business account, automated messages on scoring outcomes, manual sends from the Conversation hub and the recorded audit trail. Updated 13 Nov: messages that can’t be matched to a case wait in the WhatsApp Inbox, where the lab assigns each one to one of the dentist’s open cases. It then shows in that case’s thread, and can be unassigned or reassigned.',
-    detail: 'Lab · Conversation hub · WhatsApp Inbox',
+    // 15-Dec: an upload form for the lab's own website, and where the lab matches what comes in.
+    title: 'Lab Link: files from the lab’s website',
+    description: 'The lab copies a form onto its own website, and dentists send files there with the case number. When the number and patient match, the files go straight onto the case and the lab is told. Anything else waits in Lab Link.',
+    detail: 'Lab · Lab Link · Settings · Public form',
+    icon: <FolderInput className="w-5 h-5 text-[#1565C0]" />,
+    badge: 'Walkthrough',
+    accent: '#1565C0',
+    accentSoft: '#EEF4FF',
+    path: '/flows/lab-link',
+    date: '15 Dec 2026',
+    month: '2026-12',
+  },
+  {
+    // 11-Dec: scoring moves to where a case is ordered — per service, and per stage for dentures.
+    title: 'Case scoring by service & stage',
+    description: 'A case is now scored where it’s ordered. Single service: the case score is that service’s score. Several services: each service has its own score (one with no scoring set up shows “No score”), and the case score combines them. Staged services (dentures, alone or with other services): each stage is scored on its own date and the instructions of its stage order, and the service averages its stages. Shown on the draft (a score on each service card, stage scores under the stage dates) and Case Details (service cards, the service tab and a Score column in the stage table).',
+    detail: 'Lab · Drafts · Case Details',
+    icon: <Gauge className="w-5 h-5 text-[#B45309]" />,
+    badge: 'Walkthrough',
+    accent: '#B45309',
+    accentSoft: '#FFF8E1',
+    path: '/flows/case-scoring',
+    date: '11 Dec 2026',
+    month: '2026-12',
+  },
+  {
+    // WhatsApp and email epic — lab settings + the case Conversation hub.
+    // 9-Dec: email replies added (DS-2457 … DS-2460), so it moves to December.
+    title: 'WhatsApp and email',
+    description: 'Step-by-step walkthrough of how the lab talks to dentists over WhatsApp and email: connecting the Business account, automated messages on scoring outcomes, manual sends from the Conversation hub, the audit trail and the WhatsApp Inbox for unmatched messages. Updated 9 Dec: email replies. A reply shows only the dentist’s new message, with earlier emails behind “View thread”. Attachments can be previewed and linked to the case. Changes the dentist asks for open in Edit Case for the lab to review and save, so nothing updates by itself. The lab can reply in the same email thread.',
+    detail: 'Lab · Conversation hub · Email replies · WhatsApp Inbox',
     icon: <MessageCircle className="w-5 h-5 text-[#15803D]" />,
     badge: 'Walkthrough',
     accent: '#15803D',
     accentSoft: '#F0FDF4',
     path: '/flows/whatsapp',
-    date: '13 Nov 2026',
-    month: '2026-11',
+    date: '9 Dec 2026',
+    month: '2026-12',
+  },
+  {
+    // Portal v2 (7-Dec): a proposed new shell, Flows only. Modules move to the header,
+    // the sidebar holds the open module's quick filters, and cases list as cards.
+    title: 'Portal v2 — header menu & case cards',
+    description: 'Version 2 of the portal layout. The menu moves into the header, matching the live portals (the lab also gets Practices, Dentists and Patients, with Analytics and WhatsApp under More), and Help opens the support chat. The sidebar holds each module’s key quick filters, with red counts only for what needs acting on; the rest sit behind the filter button. Lab Work lists cases as compact cards: status, due countdown, services and a progress timeline. Case Details uses the extra width: the case in a main column and every action for it in a Quick actions column (completeness and chasing the dentist, receiving the case or each service, order form, scans, notes, timeline, archive). Add new Case opens the new case flow. Starts by asking Clinic or Lab.',
+    detail: 'Clinic · Lab · Cases',
+    icon: <PanelTop className="w-5 h-5 text-[#2F62D6]" />,
+    badge: 'Preview',
+    accent: '#2F62D6',
+    accentSoft: '#EEF4FF',
+    path: '/flows/v2',
+    date: '7 Dec 2026',
+    month: '2026-12',
   },
   {
     // 13-Nov: updated (lab settings, full statement page 2, case label, split Print), so it leads November.
@@ -99,7 +140,7 @@ export const FLOWS: FlowEntry[] = [
     month: '2026-10',
     // An earlier session may have left Conversation or One page, or another user (Jess, Dr Ellery), in the demo
     // store: Lab Work opens in Guided as Dr Khan, as every walkthrough flow does.
-    simulate: { label: 'Open Lab Work', path: '/flows/new-case/cases', before: () => { setUx('guided'); setUserId('khan'); } },
+    simulate: { label: 'Open Lab Work', path: '/flows/new-case/cases', before: () => { setUx('guided'); setUserId('khan'); setV2Return(null); } },
   },
   {
     // Clinic manual creation now ends in print & ship, not a direct hand-off.

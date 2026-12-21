@@ -971,7 +971,7 @@ export function LiteCreate({ labMode }: { labMode?: boolean } = {}) {
       ) : <TopBar back fallback={`${labMode ? LAB_BASE : LITE}/home`} title={labMode ? 'Create a case' : 'Create lab work'} sub="From the prescription" />}
       footer={followUp
         // The earlier stages are already on a case: adding to it is the main action, a separate case is the alternative
-        ? <div className="flex gap-2"><Btn variant="secondary" className="!px-4 whitespace-nowrap" onClick={() => submit(true)}>Create new</Btn><Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => submit()}>Add to {followUp.c.id}</Btn></div>
+        ? <div className="flex flex-col gap-2">{/* Same as Create manually: stacked, main action on top. */}<Btn block icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => submit()}>Add to {followUp.c.id}</Btn><Btn block variant="secondary" onClick={() => submit(true)}>Start a separate case</Btn></div>
         : labMode ? <div className="flex gap-2"><Btn variant="secondary" className="flex-1" onClick={() => submit(false, true)}>Save draft</Btn><Btn className="flex-[1.4]" icon={<CheckCircle2 className="w-5 h-5" />} onClick={() => submit()}>Create case</Btn></div>
         : inBatch ? (
           <div className="flex gap-2">

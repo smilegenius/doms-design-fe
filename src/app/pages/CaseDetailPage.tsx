@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, Fragment, createContext, useContext } from 'react';
+import { useState, useRef, useEffect, useMemo, Fragment, createContext, useContext, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, AlertTriangle, MessageSquare, MessageCircle, ChevronDown, ChevronUp,
@@ -7,8 +7,8 @@ import {
   Superscript, Subscript, Undo2, Redo2, Paperclip, Eye, Plus, Minus,
   RotateCw, Maximize, Palette, FolderOpen, MoreHorizontal, Printer,
   Check, Clock, CheckCircle2, Archive, ArchiveRestore, Mail, Send, Info, Reply, Pencil,
-  Copy, Plug, GitBranch, Lock as LockIcon,
-  History as HistoryIcon, Truck, Package, Tag,
+  Copy, Plug, GitBranch, Lock as LockIcon, ChevronRight, ArrowUp, User as UserIcon, Building2, Microscope, Stethoscope, ScanLine, CalendarDays,
+  History as HistoryIcon, Truck, Package, Tag, Link2, Unlink, ClipboardCheck,
 } from 'lucide-react';
 import { PrintLabelsModal } from '../components/DispatchLabel';
 import SideDrawer from '../components/SideDrawer';
@@ -23,9 +23,13 @@ import ConnectEmailNotice from '../components/ConnectEmailNotice';
 import { useCaseScoringEmails, DEFAULT_TEMPLATES, CATEGORY_META, MOCK_LAB_EMAIL, findTemplate, categoryForTier } from '../data/caseScoringEmails';
 import type { ScoringEmailCategory, ScoringEmailTemplate } from '../data/caseScoringEmails';
 import { ScoreBadge } from '../components/ScoreBadge';
+import { partScore, type ScoredService } from '../data/caseScoring';
 import { AiSparkle } from '../components/AiSparkle';
 import { useCaseScoring } from '../context/CaseScoringContext';
 import { useToast } from '../context/ToastContext';
+import { useUatLook } from '../uat/UatLook';
+import { RemakePill, UatCaseGrid } from '../uat/CaseIdentity';
+import { LabLinkCaseFiles } from '../labLink/shared';
 import { MISSING_INFO_EMAIL } from '../data/caseScoring';
 import {
   BLOCK_REASON_TEXT,
@@ -44,10 +48,114 @@ import PrivateInformationModal from '../components/PrivateInformationModal';
 import WhatsAppAutomationSimulator from '../components/WhatsAppAutomationSimulator';
 import { unmatchedAssignedTo, useUnmatchedWhatsApp } from '../data/whatsappUnmatched';
 import { WHATSAPP_DEMO_CASE_ID } from './CasesPage';
+import { ATTACHMENT_ICON } from '../components/DentistReplyPane';
+import type { Case as ListCase } from './CasesPage';
+// Edit Case is the Quick edit form (QuickCreateCasePage), as on the live
+// product. Loaded lazily: that page imports this one, so a static import
+// would be circular.
+/** v2 info strip column (11-Dec). 14-Dec (user): clicking it opens a small popup to copy
+    each detail (a copy icon shows on hover); clicks on its own controls (lock, date) don't. */
+const LAB_ASSIGNEES = ['Unassigned', 'Hannah Cole', 'Marcus Reid', 'Priya Nair', 'Tom Ellis'];
+
+/** An editable detail (14-Dec, as on the live portal: Dentist, Order Type, Assignee are picked inline). */
+type InfoEdit = { options: string[]; onChange: (v: string) => void };
+type InfoDetail = [string, string | null | undefined, InfoEdit?];
+function InfoCol({ label, children, sub, last, details }: { label: string; children: React.ReactNode; sub?: React.ReactNode; last?: boolean; details?: InfoDetail[] }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  // Editable rows stay even when empty, so an unset value can be picked.
+  const rows = (details ?? []).filter((d): d is [string, string, InfoEdit?] => !!d[2] || (!!d[1] && d[1] !== '—')).map(([k, v, e]) => [k, v || '—', e] as [string, string, InfoEdit?]);
+  const copy = (key: string, text: string) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(key);
+    setTimeout(() => setCopied(c => (c === key ? null : c)), 1400);
+  };
+  const canOpen = rows.length > 0;
+  return (
+    <div className="relative min-w-0">
+      <div
+        role={canOpen ? 'button' : undefined}
+        tabIndex={canOpen ? 0 : undefined}
+        aria-expanded={canOpen ? open : undefined}
+        title={canOpen ? `Copy ${label.toLowerCase()} details` : undefined}
+        onClick={(e) => { if (!canOpen || (e.target as HTMLElement).closest('input,button,select,a')) return; setOpen(o => !o); }}
+        onKeyDown={(e) => { if (canOpen && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setOpen(o => !o); } }}
+        className={`group h-full min-w-0 px-4 py-2.5 ${last ? '' : 'md:border-r border-[#EEEEF3]'} ${canOpen ? 'cursor-pointer hover:bg-[#FAFBFF] transition-colors' : ''} ${open ? 'bg-[#F6F9FF]' : ''}`}
+      >
+        <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#9A9AAA] leading-tight">
+          {label}
+          {canOpen && <Copy className={`ml-auto w-3 h-3 text-[#8A8A9A] transition-opacity ${open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} aria-hidden />}
+        </p>
+        <div className="mt-0.5 text-[13px] font-semibold text-[#030213] flex items-center gap-1 min-w-0 leading-tight">{children}</div>
+        {sub && <div className="mt-0.5 text-[11px] text-[#6A6A7A] truncate leading-tight">{sub}</div>}
+      </div>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className={`absolute top-full mt-1 z-40 w-[272px] rounded-xl border border-[#E0E0E6] bg-white shadow-lg p-1.5 ${last ? 'right-0' : 'left-0'}`}>
+            <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A0A0B0]">{label}</span>
+              <button type="button" onClick={() => copy('__all', rows.map(([k, v]) => `${k}: ${v}`).join('\n'))}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F62D6] hover:underline">
+                {copied === '__all' ? <Check className="w-3 h-3" strokeWidth={3} /> : <Copy className="w-3 h-3" />}
+                {copied === '__all' ? 'Copied' : 'Copy all'}
+              </button>
+            </div>
+            {rows.map(([k, v, edit]) => (
+              <div key={k} className="group/row flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-[#F6F7FA] transition-colors">
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-[10px] text-[#8A8A9A] leading-tight">
+                    {k}
+                    {saved === k && <span className="inline-flex items-center gap-0.5 text-[#15803D] font-semibold"><Check className="w-2.5 h-2.5" strokeWidth={3} />Saved</span>}
+                  </span>
+                  {edit && editing === k ? (
+                    <select autoFocus value={edit.options.includes(v) ? v : ''} aria-label={k}
+                      onChange={(e) => { edit.onChange(e.target.value); setEditing(null); setSaved(k); setTimeout(() => setSaved(x => (x === k ? null : x)), 1600); }}
+                      onBlur={() => setEditing(null)}
+                      className="mt-0.5 w-full h-7 px-1.5 text-[12px] text-[#030213] border border-[#C8D8FC] rounded-md bg-white outline-none focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20">
+                      {!edit.options.includes(v) && <option value="" disabled>Select {k.toLowerCase()}</option>}
+                      {edit.options.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : (
+                    <span className="block text-[12px] text-[#030213] leading-snug break-words">{v}</span>
+                  )}
+                </span>
+                {edit && editing !== k && (
+                  <button type="button" onClick={() => setEditing(k)} title={`Change ${k.toLowerCase()}`}
+                    className="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-md text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors">
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                )}
+                {v !== '—' && (
+                  <button type="button" onClick={() => copy(k, v)} title={`Copy ${k.toLowerCase()}`}
+                    className={`flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-md transition-colors ${copied === k ? 'text-[#15803D] bg-[#DCFCE7]' : 'text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF]'}`}>
+                    {copied === k ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const QuickEditCase = lazy(() => import('./QuickCreateCasePage'));
+// Lazy too: OrderForm's imports lead back here (rules.ts), a static import breaks load order.
+const OrderFormFullView = lazy(() => import('../newCase/OrderForm').then(m => ({ default: m.OrderFormFullView })));
+import {
+  EMAIL_REPLY_DEMO_CASE_ID, DEMO_REPLY_ATTACHMENTS, DEMO_REPLY_BODY, DEMO_REPLY_PROPOSED, REPLY_FIELD_LABEL, formatReplyValue,
+  useEmailReplyDemo, linkAttachment, unlinkAttachment, applyReplyChanges, addDemoThreadMsg,
+  mergeEmailReplyDemo, replyActionFor, replyNeedsAction, replyActionLabel,
+  type ReplyAttachment, type ReplyFieldValues, type DemoThreadMsg,
+} from '../data/emailReplyDemo';
 import RelatedCasesCard, { RelationshipPill } from '../components/RelatedCasesCard';
 import RescanDecisionModal from '../components/RescanDecisionModal';
 import type { Case as RescanCase } from './CasesPage';
-import { CURRENT_USER } from './CasesPage';
+import { CURRENT_USER, SourceIcon } from './CasesPage';
 import { recordDispatch, updateDispatch, useDispatchRecord } from '../data/dispatchRecords';
 import type { DispatchRecord } from '../data/dispatchRecords';
 import CreatedByIcon from '../components/CreatedByIcon';
@@ -71,6 +179,8 @@ import {
 } from '../data/rescanDetection';
 import { DENTURE_SERVICES, DENTURE_STAGES, archLabel, isDentureService, findFollowUpMatch, nextStageRow, stageOrdersFor, stageRowsFor, stageRowsFromOrders, isoToCaseDate as isoToStageDate, caseDateToISO, type StageRow } from '../data/dentureStages';
 import { StageDatePicker, StageStatusCell } from '../components/DentureStages';
+import EmailComposer, { type EmailComposerHandle, type ComposerFile } from '../components/EmailComposer';
+import { portalOrderFormModel } from '../newCase/portalOrderForm';
 
 // Conversation hub entry point — parked while the CareStack flow is reviewed.
 const SHOW_CONVERSATION_HUB = false;
@@ -264,6 +374,12 @@ function fillMissingForScore(c: CaseForDetail): CaseForDetail {
   };
 }
 
+// ─── Email reply demo — saved changes and linked files on the case ──────────
+function useEmailReplyDemoCase(c: CaseForDetail): CaseForDetail {
+  const demo = useEmailReplyDemo();
+  return useMemo(() => mergeEmailReplyDemo(c, demo), [c, demo]);
+}
+
 interface CaseDetailPageProps {
   caseData: CaseForDetail;
   onBack: () => void;
@@ -319,6 +435,9 @@ interface CaseDetailPageProps {
   canMarkReceived?: boolean;
   /** The Delivery Date field follows caseData.requestedDelivery when the host moves it (the New Case Flow demo). Off for the Cases page. */
   followRequestedDelivery?: boolean;
+  /** 7-Dec · Portal v2 (Flows only): the case in a wide main column with every action for it in a Quick actions
+      column on the right. Left out, the page is exactly as before. */
+  layout?: 'classic' | 'v2';
 }
 
 /**
@@ -357,7 +476,7 @@ const PICKABLE_STATUSES = (Object.keys(STATUS_MAP) as CaseStatus[]).filter(st =>
 // Live-portal status control: a split pill (status | ▾). The left half shows
 // the current status; the ▾ opens the status list with the current one ticked.
 // Picking hands the status to the host, which applies it or asks first.
-function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: CaseStatus) => void }) {
+function StatusDropdown({ status, onPick, uat }: { status: CaseStatus; onPick?: (s: CaseStatus) => void; /** UAT: a gradient split pill, or a plain pill when it can't be changed. */ uat?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -373,9 +492,9 @@ function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: C
 
   return (
     <div ref={ref} className="relative inline-flex">
-      <div className="inline-flex items-stretch rounded-full overflow-hidden text-[13px] font-semibold" style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}>
+      <div className={`inline-flex items-stretch rounded-full overflow-hidden text-[13px] font-semibold ${uat && pickable ? 'text-white bg-gradient-to-r from-[#8F86F2] to-[#3578E5]' : ''}`} style={uat && pickable ? undefined : { background: s.bg, color: s.color, border: `1px solid ${uat ? s.bg : s.border}` }}>
         <span className="inline-flex items-center gap-1.5 pl-3 pr-3 py-1.5">
-          <CheckCircle2 className="w-4 h-4 text-[#2E7D32]" />
+          {(!uat || pickable) && <CheckCircle2 className={`w-4 h-4 ${uat ? 'text-white' : 'text-[#2E7D32]'}`} />}
           {s.label}
         </span>
         {pickable && (
@@ -385,7 +504,7 @@ function StatusDropdown({ status, onPick }: { status: CaseStatus; onPick?: (s: C
             aria-haspopup="listbox"
             aria-expanded={open}
             className="px-2.5 flex items-center hover:brightness-95 transition"
-            style={{ background: s.border, color: s.color }}
+            style={uat ? { borderLeft: '1px solid rgba(255,255,255,.45)' } : { background: s.border, color: s.color }}
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
@@ -1450,7 +1569,10 @@ function CaseSummaryOverview({
   onOpenDraft,
   readOnlyStatus = false,
   canReceive = true,
+  v2 = false,
 }: {
+  /** 7-Dec · Portal v2: cards in the Lab Work listing's style (compact, step timeline, no filler). */
+  v2?: boolean;
   /** Clinics can't change a status; their only route is receiving. */
   readOnlyStatus?: boolean;
   /** False while the lab doesn't have the case yet: no receiving on the cards, denture stages included. */
@@ -1464,6 +1586,7 @@ function CaseSummaryOverview({
   /** "Mark as Received" — the host confirms receipt (date/time, user, notes). */
   onMarkReceived?: (si: ServiceItem) => void;
 }) {
+  const { live } = useUatLook();
   // Per-card status state — starts from the service item's initial status
   const [cardStatuses, setCardStatuses] = useState<Record<string, CaseStatus>>(
     () => Object.fromEntries(serviceItems.map(si => [si.id, si.status])) as Record<string, CaseStatus>
@@ -1478,6 +1601,9 @@ function CaseSummaryOverview({
   const [addedStages, setAddedStages] = useState<Record<string, StageRow[]>>({});
   const [receivedStages, setReceivedStages] = useState<Set<string>>(new Set());
   const [stagePickerFor, setStagePickerFor] = useState<ServiceItem | null>(null);
+  // 11-Dec: every service (and each stage of a staged one) carries its own score.
+  const { scoreCase: scoreSvc } = useCaseScoring();
+  const svcScoreOf = (si: ServiceItem): ScoredService | undefined => scoreSvc({ ...caseData, serviceItems: [si] } as any).services[0];
   const dentureRowsOf = (si: ServiceItem): StageRow[] =>
     [...stageRowsFor(caseData.id, caseData.createdAt, si), ...(addedStages[si.id] ?? [])]
       .map(r => receivedStages.has(`${si.id}::${r.stage}`) ? { ...r, status: 'delivered' as CaseStatus } : r)
@@ -1492,7 +1618,7 @@ function CaseSummaryOverview({
   );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr gap-4" onClick={() => setOpenStatusId(null)}>
+    <div className={v2 ? "grid grid-cols-1 xl:grid-cols-2 gap-3 items-start" : "grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr gap-4"} onClick={() => setOpenStatusId(null)}>
       {/* Latest card: a linked draft prescription, only its new stage(s) are drafts. */}
       {drafts.map(d => (
         <div
@@ -1558,6 +1684,7 @@ function CaseSummaryOverview({
           ? dateEdits[dateKey]
           : isDentureService(si.name) ? (nextStage?.date ?? null) : si.deliveryDate;
         const countdown    = deliveryCountdown(cardDelivery);
+        const svcScore     = svcScoreOf(si);
         const countdownTone =
           countdown?.tone === 'overdue' ? 'bg-[#FFEBEE] text-[#C62828] border-[#F9DCDC]' :
           countdown?.tone === 'today'   ? 'bg-[#FFF7ED] text-[#B45309] border-[#FED7AA]' :
@@ -1568,42 +1695,52 @@ function CaseSummaryOverview({
           <div
             key={si.id}
             onClick={() => { setOpenStatusId(null); onSelectService(si.id); }}
-            className="relative bg-white border border-[#E0E0E6] rounded-xl p-5 hover:shadow-md hover:border-[#C8C0F0] transition-all cursor-pointer group flex flex-col gap-3 overflow-hidden"
+            className={v2
+              ? "relative bg-white border border-[#E0E0E6] rounded-xl px-4 py-3 hover:shadow-[0_4px_14px_rgba(3,2,19,0.07)] transition-shadow cursor-pointer group flex flex-col gap-2.5"
+              : "relative bg-white border border-[#E0E0E6] rounded-xl p-5 hover:shadow-md hover:border-[#C8C0F0] transition-all cursor-pointer group flex flex-col gap-3 overflow-hidden"}
           >
-            {/* ── Decorative dental-arch corner cue ── */}
-            <img
+            {/* ── Decorative dental-arch corner cue (gives way to the service score) ── */}
+            {!v2 && !svcScore?.configured && <img
               src="/dental-arch.svg"
               alt=""
               aria-hidden
               className="absolute top-2 right-2 w-10 h-10 opacity-30 pointer-events-none select-none"
               draggable={false}
-            />
+            />}
 
             {/* ── Header row: icon + name + status dropdown ── */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className={`flex items-center min-w-0 ${v2 ? 'gap-2.5' : 'gap-3'}`}>
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  className={v2 ? 'w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0' : 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0'}
                   style={{ background: iStyle.bg }}
                 >
-                  <span className="text-base font-bold" style={{ color: iStyle.color }}>
+                  <span className={v2 ? 'text-sm font-bold' : 'text-base font-bold'} style={{ color: iStyle.color }}>
                     {si.name.charAt(0)}
                   </span>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-[#030213]">{si.name}</p>
-                  <p className="text-[11px] text-[#717182]">
+                <div className="min-w-0">
+                  <p className={v2 ? 'text-[14px] font-semibold text-[#030213] truncate' : 'text-sm font-semibold text-[#030213]'}>{si.name}</p>
+                  <p className={v2 ? 'text-xs text-[#5A5568] truncate' : 'text-[11px] text-[#717182]'}>
                     {(() => {
                       const st = getStaging(si);
                       if (st?.mode === 'catalog') return `${dentureRowsOf(si).length} stages`;
                       if (st?.mode === 'phased')  return 'Phasing enabled';
                       return si.phases ? `${si.phases.length} phases` : 'Single phase';
                     })()}
+                    {v2 && <span className="text-[#8A8A9A]"> · Updated {caseData.updatedAt}</span>}
                   </p>
-                  <p className="text-[10px] text-[#A0A0B0] mt-0.5">Updated: {caseData.updatedAt}</p>
+                  {!v2 && <p className="text-[10px] text-[#A0A0B0] mt-0.5">Updated: {caseData.updatedAt}</p>}
                 </div>
               </div>
 
+              <div className="flex items-center gap-2 flex-shrink-0">
+              {/* 11-Dec: the service's own score (a staged service averages its stages). */}
+              {!live && svcScore?.configured && (
+                <span onClick={(e) => e.stopPropagation()} className="relative z-10">
+                  <ScoreBadge score={partScore(si.name, svcScore)} size="xs" />
+                </span>
+              )}
               {/* Clickable status pill → opens per-card status-change dropdown */}
               <div className={`relative flex-shrink-0 z-10 ${dentureRows ? "hidden" : ""}`} onClick={(e) => e.stopPropagation()}>
                 <button
@@ -1638,9 +1775,22 @@ function CaseSummaryOverview({
                   </div>
                 )}
               </div>
+              </div>
             </div>
 
-            {/* ── Info strip — quick prescription facts (tooth count, material, shade, order type, files) ── */}
+            {v2 ? (
+              /* Listing-style facts: plain chips, files as counts at the end. */
+              <div className="flex items-center flex-wrap gap-1.5">
+                {[isDentureService(si.name) && toothCount > 0 ? archLabel(si.fdi ?? []) : `${toothCount} ${toothCount === 1 ? 'tooth' : 'teeth'}`, si.material ?? '—', `Shade ${si.shade ?? '—'}`].map((t, k) => (
+                  <span key={k} className="inline-flex items-center h-6 px-2 rounded-md bg-[#F6F7FA] border border-[#EDEDF2] text-[11px] font-medium text-[#3A3A4A]">{t}</span>
+                ))}
+                <span className={`inline-flex items-center h-6 px-2 rounded-md border text-[11px] font-semibold ${isNHS ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]' : isPrivate ? 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]' : 'bg-[#F6F7FA] text-[#3A3A4A] border-[#EDEDF2]'}`}>{orderType}</span>
+                <span className="ml-auto inline-flex items-center gap-3 text-[11px] text-[#5A5568]">
+                  <span className="inline-flex items-center gap-1" title={`${scanCount} scan file${scanCount === 1 ? '' : 's'}`}><ScanLine className="w-3.5 h-3.5" aria-hidden />{scanCount}</span>
+                  <span className="inline-flex items-center gap-1" title={`${attachCount} attachment${attachCount === 1 ? '' : 's'}`}><Paperclip className="w-3.5 h-3.5" aria-hidden />{attachCount}</span>
+                </span>
+              </div>
+            ) : (
             <div className="flex items-center flex-wrap gap-1.5">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F8F9FC] text-[#5A5568] border border-[#E0E0E6]">
                 {isDentureService(si.name) && toothCount > 0 ? archLabel(si.fdi ?? []) : `${toothCount} ${toothCount === 1 ? 'tooth' : 'teeth'}`}
@@ -1670,6 +1820,7 @@ function CaseSummaryOverview({
                 {attachCount}
               </span>
             </div>
+            )}
 
             {/* ── Phase progress (multi-phase services only) — hidden for
                 staged services, which use the phase-order strip instead. ── */}
@@ -1709,8 +1860,14 @@ function CaseSummaryOverview({
                   const received = receivedStages.has(key);
                   const closed = r.status === 'completed' || r.status === 'delivered';
                   return (
-                    <div key={r.stage} className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 ${r.doneEarlier ? 'bg-[#FAFAFB]' : 'bg-white'}`}>
-                      <p className={`flex-1 basis-[110px] min-w-0 text-xs font-semibold truncate ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
+                    <div key={r.stage} className={`flex items-center gap-x-2 gap-y-1 px-3 py-1.5 ${v2 ? '' : 'flex-wrap '}${r.doneEarlier ? 'bg-[#FAFAFB]' : 'bg-white'}`}>
+                      <p className={`flex-1 min-w-0 text-xs font-semibold truncate ${v2 ? '' : 'basis-[110px] '} ${r.doneEarlier ? 'text-[#717182]' : 'text-[#030213]'}`}>{r.stage}</p>
+                      {(() => {
+                        const st = svcScore?.stages?.find(x => x.name === r.stage);
+                        return st && !r.doneEarlier && !live
+                          ? <ScoreBadge score={partScore(`${si.name} · ${r.stage}`, st)} size="xxs" />
+                          : <span className="w-[22px] flex-shrink-0" aria-hidden />;
+                      })()}
                       <StageStatusCell row={r} size="xs" />
                       {r.doneEarlier ? (
                         <span className="w-[124px] text-[11px] text-[#A0A0B0] whitespace-nowrap text-right">{r.date ? `Done ${r.date}` : 'Done'}</span>
@@ -1724,7 +1881,7 @@ function CaseSummaryOverview({
                         />
                       )}
                       {/* Receiving — at the end of the row (undo while it's local). */}
-                      <span className="w-[112px] flex justify-end">
+                      <span className={v2 ? 'flex-shrink-0 flex justify-end' : 'w-[112px] flex justify-end'}>
                         {canReceive && !r.doneEarlier && (!closed || received) && (
                           <button
                             type="button"
@@ -1741,7 +1898,7 @@ function CaseSummaryOverview({
                             }`}
                           >
                             <Check className="w-3 h-3" strokeWidth={3} />
-                            {received ? 'Received' : 'Mark received'}
+                            {received ? 'Received' : v2 ? 'Receive' : 'Mark received'}
                           </button>
                         )}
                       </span>
@@ -1753,12 +1910,38 @@ function CaseSummaryOverview({
             /* ── Mini pipeline timeline — click to open full timeline modal ── */
             <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
               <div className="flex-1 min-w-0">
+                {v2 ? (() => {
+                  const STEPS = ['Created', 'Sent to lab', 'In production', 'Quality check', 'Shipped', 'Delivered'];
+                  const STEP_OF: Record<CaseStatus, number> = { draft: 0, new: 0, 'sent-for-review': 0, 'ready-for-dispatch': 0, submitted: 1, 'on-hold': 1, 'in-production': 2, refinement: 2, 'quality-check': 3, shipped: 4, delivered: 5, completed: 6 };
+                  const step = STEP_OF[currentStatus] ?? 0;
+                  const stopped = currentStatus === 'on-hold' ? 'On hold' : currentStatus === 'refinement' ? 'Refinement' : null;
+                  return (
+                    <button type="button" onClick={() => onOpenTimeline?.()} title="Open the full case timeline" className="w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+                      <ol className="flex items-start" aria-label="Progress">
+                        {STEPS.map((label, i) => {
+                          const done = i < step, current = i === step, hold = current && stopped;
+                          return (
+                            <li key={label} className="flex-1 flex flex-col items-center relative min-w-0">
+                              {i > 0 && <span aria-hidden className={`absolute top-[6px] right-1/2 w-full h-[2px] ${i <= step ? 'bg-[#4D8EF7]' : 'bg-[#E6E6EC]'}`} />}
+                              <span className={`relative z-[1] w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 ${done ? 'bg-[#4D8EF7] border-[#4D8EF7] text-white' : hold ? 'bg-white border-[#BE123C]' : current ? 'bg-white border-[#4D8EF7]' : 'bg-white border-[#D4D4DC]'}`}>
+                                {done && <Check className="w-2 h-2" strokeWidth={4} aria-hidden />}
+                                {current && <span className={`w-1.5 h-1.5 rounded-full ${hold ? 'bg-[#BE123C]' : 'bg-[#4D8EF7]'}`} />}
+                              </span>
+                              <span className={`mt-1 text-[10.5px] text-center leading-tight truncate max-w-full px-0.5 ${current ? (hold ? 'font-semibold text-[#BE123C]' : 'font-semibold text-[#030213]') : done ? 'text-[#3A3A4A]' : 'text-[#8A8A9A]'}`}>{hold ? stopped : label}</span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </button>
+                  );
+                })() : (
                 <ServiceMiniTimeline
                   status={currentStatus}
                   onClick={() => onOpenTimeline?.()}
                 />
+                )}
               </div>
-              <div className="flex-shrink-0 flex items-center gap-1.5">
+              <div className={v2 ? 'hidden' : 'flex-shrink-0 flex items-center gap-1.5'}>
                 {/* Editable in place — the service's delivery date. */}
                 <input
                   type="date"
@@ -1778,13 +1961,23 @@ function CaseSummaryOverview({
             )}
 
             {/* Fills any leftover height (cards share one row height) with a very faint icon. */}
-            {summaryFiller}
+            {!v2 && summaryFiller}
 
             {/* ── Footer: delivery date + countdown + action ── */}
             <div
-              className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3 border-t border-[#F0EFF6] mt-auto"
+              className={`flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-[#F0EFF6] mt-auto ${v2 ? 'pt-2.5' : 'pt-3'}`}
               onClick={(e) => e.stopPropagation()}
             >
+              {v2 && !dentureRows && (
+                <label className="flex items-center gap-1.5 text-xs text-[#5A5568]">
+                  Due
+                  <input type="date" value={cardDelivery ? caseDateToISO(cardDelivery) : ''} disabled={isReceived}
+                    aria-label={`${si.name} delivery date`}
+                    onChange={(e) => setDateEdits(prev => ({ ...prev, [dateKey]: e.target.value ? isoToStageDate(e.target.value) : null }))}
+                    className="h-7 px-2 text-xs font-medium text-[#030213] border border-[#E0E0E6] rounded-md bg-white outline-none focus:border-[#4D8EF7] hover:border-[#C8D8FC] disabled:bg-transparent disabled:border-transparent disabled:px-0" />
+                  {countdown && !isReceived && <span className={`px-1.5 py-px rounded-full border text-[11px] font-semibold whitespace-nowrap ${countdownTone}`}>{countdown.label}</span>}
+                </label>
+              )}
               <div className="flex items-center gap-2 ml-auto">
                 {/* Denture — receiving happens per stage (tick above); the
                     card's main action orders the next stage(s). */}
@@ -1826,7 +2019,7 @@ function CaseSummaryOverview({
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Received
                   </span>
-                ) : onMarkReceived ? (
+                ) : onMarkReceived && (!live || (readOnlyStatus && cardStatuses[si.id] === 'shipped')) ? (
                   <button
                     onClick={(e) => { e.stopPropagation(); onMarkReceived(si); }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] text-white hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap"
@@ -1837,10 +2030,12 @@ function CaseSummaryOverview({
                 ) : null}
                 <button
                   onClick={(e) => { e.stopPropagation(); onSelectService(si.id); }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4D8EF7] hover:bg-[#EEF4FF] transition-colors border border-[#C8D8FC] whitespace-nowrap"
+                  className={v2
+                    ? "inline-flex items-center gap-0.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors whitespace-nowrap"
+                    : "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4D8EF7] hover:bg-[#EEF4FF] transition-colors border border-[#C8D8FC] whitespace-nowrap"}
                 >
                   Details
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  {v2 ? <ChevronRight className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
@@ -1883,7 +2078,7 @@ function CaseSummaryOverview({
 //   Details  — service phases (or single "Mark as Received") + status + delivery
 //   Invoice  — matched invoice lines for this case
 //   Shipping — shipment tracking
-type ServiceSubTab = 'details' | 'invoice' | 'shipping' | 'communications';
+type ServiceSubTab = 'details' | 'timeline' | 'invoice' | 'shipping' | 'communications';
 
 const PHASE_STATUS_MAP: Record<string, { label: string; bg: string; color: string; border: string; dot: string }> = {
   pending:      { label: 'Pending',     bg: '#F3F3F5', color: '#5A5568', border: '#E0E0E6', dot: '#A0A0B0' },
@@ -2073,6 +2268,106 @@ interface ConvMsg {
   tag?: string;
   /** Small line under the bubble — e.g. where an inbox message came from. */
   note?: string;
+  /** Sent by the scoring automation — badged "Automatic", as the live hub does. */
+  auto?: boolean;
+  /** Email replies — the earlier emails quoted under the new text. Collapsed
+      behind "View thread" so the dentist's new message reads first (DS-2460). */
+  quoted?: string;
+  quotedCount?: number;
+  /** Files attached to an inbound email — preview and link to case (DS-2457). */
+  attachments?: ReplyAttachment[];
+  /** A record line in the thread (e.g. "Order form updated"), not a message. */
+  system?: boolean;
+  /** Emails written in the open composer keep their formatting. */
+  html?: string;
+  /** Files the lab attached to an email it sent. */
+  sentFiles?: ComposerFile[];
+}
+
+// The earlier emails of a thread, quoted the way a mail client does, newest first.
+function quoteThread(emails: { name: string; date: string; time: string; body: string }[]): string {
+  return emails
+    .slice()
+    .reverse()
+    .map(e => `On ${e.date} at ${e.time}, ${e.name} wrote:\n${e.body.split('\n').map(l => `> ${l}`).join('\n')}`)
+    .join('\n\n');
+}
+
+// "View thread" — the quoted earlier emails under a reply, collapsed by default.
+function QuotedThread({ text, count }: { text: string; count?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2 pt-2 border-t border-[#030213]/10">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4D8EF7] hover:text-[#3578E5]"
+        aria-expanded={open}
+      >
+        <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+        {open ? 'Hide thread' : `View thread${count ? ` · ${count} earlier email${count === 1 ? '' : 's'}` : ''}`}
+      </button>
+      {open && (
+        <pre className="mt-2 pl-2.5 border-l-2 border-[#C8D8FC] text-[11px] text-[#717182] whitespace-pre-wrap font-sans leading-relaxed">{text}</pre>
+      )}
+    </div>
+  );
+}
+
+// Attachments on a dentist's email — eye to preview, then link to the case.
+function ReplyAttachments({ files, linkedIds, onPreview, onLink, onUnlink }: {
+  files: ReplyAttachment[];
+  linkedIds: string[];
+  onPreview: (a: ReplyAttachment) => void;
+  onLink: (a: ReplyAttachment) => void;
+  onUnlink?: (a: ReplyAttachment) => void;
+}) {
+  return (
+    <div className="mt-2.5 pt-2.5 border-t border-[#030213]/10">
+      <p className="flex items-center gap-1 text-[10px] font-semibold text-[#717182] mb-1.5">
+        <Paperclip className="w-3 h-3" /> {files.length} attachment{files.length === 1 ? '' : 's'}
+      </p>
+      <ul className="space-y-1.5">
+        {files.map(a => {
+          const Icon = ATTACHMENT_ICON[a.kind];
+          const linked = linkedIds.includes(a.id);
+          return (
+            <li key={a.id} className="flex items-center gap-2 bg-white border border-[#E0E0E6] rounded-lg pl-2 pr-1 py-1">
+              <span className="w-7 h-7 rounded-md bg-[#F3F3F5] flex items-center justify-center flex-shrink-0"><Icon className="w-3.5 h-3.5 text-[#5A5568]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-[#030213] truncate">{a.name}</span>
+                <span className={`block text-[10px] ${linked ? 'text-[#15803D] font-semibold' : 'text-[#A0A0B0]'}`}>{linked ? 'Linked to case' : a.size}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onPreview(a)}
+                title={`Preview ${a.name}`}
+                aria-label={`Preview ${a.name}`}
+                className="w-7 h-7 rounded-md text-[#717182] hover:text-[#4D8EF7] hover:bg-[#EEF4FF] flex items-center justify-center transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+              </button>
+              {linked ? (
+                onUnlink && (
+                  <button type="button" onClick={() => onUnlink(a)} title="Remove it from the case’s files" className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#D4183D] hover:border-[#FECACA] transition-colors">
+                    <Unlink className="w-3 h-3" /> Unlink
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onLink(a)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#1565C0] bg-white border border-[#C8D8FC] hover:bg-[#EEF4FF] transition-colors"
+                >
+                  <Link2 className="w-3 h-3" /> Link to case
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 // First meaningful line of an email body — the quoted preview in replies.
@@ -2101,7 +2396,40 @@ function InfoTip({ text }: { text: string }) {
 }
 
 // A single conversation bubble — channel-aware (email = blue, whatsapp = green).
-function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boolean }) {
+function ChannelBubble({ msg, showChannel, linkedIds = [], onPreview, onLink, onUnlink, onReply, children }: {
+  msg: ConvMsg;
+  showChannel?: boolean;
+  /** Attachments already linked to the case. */
+  linkedIds?: string[];
+  onPreview?: (a: ReplyAttachment) => void;
+  onLink?: (a: ReplyAttachment) => void;
+  onUnlink?: (a: ReplyAttachment) => void;
+  /** Inbound email — answer it in the same thread (DS-2459). */
+  onReply?: (m: ConvMsg) => void;
+  /** Extra content under the bubble — e.g. the reply's proposed changes. */
+  children?: React.ReactNode;
+}) {
+  // A record line, not a message — full width in the message column.
+  if (msg.system) {
+    return (
+      <div className="flex gap-2.5">
+        {/* Same column as the message bubbles: an avatar-wide gap, then full width. */}
+        <span className="w-8 flex-shrink-0" aria-hidden />
+        <div className="flex-1 min-w-0 flex items-start gap-2 px-3 py-2.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0]">
+          <ClipboardCheck className="w-3.5 h-3.5 text-[#15803D] flex-shrink-0 mt-px" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#030213]">{msg.subject}</p>
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {msg.body.split('\n').filter(Boolean).map(line => (
+                <span key={line} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#BBF7D0] text-[#2F4F3A]">{line}</span>
+              ))}
+            </div>
+            <p className="text-[10px] text-[#A0A0B0] mt-1.5">{msg.name} · {msg.time}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const out = msg.dir === 'out';
   const wa = msg.channel === 'whatsapp';
   const ChIcon = wa ? MessageCircle : Mail;
@@ -2124,6 +2452,7 @@ function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boole
           <span className="text-xs font-semibold text-[#030213]">{msg.name}</span>
           <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-px rounded ${msg.tag ? 'bg-[#ECFEFF] text-[#0F766E]' : out ? 'bg-[#EEF4FF] text-[#1565C0]' : 'bg-[#F3F3F5] text-[#717182]'}`}>{msg.tag ?? (out ? 'Lab' : 'Dentist')}</span>
           {msg.urgent && <UrgentBadge />}
+          {msg.auto && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-px rounded bg-[#F3F3F5] text-[#717182]">Automatic</span>}
           {showChannel && (
             <span className={`inline-flex items-center gap-0.5 text-[9px] font-semibold ${wa ? 'text-[#15803D]' : 'text-[#1565C0]'}`}>
               <ChIcon className="w-2.5 h-2.5" />{wa ? 'WhatsApp' : 'Email'}
@@ -2149,13 +2478,47 @@ function ChannelBubble({ msg, showChannel }: { msg: ConvMsg; showChannel?: boole
               <p className="text-[10px] text-[#A0A0B0] italic truncate">“{msg.replyTo.snippet}”</p>
             </div>
           )}
-          <pre className="text-xs text-[#030213] whitespace-pre-wrap font-sans leading-relaxed">{msg.body}</pre>
+          {msg.html ? (
+            <div
+              className="text-xs text-[#030213] leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#1565C0] [&_a]:underline"
+              // Sanitised by cleanEmailHtml when it was sent.
+              dangerouslySetInnerHTML={{ __html: msg.html }}
+            />
+          ) : (
+            <pre className="text-xs text-[#030213] whitespace-pre-wrap font-sans leading-relaxed">{msg.body}</pre>
+          )}
+          {!wa && msg.sentFiles && msg.sentFiles.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {msg.sentFiles.map((f, i) => (
+                <span key={`${f.name}-${i}`} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/70 border border-[#E0E0E6] text-[10px] text-[#030213]">
+                  <Paperclip className="w-3 h-3 text-[#717182]" /> {f.name} <span className="text-[#A0A0B0]">{f.size}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {!wa && msg.attachments && msg.attachments.length > 0 && onPreview && onLink && (
+            <ReplyAttachments files={msg.attachments} linkedIds={linkedIds} onPreview={onPreview} onLink={onLink} onUnlink={onUnlink} />
+          )}
+          {!wa && msg.quoted && <QuotedThread text={msg.quoted} count={msg.quotedCount} />}
         </div>
         {msg.note && <p className="text-[10px] text-[#A0A0B0] mt-1">{msg.note}</p>}
+        {onReply && !wa && !out && (
+          <button
+            type="button"
+            onClick={() => onReply(msg)}
+            className="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#1565C0] hover:border-[#C8D8FC] transition-colors"
+          >
+            <Reply className="w-3 h-3" /> Reply
+          </button>
+        )}
+        {children}
       </div>
     </div>
   );
 }
+
+/** The dentist's reply on the email demo case — the one with the changes. */
+const EMAIL_REPLY_DEMO_REPLY_ID = 'em5001-reply';
 
 // Seed a mock email + WhatsApp conversation for the case (prototype — local).
 function buildConversation(caseData: CaseForDetail, replied: boolean, missing: string[]): ConvMsg[] {
@@ -2172,20 +2535,35 @@ function buildConversation(caseData: CaseForDetail, replied: boolean, missing: s
   const emailSubject = missing.length
     ? fillTemplate(MISSING_INFO_EMAIL.subject, vars)
     : `Prescription received for Case ${caseData.id}`;
+  // The email reply demo (CASE-EM-5001): the automatic missing-info email, then
+  // the dentist's reply with attachments, changes to the order form and the
+  // earlier email quoted underneath — the four email scenarios start here.
+  if (caseData.id === EMAIL_REPLY_DEMO_CASE_ID) {
+    const first = { name: 'Smile Genius Lab', date: 'Yesterday', time: '16:20', body: emailBody };
+    return [
+      { id: 'em-1', channel: 'email', dir: 'out', name: first.name, initials: 'SG', date: first.date, time: first.time, subject: emailSubject, body: emailBody, auto: true },
+      {
+        id: EMAIL_REPLY_DEMO_REPLY_ID, channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '09:42',
+        subject: `Re: ${emailSubject}`, replyTo: { name: first.name, date: first.date, time: first.time, snippet: bodySnippet(emailBody) },
+        body: DEMO_REPLY_BODY, attachments: DEMO_REPLY_ATTACHMENTS,
+        quoted: quoteThread([first]), quotedCount: 1,
+      },
+    ];
+  }
   const msgs: ConvMsg[] = [
-    { id: 'em-1', channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '09:12', subject: emailSubject, body: emailBody },
+    { id: 'em-1', channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '09:12', subject: emailSubject, body: emailBody, auto: true },
     { id: 'wa-1', channel: 'whatsapp', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Yesterday', time: '10:40', body: `Hi Dr ${last}, just emailed you about case ${caseData.id} — happy to take the files over WhatsApp if that's quicker 👍` },
     { id: 'wa-2', channel: 'whatsapp', dir: 'in', name: dentist, initials: dInit, date: 'Yesterday', time: '11:05', body: `Thanks! I'll get the outstanding bits over shortly.` },
   ];
   if (replied) {
-    msgs.push({ id: 'em-2', channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:30', subject: `Re: ${emailSubject}`, replyTo: { name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', snippet: bodySnippet(emailBody) }, body: `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.` });
+    msgs.push({ id: 'em-2', channel: 'email', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:30', subject: `Re: ${emailSubject}`, replyTo: { name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', snippet: bodySnippet(emailBody) }, body: `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.`, quoted: quoteThread([{ name: 'Smile Genius Lab', date: 'Yesterday', time: '09:12', body: emailBody }]), quotedCount: 1 });
   } else {
     msgs.push({ id: 'wa-3', channel: 'whatsapp', dir: 'in', name: dentist, initials: dInit, date: 'Today', time: '08:15', body: `Uploading now — should be done in 10 mins 🙌` });
   }
   return msgs;
 }
 
-function ConversationPanel({ caseData, service, replied = false, onMarkReceived, initialTab = 'latest', pendingOutbound }: { caseData: CaseForDetail; service?: ServiceItem; replied?: boolean; onMarkReceived?: () => void; initialTab?: 'latest' | 'email' | 'whatsapp' | 'ai'; pendingOutbound?: { channel: Channel; body: string } | null }) {
+function ConversationPanel({ caseData, service, replied = false, onMarkReceived, initialTab = 'latest', pendingOutbound, initialReview = false }: { caseData: CaseForDetail; service?: ServiceItem; replied?: boolean; onMarkReceived?: () => void; initialTab?: 'latest' | 'email' | 'whatsapp' | 'ai'; pendingOutbound?: { channel: Channel; body: string } | null; /** Email reply demo — open Edit Case on the reply's changes straight away (?review=1). */ initialReview?: boolean }) {
   const { scoreCase } = useCaseScoring();
   const { toast } = useToast();
   // With a service → score that one; without → score the whole case.
@@ -2208,6 +2586,19 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   });
   const [draft, setDraft] = useState('');
   const [composeChannel, setComposeChannel] = useState<Channel>('email');
+
+  // ── Email replies (DS-2457 … DS-2460) ──────────────────────────────────────
+  // Replying in the thread works on every case; the attachments and the
+  // reviewed changes belong to the seeded demo case, whose state is stored so
+  // it outlives the drawer.
+  const isEmailDemo = caseData.id === EMAIL_REPLY_DEMO_CASE_ID;
+  const emailDemo = useEmailReplyDemo();
+  const [previewFile, setPreviewFile] = useState<ReplyAttachment | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(initialReview && isEmailDemo && !emailDemo.applied);
+  const [replyingTo, setReplyingTo] = useState<ConvMsg | null>(null);
+  // "Write a new email instead" — the composer stops answering the latest email.
+  const [freshEmail, setFreshEmail] = useState(false);
+  const composerRef = useRef<EmailComposerHandle>(null);
 
   // ── WhatsApp channel state ─────────────────────────────────────────────────
   // Manual WhatsApp obeys the lab's WhatsApp communication setting: off, or no
@@ -2297,18 +2688,31 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
     );
   }
 
-  const allMsgs = csMsgs.length || inboxMsgs.length ? [...msgs, ...inboxMsgs, ...csMsgs] : msgs;
-  const emailMsgs = allMsgs.filter(m => m.channel === 'email');
-  const waMsgs = allMsgs.filter(m => m.channel === 'whatsapp');
-  const shown = activeTab === 'email' ? emailMsgs : activeTab === 'whatsapp' ? waMsgs : allMsgs;
-  const hasReply = msgs.some(m => m.channel === 'email' && m.dir === 'in');
-
   // Follow-up emails thread under the original subject ("Re: …") and quote
   // which mail they answer.
   const threadSubject = (() => {
     const s = msgs.find(m => m.channel === 'email' && m.subject)?.subject;
     return s ? (s.startsWith('Re:') ? s : `Re: ${s}`) : undefined;
   })();
+
+  // What the lab and the dentist added to the demo thread after the seed.
+  const demoMsgs: ConvMsg[] = isEmailDemo ? emailDemo.thread.map((t: DemoThreadMsg) => {
+    const answered = [...msgs, ...emailDemo.thread].find(m => m.id === t.replyToId);
+    return {
+      id: t.id, channel: 'email', dir: t.dir, name: t.name,
+      initials: t.dir === 'out' ? 'SG' : nameInitials(t.name),
+      date: t.date, time: t.time, body: t.body,
+      subject: t.system ? 'Case updated from the dentist’s reply' : threadSubject,
+      replyTo: answered ? { name: answered.name, date: answered.date, time: answered.time, snippet: bodySnippet(answered.body) } : undefined,
+      quoted: t.quoted, quotedCount: t.quotedCount, system: t.system, html: t.html, sentFiles: t.sentFiles,
+    };
+  }) : [];
+
+  const allMsgs = [...msgs, ...demoMsgs, ...inboxMsgs, ...csMsgs];
+  const emailMsgs = allMsgs.filter(m => m.channel === 'email');
+  const waMsgs = allMsgs.filter(m => m.channel === 'whatsapp');
+  const shown = activeTab === 'email' ? emailMsgs : activeTab === 'whatsapp' ? waMsgs : allMsgs;
+  const hasReply = msgs.some(m => m.channel === 'email' && m.dir === 'in');
 
   // ── Compose from a case scoring template ────────────────────────────────────
   // "Use template" opens a compose MODAL (same model as the Settings preview):
@@ -2471,9 +2875,128 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
     if (urgentArmed) { setConfirmUrgentOpen(true); return; }
     deliver(t, false);
   };
+  // ── Reply in the thread (DS-2459) ──────────────────────────────────────────
+  // The lab answers the dentist's email from here: "Re:" the same subject, the
+  // earlier emails quoted underneath (collapsed, as the dentist's are).
+  const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const threadEmails = () => allMsgs.filter(m => m.channel === 'email' && !m.system && !m.tag);
+  // The composer answers the email the lab pressed Reply on, else the latest
+  // email from the dentist — so typing below just carries the thread on.
+  const latestInbound = [...allMsgs].reverse().find(m => m.channel === 'email' && m.dir === 'in' && !m.system && !m.tag) ?? null;
+  const replyTarget = freshEmail ? null : (replyingTo ?? latestInbound);
+  const startReply = (m: ConvMsg) => {
+    setReplyingTo(m);
+    setFreshEmail(false);
+    setComposeChannel('email');
+    requestAnimationFrame(() => composerRef.current?.focus());
+  };
+  const sendThreadReply = (html: string, body: string, files: ComposerFile[]) => {
+    if (!body) return;
+    const target = replyTarget;
+    const earlier = target ? threadEmails() : [];
+    const quoted = target ? quoteThread(earlier) : undefined;
+    const sentFiles = files.length ? files : undefined;
+    if (isEmailDemo) {
+      addDemoThreadMsg({ id: `em5001-out-${Date.now()}`, dir: 'out', name: 'Smile Genius Lab', date: 'Today', time: nowTime(), body, html, sentFiles, quoted, quotedCount: earlier.length || undefined, replyToId: target?.id });
+    } else {
+      setMsgs(prev => [...prev, { id: `new-${++idRef.current}`, channel: 'email', dir: 'out', name: 'Smile Genius Lab', initials: 'SG', date: 'Today', time: nowTime(), subject: target ? threadSubject : `${caseData.id} · ${caseData.patientName}`, replyTo: target ? quoteOf(target) : undefined, body, html, sentFiles, quoted, quotedCount: earlier.length || undefined }]);
+    }
+    recordEmail({
+      caseId: caseData.id,
+      trigger: 'manual',
+      recipientName: caseData.dentist,
+      recipientAddress: dentistEmailOnFile ?? `${caseData.dentist} (on file)`,
+      sender: MOCK_LAB_EMAIL,
+      subject: threadSubject,
+      body,
+    });
+    toast.success(target ? `Reply sent to ${caseData.dentist}, in the same email thread` : `Email sent to ${caseData.dentist}`);
+    setReplyingTo(null);
+    setFreshEmail(false);
+  };
+  // Demo only: the dentist answers the lab's reply, so the back and forth shows.
+  const lastDemo = emailDemo.thread.filter(t => !t.system).slice(-1)[0];
+  const awaitingDentist = isEmailDemo && lastDemo?.dir === 'out';
+  const simulateDentistAnswer = () => {
+    const earlier = threadEmails();
+    const answers = emailDemo.thread.filter(t => t.dir === 'in').length;
+    addDemoThreadMsg({
+      id: `em5001-in-${Date.now()}`, dir: 'in', name: caseData.dentist, date: 'Today', time: nowTime(),
+      body: answers === 0
+        ? `Thanks for checking. Yes, 21 to match 11: same shade and material. If anything else is missing just reply here.\n\nSophie`
+        : `Perfect, thank you.\n\nSophie`,
+      quoted: quoteThread(earlier), quotedCount: earlier.length, replyToId: lastDemo?.id,
+    });
+  };
+
+  // ── The reply's attachments (DS-2457) ──────────────────────────────────────
+  const linkToCase = (a: ReplyAttachment) => {
+    linkAttachment(a.id);
+    toast.success(`${a.name} linked to ${caseData.id}. It’s now in the case’s ${a.kind === 'scan' ? 'scan files' : 'attachments'}.`);
+  };
+
+  const unlinkFromCase = (a: ReplyAttachment) => {
+    unlinkAttachment(a.id);
+    toast.success(`${a.name} unlinked from ${caseData.id}. It stays on the email.`);
+  };
+
+  // ── Review and update from the reply (DS-2458) ─────────────────────────────
+  const svc0 = items[0];
+  const currentValues: ReplyFieldValues = {
+    teeth: svc0?.fdi ?? [],
+    material: svc0?.material ?? '',
+    shade: svc0?.shade ?? '',
+    requestedDelivery: caseData.requestedDelivery ?? '',
+  };
+  const proposedKeys = (Object.keys(DEMO_REPLY_PROPOSED) as (keyof ReplyFieldValues)[]);
+  const saveReview = (values: ReplyFieldValues) => {
+    const keys = Object.keys(values) as (keyof ReplyFieldValues)[];
+    const lines = keys.map(k => `${REPLY_FIELD_LABEL[k]}: ${formatReplyValue(k, currentValues[k])} → ${formatReplyValue(k, values[k])}`);
+    applyReplyChanges(values, CURRENT_USER, {
+      id: `em5001-sys-${Date.now()}`, dir: 'out', name: CURRENT_USER, date: 'Today', time: nowTime(),
+      body: lines.join('\n'), system: true,
+    });
+    setReviewOpen(false);
+    toast.success(`Case updated from ${caseData.dentist}’s reply: ${keys.map(k => REPLY_FIELD_LABEL[k]).join(', ')}`);
+  };
+  // The card under the reply: what it asks for, and the way into Edit Case.
+  const proposalCard = (
+    <div className={`mt-2 rounded-xl border px-3 py-2.5 ${emailDemo.applied ? 'bg-[#F0FDF4] border-[#BBF7D0]' : 'bg-[#FFFBEB] border-[#FDE68A]'}`}>
+      {emailDemo.applied ? (
+        <>
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#030213]"><CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" /> Reviewed and saved to the case by {emailDemo.appliedBy}</p>
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {(Object.keys(emailDemo.applied) as (keyof ReplyFieldValues)[]).map(k => (
+              <span key={k} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#BBF7D0] text-[#2F4F3A]">{REPLY_FIELD_LABEL[k]}: {formatReplyValue(k, emailDemo.applied![k])}</span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]"><Pencil className="w-3 h-3" /> This reply asks for changes to the case</p>
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {proposedKeys.map(k => (
+              <span key={k} className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#FDE68A] text-[#5A5568]">{REPLY_FIELD_LABEL[k]}: <span className="font-semibold text-[#030213]">{formatReplyValue(k, DEMO_REPLY_PROPOSED[k])}</span></span>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
+            <span className="text-[10px] text-[#717182]">Nothing on the case changes until you review and update.</span>
+            <button
+              type="button"
+              onClick={() => setReviewOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity"
+            >
+              Review and update <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const simulateReply = () => {
     const body = `Thanks — I've uploaded the missing files and updated the case. Please go ahead and start production.`;
-    setMsgs(prev => [...prev, { id: `reply-${++idRef.current}`, channel: 'email', dir: 'in', name: caseData.dentist, initials: nameInitials(caseData.dentist), date: 'Today', time: 'now', subject: threadSubject, replyTo: quoteOf(lastOutEmail), body }]);
+    setMsgs(prev => [...prev, { id: `reply-${++idRef.current}`, channel: 'email', dir: 'in', name: caseData.dentist, initials: nameInitials(caseData.dentist), date: 'Today', time: 'now', subject: threadSubject, replyTo: quoteOf(lastOutEmail), body, quoted: quoteThread(threadEmails()), quotedCount: threadEmails().length }]);
     // Recorded as well as shown, so the cases list flags the reply once this
     // drawer is closed — same as the WhatsApp side.
     recordInboundEmail({
@@ -2614,10 +3137,30 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
                       <span className="px-3 py-1 text-[10px] font-medium text-[#717182] bg-white border border-[#E0E0E6] rounded-full">{m.date}</span>
                     </div>
                   )}
-                  <ChannelBubble msg={m} showChannel={activeTab === 'latest'} />
+                  <ChannelBubble
+                    msg={m}
+                    showChannel={activeTab === 'latest'}
+                    linkedIds={emailDemo.linked}
+                    onPreview={setPreviewFile}
+                    onLink={linkToCase}
+                    onUnlink={unlinkFromCase}
+                    onReply={m.tag ? undefined : startReply}
+                  >
+                    {isEmailDemo && m.id === EMAIL_REPLY_DEMO_REPLY_ID && proposalCard}
+                  </ChannelBubble>
                 </Fragment>
               );
             })}
+
+            {/* Email demo: the lab replied — let the dentist answer back. */}
+            {awaitingDentist && activeTab !== 'whatsapp' && (
+              <div className="rounded-xl border border-dashed border-[#C8D8FC] bg-white px-4 py-3 flex flex-col items-center text-center gap-1.5">
+                <p className="text-[11px] text-[#717182]">Waiting on {caseData.dentist} to answer your reply.</p>
+                <button onClick={simulateDentistAnswer} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[#1565C0] bg-[#EEF4FF] border border-[#C8D8FC] hover:bg-[#E0EBFF] transition-colors">
+                  <Reply className="w-3.5 h-3.5" /> Simulate {caseData.dentist}’s answer
+                </button>
+              </div>
+            )}
 
             {/* Awaiting-reply nudge keeps the missing-info → score loop working */}
             {!hasReply && missing.length > 0 && onMarkReceived && (
@@ -2690,25 +3233,21 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
             </p>
           )}
           {composeChannel === 'email' ? (
-            /* Emails start from a draft, not free-typing: one click opens the
-               email draft modal seeded with this case's configured template —
-               switch template, edit everything, then send. */
-            <button
-              onClick={openEmailDraft}
-              className="w-full flex items-center gap-2.5 border border-[#E0E0E6] rounded-xl px-3 py-2.5 text-left hover:border-[#4D8EF7] hover:bg-[#F5F8FF] transition-colors group"
-              title={`Open an email draft to ${caseData.dentist}`}
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] flex items-center justify-center flex-shrink-0">
-                <Pencil className="w-3.5 h-3.5 text-[#4D8EF7]" />
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-medium text-[#030213]">Write email to {caseData.dentist}</span>
-                <span className="block text-[10px] text-[#A0A0B0] truncate">
-                  Opens a draft from your case scoring template — review and edit before sending.
-                </span>
-              </span>
-              <Send className="w-4 h-4 text-[#4D8EF7] opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-            </button>
+            /* An open email box (DS-2459 feedback): after the first email the
+               lab drives the conversation, so it writes freely — formatting,
+               attachments — in the case's thread. The template is one click
+               away ("Use template") for when items are still missing. */
+            <EmailComposer
+              ref={composerRef}
+              to={caseData.dentist}
+              toAddress={dentistEmailOnFile ?? undefined}
+              from={MOCK_LAB_EMAIL}
+              subject={replyTarget ? threadSubject : undefined}
+              replyingToName={replyTarget?.name}
+              onClearReplyTo={replyTarget ? () => { setReplyingTo(null); setFreshEmail(true); } : undefined}
+              onUseTemplate={openEmailDraft}
+              onSend={sendThreadReply}
+            />
           ) : (
             <>
               {/* Recipient — the case's dentist, the same recipient the manual
@@ -2747,6 +3286,102 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
             </>
           )}
         </div>
+      )}
+
+      {/* Attachment preview (DS-2457) — the eye icon on a reply's file. */}
+      {previewFile && (() => {
+        const Icon = ATTACHMENT_ICON[previewFile.kind];
+        const linked = emailDemo.linked.includes(previewFile.id);
+        return (
+          <ModalPortal>
+            <div className="fixed inset-0 z-[170] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setPreviewFile(null)} />
+              <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+                <div className="flex items-center gap-3 px-5 py-3.5 border-b border-[#F0EFF6]">
+                  <span className="w-8 h-8 rounded-lg bg-[#F3F3F5] flex items-center justify-center"><Icon className="w-4 h-4 text-[#5A5568]" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#030213] truncate">{previewFile.name}</p>
+                    <p className="text-[11px] text-[#717182]">{previewFile.size} · from {caseData.dentist}’s reply</p>
+                  </div>
+                  <button onClick={() => setPreviewFile(null)} aria-label="Close" className="w-8 h-8 rounded-lg hover:bg-[#F8F9FC] flex items-center justify-center text-[#717182]"><X className="w-4 h-4" /></button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto bg-[#F8F9FC] p-5 flex items-center justify-center">
+                  {previewFile.kind === 'image' ? (
+                    <div className="w-full max-w-md aspect-[4/3] rounded-xl bg-gradient-to-br from-[#3B3B48] to-[#1E1E26] flex items-end justify-center gap-3 pb-10 shadow-inner">
+                      {['A1', 'A2', 'A3'].map((t, i) => (
+                        <div key={t} className="flex flex-col items-center gap-1.5">
+                          <div className={`w-10 h-16 rounded-t-full rounded-b-lg ${i === 1 ? 'ring-2 ring-[#FBBF24]' : ''}`} style={{ background: ['#F4EEDF', '#EFE4CC', '#E7D7B6'][i] }} />
+                          <span className={`text-[10px] font-semibold ${i === 1 ? 'text-[#FBBF24]' : 'text-white/60'}`}>{t}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : previewFile.kind === 'scan' ? (
+                    <div className="w-full max-w-md aspect-[4/3] rounded-xl bg-white border border-[#E0E0E6] flex flex-col items-center justify-center gap-2">
+                      <svg viewBox="0 0 200 120" className="w-56 text-[#C8D8FC]" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round"><path d="M20 100 C 20 30, 180 30, 180 100" /></svg>
+                      <p className="text-xs font-semibold text-[#030213]">Upper arch · 3D scan</p>
+                      <p className="text-[11px] text-[#A0A0B0]">Drag to rotate in the 3D viewer once linked</p>
+                    </div>
+                  ) : (
+                    <div className="w-full max-w-sm aspect-[1/1.3] rounded-lg bg-white border border-[#E0E0E6] shadow-sm p-6 space-y-2.5">
+                      <p className="text-xs font-bold text-[#030213]">Prescription · {caseData.patientName}</p>
+                      <p className="text-[10px] text-[#717182]">{caseData.dentist} · {caseData.practice}</p>
+                      <div className="pt-2 space-y-1.5">
+                        {['Crown · UR1 (11), UL1 (21)', 'Material: E.max', 'Shade: A2', 'Return by 18-Dec-2026'].map(l => <p key={l} className="text-[11px] text-[#030213]">{l}</p>)}
+                      </div>
+                      {[80, 92, 70, 85, 60].map((w, i) => <div key={i} className="h-1.5 rounded bg-[#F0EFF6]" style={{ width: `${w}%` }} />)}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-[#F0EFF6]">
+                  {linked ? (<>
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0]"><Check className="w-3.5 h-3.5" /> Linked to case</span>
+                    <button onClick={() => unlinkFromCase(previewFile)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A5568] border border-[#E0E0E6] bg-white hover:text-[#D4183D] hover:border-[#FECACA] transition-colors"><Unlink className="w-3.5 h-3.5" /> Unlink</button>
+                  </>
+                  ) : (
+                    <button onClick={() => linkToCase(previewFile)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity">
+                      <Link2 className="w-3.5 h-3.5" /> Link to case
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </ModalPortal>
+        );
+      })()}
+
+      {/* Edit Case from the reply (DS-2458) — the live Quick edit form, opened
+          on the case with the reply's values filled in. Nothing updates until Save. */}
+      {reviewOpen && isEmailDemo && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[160] bg-[#F8F9FC]">
+            <Suspense fallback={null}>
+              <QuickEditCase
+                counterparty="lab"
+                prefillDraft={mergeEmailReplyDemo(caseData, { applied: emailDemo.applied ? null : DEMO_REPLY_PROPOSED, linked: [], thread: [] }) as unknown as ListCase}
+                onCancel={() => setReviewOpen(false)}
+                onSubmitted={() => setReviewOpen(false)}
+                editFromReply={{
+                  dentist: caseData.dentist,
+                  replyTime: 'Today, 09:42',
+                  replyBody: DEMO_REPLY_BODY,
+                  attachments: DEMO_REPLY_ATTACHMENTS,
+                  linkedIds: emailDemo.linked,
+                  onPreviewAttachment: setPreviewFile,
+                  onLinkAttachment: linkToCase,
+                  onUnlinkAttachment: unlinkFromCase,
+                  ...(() => {
+                    const toThread = (m: ConvMsg) => ({ id: m.id, dir: m.dir, name: m.name, date: m.date, time: m.time, body: m.body, subject: m.subject, auto: m.auto, system: m.system });
+                    const i = emailMsgs.findIndex(m => m.id === EMAIL_REPLY_DEMO_REPLY_ID);
+                    return i < 0 ? {} : { earlier: emailMsgs.slice(0, i).map(toThread), later: emailMsgs.slice(i + 1).map(toThread) };
+                  })(),
+                  current: currentValues,
+                  proposed: emailDemo.applied ? {} : DEMO_REPLY_PROPOSED,
+                  onSave: saveReview,
+                }}
+              />
+            </Suspense>
+          </div>
+        </ModalPortal>
       )}
 
       <UrgentConfirmModal
@@ -3007,7 +3642,9 @@ function ConversationPanel({ caseData, service, replied = false, onMarkReceived,
   );
 }
 
-function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onMarkReceived, canReceive = true, shipment, dispatch, canEditDispatch, canEditShipment, currentUser }: {
+function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onMarkReceived, canReceive = true, shipment, dispatch, canEditDispatch, canEditShipment, currentUser, v2 = false }: {
+  /** Portal v2: the stage count links up to the Stage orders card. */
+  v2?: boolean;
   service: ServiceItem;
   caseData: CaseForDetail;
   onOpenNotes: () => void;
@@ -3027,6 +3664,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   /** Who a dispatch edit is recorded as. */
   currentUser?: string;
 }) {
+  const { on: uatOn, live } = useUatLook();
+  const uat = uatOn && !v2;
   // ?sub=shipping opens straight on the Shipping tab (walkthrough links).
   const [subTab, setSubTab] = useState<ServiceSubTab>(() => new URLSearchParams(window.location.search).get('sub') === 'shipping' ? 'shipping' : 'details');
   // ── Stage / phase orders (denture catalog · aligner phasing) ────────────
@@ -3107,10 +3746,18 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   const effectiveDelivery = (staging && activeStageOrder) ? activeStageOrder.deliveryDate : service.deliveryDate;
   const s = useContext(CaseStatusSlot)?.look ?? STATUS_MAP[effectiveStatus];
   const iStyle = SERVICE_ICON_COLOR[service.name] ?? { bg: '#FFF7ED', color: '#F59E0B' };
+  // 11-Dec: this service's score — a staged one is scored stage by stage (live with the stage dates edited here).
+  const { scoreCase: scoreSvc } = useCaseScoring();
+  const svcScore: ScoredService | undefined = scoreSvc({ ...caseData, serviceItems: [{ ...service, stageOrders: staging ? stageOrders : service.stageOrders }] } as any).services[0];
 
   // The email thread now lives in a case-level side drawer (opened from the
   // header), not a per-service tab.
-  const SERVICE_SUB_TABS: { id: ServiceSubTab; label: string; icon: React.ReactNode }[] = [
+  const SERVICE_SUB_TABS: { id: ServiceSubTab; label: string; icon: React.ReactNode }[] = uat ? [
+    { id: 'details',        label: 'Prescription',   icon: <FileText className="w-4 h-4" /> },
+    { id: 'timeline',       label: 'Order Timeline', icon: <Calendar className="w-4 h-4" /> },
+    { id: 'invoice',        label: 'Invoice',        icon: <FileText className="w-4 h-4" /> },
+    { id: 'shipping',       label: 'Shipping',       icon: <MapPin   className="w-4 h-4" /> },
+  ] : [
     { id: 'details',        label: 'Details',        icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'invoice',        label: 'Invoice',        icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'shipping',       label: 'Shipping',       icon: <MapPin   className="w-3.5 h-3.5" /> },
@@ -3126,15 +3773,24 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
   const attachCount = service.attachmentCount ?? 0;
   // Multi-service cases carry no case-level dates, so each service shows when it was created.
   const showCreatedOn = (caseData.serviceItems?.length ?? 0) > 1 && !stageCatalog;
+  const isMultiUat = (caseData.serviceItems?.length ?? 0) > 1 || !!stageCatalog || isPhased;
+  // v2 (9-Dec): the stage count jumps to the Stage orders card and flashes it.
+  const stageCardRef = useRef<HTMLDivElement>(null);
+  const [stageFlash, setStageFlash] = useState(false);
+  const showStages = () => {
+    stageCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setStageFlash(true);
+    window.setTimeout(() => setStageFlash(false), 1400);
+  };
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden mt-3 mx-6 mb-6 gap-3 min-h-0">
+    <div className={uat ? 'flex flex-col flex-1 mt-3 mx-6 mb-6 gap-3' : 'flex flex-col flex-1 overflow-hidden mt-3 mx-6 mb-6 gap-3 min-h-0'}>
       {/* ── Denture stage orders — one tab per order, named by its stages
           ("Special Tray + Bite Registration"). Stages ordered together share a
           tab; each tab has its own Details / Invoice / Shipping below. Stages
           done elsewhere had no lab work here, so they sit in a note above. ── */}
       {stageCatalog && (
-        <div className="bg-white border border-[#E0E0E6] rounded-xl flex-shrink-0 overflow-hidden">
+        <div ref={stageCardRef} className={`bg-white border rounded-xl flex-shrink-0 overflow-hidden transition-shadow duration-300 ${stageFlash ? 'border-[#4D8EF7] ring-4 ring-[#4D8EF7]/25' : 'border-[#E0E0E6]'}`}>
           <div className="flex items-center justify-between gap-2 px-4 pt-2.5">
             <div className="min-w-0">
               <p className="text-[10px] font-bold text-[#A0A0B0] uppercase tracking-wider">Stage orders</p>
@@ -3215,6 +3871,7 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
               <thead>
                 <tr className="text-[10px] text-[#A0A0B0] uppercase tracking-wider">
                   <th className="text-left font-semibold px-4 py-1.5">Stage</th>
+                  <th className="text-left font-semibold px-4 py-1.5">Score</th>
                   <th className="text-left font-semibold px-4 py-1.5">Status</th>
                   <th className="text-left font-semibold px-4 py-1.5">Created on</th>
                   <th className="text-left font-semibold px-4 py-1.5">Updated on</th>
@@ -3226,6 +3883,12 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                 {activeDentureTab.rows.map(r => (
                   <tr key={r.stage} className="border-t border-[#F5F5F9]">
                     <td className="px-4 py-2 font-semibold whitespace-nowrap text-[#030213]">{r.stage}</td>
+                    <td className="px-4 py-1.5">
+                      {(() => {
+                        const st = svcScore?.stages?.find(x => x.name === r.stage);
+                        return st && !r.doneEarlier && !live ? <ScoreBadge score={partScore(`${service.name} · ${r.stage}`, st)} size="xxs" withDetails compact /> : <span className="text-[#A0A0B0]">—</span>;
+                      })()}
+                    </td>
                     <td className="px-4 py-2"><StageStatusCell row={r} size="xs" /></td>
                     <td className="px-4 py-2 whitespace-nowrap text-[#030213]">{activeDentureTab.order.createdAt || caseData.createdAt}</td>
                     <td className="px-4 py-2 whitespace-nowrap text-[#030213]">{caseData.updatedAt}</td>
@@ -3311,14 +3974,14 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden gap-4 min-h-0">
+      <div className={uat ? 'flex flex-col md:flex-row flex-1 gap-4' : 'flex flex-1 overflow-hidden gap-4 min-h-0'}>
       {/* Sidebar */}
-      <div className="w-56 flex-shrink-0 bg-white border border-[#E0E0E6] rounded-xl py-3 px-2.5 self-start space-y-1">
+      <div className={uat ? 'flex gap-1 overflow-x-auto md:block md:w-[232px] flex-shrink-0 bg-white border border-[#E6EAF2] rounded-xl p-2 md:p-3 md:self-start md:sticky md:top-3 md:space-y-1' : 'w-56 flex-shrink-0 bg-white border border-[#E0E0E6] rounded-xl py-3 px-2.5 self-start space-y-1'}>
         {SERVICE_SUB_TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setSubTab(tab.id)}
-            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
+            className={uat ? `md:w-full flex-shrink-0 whitespace-nowrap flex items-center gap-2 px-3 h-11 md:h-[50px] rounded-lg text-[13px] transition-colors ${subTab === tab.id ? 'bg-[#F0F4FE] text-[#3B82F6]' : 'text-[#3A3F4D] hover:bg-[#F8F9FC]'}` : `w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
               subTab === tab.id
                 ? 'bg-gradient-to-r from-[#EEF4FF] to-[#F5F3FF] text-[#4D8EF7] font-semibold border border-[#DBEAFE]'
                 : 'text-[#5A5568] hover:bg-[#F8F9FC] hover:text-[#030213] border border-transparent'
@@ -3331,11 +3994,30 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto space-y-4">
+      <div className={uat ? 'flex-1 min-w-0 space-y-4' : 'flex-1 overflow-y-auto space-y-4'}>
+        {uat && subTab === 'timeline' && <div className="bg-white border border-[#E6EAF2] rounded-xl p-4"><TimelineTab caseData={caseData} uat /></div>}
         {subTab === 'details' && (
           <>
             {/* ── Action bar — Notes / Download / Full view (per-service scope) ── */}
-            <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
+            {uat && (
+              <div className="bg-white border border-[#B9B2F5] rounded-lg px-2.5 py-2 flex flex-wrap items-center gap-2">
+                {!isMultiUat && <span className="inline-flex items-center h-9 px-4 rounded-full text-[13px] font-semibold" style={{ background: s.bg, color: s.color }}>{s.label}</span>}
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  {!canEditDispatch && (
+                    <button onClick={onOpenNotes} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#000] text-white text-sm font-semibold hover:bg-[#1B1B2D] transition-colors">
+                      Notes<StickyNote className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button onClick={() => stageToast.success(`Downloading every file for ${service.name}`)} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#E0E0E2] text-sm font-medium text-[#1F1F2E] hover:bg-[#D4D4D8] transition-colors">
+                    Download all files<Download className="w-4 h-4" />
+                  </button>
+                  <button onClick={onOpenFullView} className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#E0E0E2] text-sm font-medium text-[#1F1F2E] hover:bg-[#D4D4D8] transition-colors">
+                    Full View<Maximize2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            {!v2 && !uat && <div className="bg-white border border-[#E0E0E6] rounded-xl px-3 py-2 flex items-center justify-end gap-2">
               <button
                 onClick={onOpenNotes}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#030213] text-white text-xs font-semibold hover:bg-[#1B1B2D] transition-colors"
@@ -3356,10 +4038,11 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                 Full View
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </div>}
 
             {/* ── Service identity card ── */}
-            <div className="bg-white border border-[#E0E0E6] rounded-xl p-5">
+            {/* UAT has no such card: one service's dates are in the case card. Several services keep it, each has its own. */}
+            <div className={uat && !isMultiUat ? 'hidden' : 'bg-white border border-[#E0E0E6] rounded-xl p-5'}>
               <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: iStyle.bg }}>
@@ -3370,6 +4053,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                     <p className="text-[11px] text-[#717182]">{caseData.id} · {caseData.patientName}</p>
                   </div>
                 </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                {!live && svcScore?.configured && <ScoreBadge score={partScore(service.name, svcScore)} size="xs" withDetails compact />}
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
                   style={{ background: s.bg, color: s.color, borderColor: s.border }}
@@ -3377,6 +4062,22 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.dot }} />
                   {s.label}
                 </span>
+                {v2 && (
+                  <>
+                    <span className="w-px h-5 bg-[#E9E8F0]" aria-hidden />
+                    {([
+                      ['Notes', <StickyNote key="n" />, onOpenNotes],
+                      ['Download all files', <Download key="d" />, () => stageToast.success(`Downloading every file for ${service.name}`)],
+                      ['Full View', <Maximize2 key="f" />, onOpenFullView],
+                    ] as const).map(([label, icon, fn]) => (
+                      <button key={label} type="button" onClick={fn}
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[#E0E0E6] bg-white text-xs font-medium text-[#3A3A4A] hover:bg-[#F6F7FA] hover:border-[#D0D0DA] transition-colors [&>svg]:w-3.5 [&>svg]:h-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+                        {icon}{label}
+                      </button>
+                    ))}
+                  </>
+                )}
+                </div>
               </div>
               <div className={`grid ${showCreatedOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4 text-xs`}>
                 {showCreatedOn && (
@@ -3399,7 +4100,9 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
                     {isPhased
                       ? (activeStageOrder?.stages[0] ?? '—')
                       : stageCatalog
-                        ? (activeDentureTab?.rows.length ?? 0)
+                        ? (v2
+                          ? <button type="button" onClick={showStages} title="Show the stage orders" className="inline-flex items-center gap-1 text-[#2F62D6] hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">{activeDentureTab?.rows.length ?? 0} stages<ArrowUp className="w-3.5 h-3.5" /></button>
+                          : (activeDentureTab?.rows.length ?? 0))
                         : (service.phases ? service.phases.length : 1)}
                   </p>
                 </div>
@@ -3409,8 +4112,8 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
             {/* ── Case instructions (service-scoped) ── */}
             <div className="bg-white border border-[#E0E0E6] rounded-xl px-5 py-4">
               <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-semibold text-[#717182]">Case Instructions</p>
-                <span className="text-[10px] text-[#A0A0B0]">Updated: {caseData.updatedAt}</span>
+                <p className={uat ? 'text-[13px] text-[#5A5568]' : 'text-xs font-semibold text-[#717182]'}>{uat && canEditDispatch ? 'Lab Work Instructions' : 'Case Instructions'}</p>
+                <span className={uat ? 'text-xs text-[#6A6A7A]' : 'text-[10px] text-[#A0A0B0]'}>Updated: {caseData.updatedAt}</span>
               </div>
               {service.instructions ? (
                 <p className="text-xs text-[#030213] leading-relaxed">{service.instructions}</p>
@@ -3420,12 +4123,12 @@ function ServiceDetailView({ service, caseData, onOpenNotes, onOpenFullView, onM
             </div>
 
             {/* ── 3D viewer + Order form (per-service) ── */}
-            <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-              {/* Left: scan viewer */}
-              <ScanViewer format={viewerFormat} onFormatChange={setViewerFormat} />
+            <div className={`grid gap-4 grid-cols-1 ${live && caseData.source === 'post' ? '' : 'lg:grid-cols-2'}`}>
+              {/* Left: scan viewer (UAT has none when impressions are posted: there is no scan) */}
+              {!(live && caseData.source === 'post') && <ScanViewer format={viewerFormat} onFormatChange={setViewerFormat} />}
 
               {/* Right: Order form / (Label) / Lab Documents tabs */}
-              <OrderFormPanel caseData={caseData} service={service} />
+              <OrderFormPanel caseData={caseData} service={service} clinic={!!canEditDispatch} />
             </div>
 
             {/* ── Order details accordion (per-service) ── */}
@@ -3673,7 +4376,8 @@ function FloatingTools({ items, inline, trailing }: { items: { icon: typeof Prin
  * The Order form / (Label) / Lab Documents panel beside the 3D viewer. In the portal (no host form) it is as before,
  * with Print in the tab bar; a host's own form gets the floating Full view + Print and, when it has one, the Label tab.
  */
-function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; service?: ServiceItem | null }) {
+function OrderFormPanel({ caseData, service, clinic }: { caseData: CaseForDetail; service?: ServiceItem | null; clinic?: boolean }) {
+  const { on: uat, live } = useUatLook();
   const host = useContext(OrderFormSlot);
   const floating = !!host?.onFullView;
   // 13-Nov: no Label tab. A host's Order form tab scrolls through everything that prints: the form, page 2 (the
@@ -3683,8 +4387,8 @@ function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; servic
   const pages = !!(fullStatement || label);
   const [tab, setTab] = useState<'order-form' | 'lab-documents'>('order-form');
   const tabs: { id: typeof tab; label: string; icon: typeof Eye }[] = [
-    { id: 'order-form', label: 'Order form', icon: Eye },
-    { id: 'lab-documents', label: 'Lab Documents', icon: FolderOpen },
+    { id: 'order-form', label: uat ? 'SG Order Form' : 'Order form', icon: Eye },
+    ...(live && clinic ? [] : [{ id: 'lab-documents' as const, label: 'Lab Documents', icon: FolderOpen }]),
   ];
   const pageHead = (text: string) => (
     <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#717182]">
@@ -3698,7 +4402,7 @@ function OrderFormPanel({ caseData, service }: { caseData: CaseForDetail; servic
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={uat ? `inline-flex items-center gap-2 px-1 mr-5 py-3 text-[13px] whitespace-nowrap border-b-2 transition-colors ${tab === id ? 'border-[#1B225D] text-[#1B225D] font-medium' : 'border-transparent text-[#3A3F4D] hover:text-[#1B225D]'}` : `inline-flex items-center gap-1.5 px-3 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === id ? 'border-[#4D8EF7] text-[#4D8EF7]' : 'border-transparent text-[#717182] hover:text-[#030213]'
             }`}
           >
@@ -3906,6 +4610,7 @@ function OrderFormBody({ caseData, service, wide = false }: {
 // Not part of the order form itself, so it sits outside the form sections and
 // stays pinned while the form scrolls beneath it.
 function PostPrintBanner() {
+  const { on: uat } = useUatLook();
   return (
     <div className="sticky top-0 z-10">
       <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FFF8E1] border border-[#FDE68A] shadow-sm">
@@ -3913,7 +4618,7 @@ function PostPrintBanner() {
           <Printer className="w-3.5 h-3.5 text-[#A16207]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold text-[#A16207] uppercase tracking-wider">Case sent via post</p>
+          <p className="text-[10px] font-bold text-[#A16207] uppercase tracking-wider">{uat ? 'Case sent to lab' : 'Case sent via post'}</p>
           <p className="text-[11px] text-[#7A5C0E] leading-snug">
             Please print this order form and include it when sending the case to the lab.
           </p>
@@ -3955,7 +4660,10 @@ function KV({ label, value, muted = false }: { label: string; value: string; mut
 
 // ─── Order Timeline Tab ───────────────────────────────────────────────────────
 
-function TimelineTab({ caseData }: { caseData: CaseForDetail }) {
+function TimelineTab({ caseData, uat }: { caseData: CaseForDetail; uat?: boolean }) {
+  const { toast } = useToast();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [comments, setComments] = useState<string[]>([]);
   // Build the actual journey from the case status — only steps that have happened.
   const fullPipeline = buildCasePipeline(caseData);
   const currentIdx = (() => {
@@ -3975,6 +4683,51 @@ function TimelineTab({ caseData }: { caseData: CaseForDetail }) {
     { time: '16:30', actor: 'Lab Dispatch',                  detail: 'Shipped via courier' },
     { time: '11:15', actor: caseData.practice,               detail: 'Delivered to clinic' },
   ];
+
+  // UAT's Order Timeline: newest first, "date, time  <who>'s Response" over a card per event.
+  if (uat) {
+    const entries = [
+      ...comments.map(text => ({ at: `${caseData.updatedAt}, now`, who: 'You', title: 'Comment added', lines: [text] })),
+      ...pipeline.map((step, i) => {
+        const lab = i > 1 && step.label !== 'Delivered';
+        const who = lab ? (caseData.lab ?? 'Lab') : caseData.practice;
+        const t = ['09:14 AM', '09:18 AM', '10:42 AM', '02:05 PM', '04:30 PM', '11:15 AM'][i] ?? '11:30 AM';
+        return { at: `${step.timestamp ?? caseData.updatedAt}, ${t}`, who, title: i === 0 ? 'Case created' : `Case status updated to ${step.label}`, lines: [lab ? 'Lab team' : caseData.dentist, who] };
+      }).reverse(),
+    ];
+    return (
+      <div>
+        <div className="flex justify-end mb-4">
+          <button onClick={() => setDraft(d => d === null ? '' : null)} className="inline-flex items-center gap-2 h-11 px-5 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] hover:opacity-90 transition-opacity">
+            Comment<MessageSquare className="w-4 h-4" />
+          </button>
+        </div>
+        {draft !== null && (
+          <form className="mb-5" onSubmit={e => { e.preventDefault(); if (!draft.trim()) return; setComments(c => [draft.trim(), ...c]); setDraft(null); toast.success('Comment added to the timeline'); }}>
+            <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} rows={3} aria-label="Comment" placeholder="Write a comment for this case"
+              className="w-full rounded-lg border border-[#D6DEEC] px-3 py-2 text-[13px] outline-none focus:border-[#4D8EF7] focus:ring-2 focus:ring-[#4D8EF7]/20" />
+            <div className="mt-2 flex justify-end"><button type="submit" disabled={!draft.trim()} className="h-9 px-4 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] disabled:opacity-50">Post comment</button></div>
+          </form>
+        )}
+        <ol className="space-y-4">
+          {entries.map((e, i) => (
+            <li key={i} className="relative pl-5">
+              <span aria-hidden className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-[#6C6CF0]" />
+              {i < entries.length - 1 && <span aria-hidden className="absolute left-[2.5px] top-4 -bottom-4 w-px bg-[#DDE3EE]" />}
+              <p className="text-xs text-[#6A6A7A]">{e.at}<span className="ml-3 text-[#1B225D] font-medium">{e.who === 'You' ? 'Your Response' : `${e.who}'s Response`}</span></p>
+              <div className="mt-2 rounded-xl border border-[#E6EAF2] shadow-sm bg-white p-4 flex gap-3">
+                <span className="w-9 h-9 rounded-full bg-[#FFE9CF] flex items-center justify-center flex-shrink-0"><CheckCircle2 className="w-4 h-4 text-[#C2610C]" /></span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#030213]">{e.title}</p>
+                  {e.lines.map(l => <p key={l} className="text-xs text-[#5A5568] mt-1">{l}</p>)}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -4509,7 +5262,16 @@ export function ReadyForDispatchPanel({ lab, caseId, patient, dentist, clinic, o
   );
 }
 
-export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false }: CaseDetailPageProps) {
+export default function CaseDetailPage({ caseData: caseDataIn, onBack, onArchiveToggle, onRequestStatusChange, onPickStatus, onSetStatus, showOfflineLabNotice, showConnectEmailNotice, allCases, onOpenRelatedCase, onOpenDraftCase, onDeliveryDateChange, onRequestShipmentDetails, statusReach, viewerPortal, listLabel = 'Cases', dispatchToday, currentUser = CURRENT_USER, canMarkReceived = true, followRequestedDelivery = false, layout = 'classic' }: CaseDetailPageProps) {
+  // The email reply demo case picks up what the lab saved from the reply and
+  // the files it linked, so the page and the score show them.
+  const caseData = useEmailReplyDemoCase(caseDataIn);
+  const v2 = layout === 'v2';
+  const { on: uatOn, live } = useUatLook();
+  const uat = uatOn && !v2;
+  const isClinicSide = viewerPortal === 'clinic';
+  const [orderFormOpen, setOrderFormOpen] = useState(false);
+  const [stripEdits, setStripEdits] = useState<{ dentist?: string; orderType?: string; assignee?: string }>({});
   const statusHost = useContext(CaseStatusSlot);
   const [activeTab, setActiveTab] = useState<Tab>('prescription');
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -4527,7 +5289,9 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
     ownDateEdit.current = false;
     const was = seenRequested.current;
     seenRequested.current = { id: caseData.id, date: caseData.requestedDelivery };
-    if (!followRequestedDelivery || was.id !== caseData.id || was.date === caseData.requestedDelivery || own || latestDueDateChange(caseData.id)) return;
+    // The email reply demo saves its date from the reply here, so it follows too.
+    const follows = followRequestedDelivery || caseData.id === EMAIL_REPLY_DEMO_CASE_ID;
+    if (!follows || was.id !== caseData.id || was.date === caseData.requestedDelivery || own || latestDueDateChange(caseData.id)) return;
     setDeliveryDate(caseData.requestedDelivery ?? '');
   }, [caseData.id, caseData.requestedDelivery, deliveryDate]);
   // Conversion helpers — the rest of the app uses "DD-MMM-YYYY"; the date input expects ISO.
@@ -4605,13 +5369,19 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // and survives refresh / back-forward — e.g. /lab/cases/CASE-054?conversation=1.
   const [searchParams, setSearchParams] = useSearchParams();
   const threadOpen = searchParams.get('conversation') === '1';
-  const setThreadOpen = (open: boolean, channel?: 'email' | 'whatsapp' | 'ai') => {
+  const setThreadOpen = (open: boolean, channel?: 'email' | 'whatsapp' | 'ai', review = false) => {
     const next = new URLSearchParams(searchParams);
     if (open) next.set('conversation', '1'); else next.delete('conversation');
     if (open && channel) next.set('channel', channel);
     if (!open) next.delete('channel');
+    // ?review=1 opens Edit Case on the dentist's reply as the hub opens.
+    if (open && review) next.set('review', '1'); else next.delete('review');
     setSearchParams(next);
   };
+  // A dentist's email reply that still needs the lab (changes to review, files
+  // to link) — the header pill says so instead of "awaiting".
+  const emailReplyDemoState = useEmailReplyDemo();
+  const replyAction = replyActionFor(caseData.id, emailReplyDemoState);
   // A message the header just sent, handed to the hub so the bubble is there
   // when it opens. The panel is unmounted while the drawer is closed, so it
   // reads this once in its initialiser and never needs to clear it.
@@ -4689,6 +5459,13 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
     whatsappBlockReason(headerWhatsapp) === null && headerWhatsapp.automation[chaseCategory].enabled;
 
   function sendMissingInfoEmail(afterSave = false) {
+    // v2 prototype (9-Dec): the happy path — business email connected, the dentist's address on file.
+    if (v2) {
+      setEmailSent(true);
+      onSetStatus?.('sent-for-review');
+      toast.success(`Missing-info email sent to ${caseData.dentist} — case set to “Sent for Review”.`);
+      return;
+    }
     // Manual sending mode (Settings → Case Scoring → Case Scoring Emails):
     // nothing sends automatically — just open the Conversation hub, where the
     // user picks a template and sends it themselves.
@@ -4714,6 +5491,25 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // The WhatsApp twin of the button above: same outcome, same recipient, same
   // "case has been chased" result — only the channel differs.
   function sendMissingInfoWhatsApp() {
+    // v2 prototype (9-Dec): the happy path — WhatsApp Business connected, a number on file, automation on.
+    // The message goes, the case is chased, and the conversation opens on it.
+    if (v2) {
+      const tpl = findWhatsAppTemplate(chaseCategory, headerWhatsapp.automation[chaseCategory].templateId, headerWhatsapp.customTemplates);
+      const body = fillTemplateVars(tpl.body, {
+        'Dentist Name': caseData.dentist,
+        'Patient Name': caseData.patientName ?? 'the patient',
+        'Case ID': caseData.id,
+        'Service Name': caseData.services?.[0] ?? 'the service',
+        'Missing Items Summary': missingRequirements.length ? Array.from(new Set(missingRequirements)).map(m => `• ${m}`).join('\n') : '• (nothing outstanding)',
+        'Case Link': `https://app.smilegenius.co.uk/cases/${caseData.id}`,
+        'Lab Name': caseData.lab ?? 'Smile Genius Lab',
+      });
+      setEmailSent(true);
+      onSetStatus?.('sent-for-review');
+      setPendingOutbound({ channel: 'whatsapp', body });
+      toast.success(`Missing-info message sent to ${caseData.dentist} on WhatsApp (${dentistPhoneFor(caseData.dentist) ?? '+44 7700 900490'}) — case set to “Sent for Review”.`);
+      return;
+    }
     // The channel itself must be on and connected before anything else matters.
     const channelBlocked = whatsappBlockReason(headerWhatsapp);
     if (channelBlocked) {
@@ -4798,10 +5594,213 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
   // effect on status, notifications, or any other workflow.
   const offlineLabStatus = showOfflineLabNotice ? offlineLabStatusFor(caseData.lab) : undefined;
 
+  // ── 7-Dec · Portal v2: Quick actions ────────────────────────────────────────
+  // Every action this page offers for the case, in one column on the right: the completeness score and its
+  // chase (moved from the header), receiving (the whole case, or per service on a multi-service case), and
+  // the rest that sat in the header, the ⋯ menu and inside the tabs. Same handlers as the classic page.
+  const DONE_STATUSES: CaseStatus[] = ['delivered', 'completed'];
+  const staged = (si: ServiceItem) => (si.stages?.length ?? 0) > 1 || isDentureService(si.name);
+  const receiveWhole = canMarkReceived && !DONE_STATUSES.includes(caseData.status) && caseData.status !== 'ready-for-dispatch'
+    && serviceItems.length <= 1 && !serviceItems.some(staged);
+  const pendingServices = serviceItems.filter(si => !DONE_STATUSES.includes(si.status));
+  const qaRow = (icon: React.ReactNode, label: string, onClick: () => void, sub?: string, tone?: 'danger', chips?: string[]) => (
+    <button type="button" onClick={onClick}
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${tone === 'danger' ? 'hover:bg-[#FFF5F5]' : 'hover:bg-[#F6F7FA]'}`}>
+      <span className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${tone === 'danger' ? 'bg-[#FFF1F2] text-[#BE123C]' : 'bg-[#F3F6FF] text-[#2F62D6]'}`}>{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className={`block text-[13px] font-medium ${tone === 'danger' ? 'text-[#BE123C]' : 'text-[#1F1F2E]'}`}>{label}</span>
+        {sub && <span className="block text-[11px] text-[#6A6A7A] truncate">{sub}</span>}
+        {chips && chips.length > 0 && (
+          <span className="flex flex-wrap gap-1 mt-1">
+            {chips.map((c, k) => {
+              const st = SERVICE_ICON_COLOR[c] ?? { bg: '#F6F7FA', color: '#3A3A4A' };
+              return <span key={c + k} className="inline-flex items-center px-1.5 py-px rounded-md text-[10.5px] font-semibold" style={{ background: st.bg, color: st.color }}>{c}</span>;
+            })}
+          </span>
+        )}
+      </span>
+      <ArrowRight className="w-3.5 h-3.5 text-[#A0A0B0] flex-shrink-0" />
+    </button>
+  );
+  const quickActions = (
+    <aside aria-label="Quick actions" className="w-[300px] flex-shrink-0 mr-6 mt-2 mb-6 sticky top-2 space-y-3">
+      {/* 10-Dec (user): the order form comes first, then Scans & full view, then the actions;
+          completeness and its Email / WhatsApp chase sit below them. */}
+      <section className="bg-white border border-[#E0E0E6] rounded-xl p-3 space-y-2">
+        <button type="button" onClick={() => setOrderFormOpen(true)}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg border border-[#C8D8FC] bg-[#EEF4FF] text-left hover:bg-[#E3EDFF] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+          <span className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 text-[#2F62D6]"><FileText className="w-[18px] h-[18px]" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[#1E4FB8]">View order form</span>
+            <span className="block text-[11px] text-[#4A5A7A]">Print or download</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#2F62D6] flex-shrink-0" />
+        </button>
+        <button type="button" onClick={() => setFullViewOpen(true)}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg border border-[#E0E0E6] bg-white text-left hover:bg-[#F6F7FA] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+          <span className="w-9 h-9 rounded-lg bg-[#F3F6FF] flex items-center justify-center flex-shrink-0 text-[#2F62D6]"><Eye className="w-[18px] h-[18px]" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[#1F1F2E]">Scans &amp; full view</span>
+            <span className="block text-[11px] text-[#6A6A7A]">3D viewer, order form, teeth chart</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#A0A0B0] flex-shrink-0" />
+        </button>
+      </section>
+
+      {/* Everything else for this case */}
+      <section className="bg-white border border-[#E0E0E6] rounded-xl p-2">
+        <p className="px-2 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">Quick actions</p>
+        {/* Receiving (9-Dec): primary buttons at the top of Quick actions — the case, or one per service still out. */}
+        {(() => {
+          const targets: { key: string; label?: string; name?: string }[] = receiveWhole
+            ? [{ key: 'case', name: serviceItems.length === 1 ? serviceItems[0].name : undefined }]
+            : canMarkReceived && (serviceItems.length > 1 || serviceItems.some(staged))
+              ? pendingServices.map(si => ({ key: si.id, label: si.name, name: si.name }))
+              : [];
+          if (!targets.length) return null;
+          return (
+            // 10-Dec (user): one row per service — its chip, in the service's own colour, then a primary button.
+            <div className="px-1 pt-1 pb-2 mb-1 space-y-1.5 border-b border-[#F0EFF6]">
+              {targets.map(t => {
+                const st = t.name ? (SERVICE_ICON_COLOR[t.name] ?? { bg: '#F6F7FA', color: '#3A3A4A' }) : null;
+                return (
+                  <div key={t.key} className="flex items-center gap-1.5 pl-1.5 pr-1 py-1 rounded-lg border border-[#F0EFF6]">
+                    {t.name && st ? (
+                      <span title={t.name} className="min-w-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold whitespace-nowrap" style={{ background: st.bg, color: st.color }}>
+                        <span className="w-3.5 h-3.5 rounded flex items-center justify-center text-[8px] font-bold bg-white/70 flex-shrink-0">{t.name[0]}</span>
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                    ) : (
+                      <span className="text-[12px] font-semibold text-[#1F1F2E]">Whole case</span>
+                    )}
+                    <button type="button" onClick={() => setReceivedModal(t.label ? { label: t.label } : {})}
+                      className="ml-auto flex-shrink-0 h-7 inline-flex items-center gap-1 px-2 rounded-md text-[10.5px] font-semibold whitespace-nowrap text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2">
+                      <Check className="w-3 h-3" /> Mark as Received
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+        {(() => {
+          const scans = serviceItems.reduce((n, si) => n + (si.scanFileCount ?? 0), 0);
+          const files = serviceItems.reduce((n, si) => n + (si.attachmentCount ?? 0), 0);
+          return scans + files > 0 && qaRow(<Download />, 'Download all files',
+            () => toast.success(`Downloading ${scans + files} file${scans + files === 1 ? '' : 's'} for ${caseData.id} (zip)`),
+            `${scans} scan file${scans === 1 ? '' : 's'} · ${files} attachment${files === 1 ? '' : 's'}`);
+        })()}
+        {qaRow(<StickyNote />, 'Lab notes', () => setNotesOpen(true))}
+        {qaRow(<Clock />, 'Case timeline', () => setTimelineOpen(true), 'Every status, who and when')}
+        {onRequestStatusChange && qaRow(<Pencil />, 'Change status', onRequestStatusChange)}
+        {qaRow(<LockIcon />, 'Dentist’s private information', () => setPrivateInfoOpen(true), caseData.dentist)}
+        {relationship !== 'none' && qaRow(<GitBranch />, 'Related cases', () => setRelatedDrawerOpen(true), 'Original and rescans')}
+        {csEnabled && qaRow(<Plug />, 'CareStack appointment', () => setCsDrawerOpen(true), summaryLabel(csRecord))}
+        {onArchiveToggle && (
+          <div className="mt-1 pt-1 border-t border-[#F0EFF6]">
+            {caseData.archived
+              ? qaRow(<ArchiveRestore />, 'Unarchive case', onArchiveToggle, 'Back to the active list')
+              : qaRow(<Archive />, 'Archive case', onArchiveToggle, 'Hidden from the list, restorable', 'danger')}
+          </div>
+        )}
+      </section>
+    </aside>
+  );
+  const completenessBar = (
+    <ModalPortal>
+      {/* 10-Dec (user): completeness and its chase float at the bottom right, in one row. */}
+      <section aria-label="Case completeness" className="fixed bottom-5 right-6 z-40 max-w-[calc(100vw-3rem)] flex items-center gap-3 pl-3 pr-2 py-2 bg-white/95 backdrop-blur border border-[#E0E0E6] rounded-2xl shadow-[0_8px_28px_rgba(3,2,19,0.14)]">
+        <span className="min-w-0 max-w-[300px]"><ScoreBadge score={caseScore} withDetails compact /></span>
+        <div className="flex items-center gap-2 flex-shrink-0 empty:hidden">
+          {replyAction ? (
+            replyNeedsAction(replyAction) ? (
+              <button type="button" onClick={() => setThreadOpen(true, 'email')} className={`max-w-[280px] flex items-start gap-1.5 px-3 py-2 rounded-lg border text-left text-[11px] font-semibold transition-colors ${replyAction.changes > 0 ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]' : 'bg-[#EEF4FF] border-[#C8D8FC] text-[#1565C0] hover:bg-[#DBEAFE]'}`}>
+                <Mail className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+                <span className="min-w-0 flex-1">{replyAction.changes > 0 ? `${caseData.dentist} replied` : 'Reply reviewed'}<span className="block font-normal text-[#5A5568]">{replyActionLabel(replyAction)}</span></span>
+                <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+              </button>
+            ) : (
+              <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+                <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist}’s reply reviewed · case updated
+              </p>
+            )
+          ) : replyReceived ? (
+            <p className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />{caseData.dentist} replied · score {baseScore.percent}% → 100%
+            </p>
+          ) : emailSent ? (
+            <button type="button" onClick={() => setThreadOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-medium text-[#4338CA] hover:bg-[#E0E7FF]">
+              <MessageSquare className="w-3.5 h-3.5" />Awaiting {caseData.dentist}
+            </button>
+          ) : isIncomplete ? (
+            <>
+              <button type="button" onClick={() => sendMissingInfoEmail()} className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90">
+                <Send className="w-3.5 h-3.5" />Email dentist
+              </button>
+              <button type="button" onClick={sendMissingInfoWhatsApp} className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534]">
+                <MessageCircle className="w-3.5 h-3.5" />WhatsApp dentist
+              </button>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+    </ModalPortal>
+  );
+
+  // The case's heading: ID, status, who created it, archived / rescan marks. Classic: in the identity card. v2: up in the back row.
+  const caseHeading = (
+    <>
+          <h1 className={uat ? 'text-base font-semibold text-[#030213]' : 'text-base font-bold text-[#030213] tracking-tight'}>{caseData.id}</h1>
+
+          {/* Live case status — split pill; ▾ opens the status list (live
+              portal pattern). The host applies the pick, or opens the compact
+              override / Smile Genius-only popup first. Also flips
+              automatically through the missing-info email loop. */}
+          {/* Multi-service / staged cases show status per service or stage instead. */}
+          {statusHost?.control ?? (!((caseData.serviceItems?.length ?? 0) > 1 || caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name))) && (
+            <StatusDropdown status={caseData.status} onPick={onPickStatus} uat={uat} />
+          ))}
+
+          {!uat && <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />}
+
+          {caseData.archived && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F3F5] text-[#616161] border border-[#BDBDBD]">
+              <Archive className="w-3 h-3" />
+              Archived
+            </span>
+          )}
+
+          {/* Original / Rescan identity — only on cases in a relationship.
+              A button: the related cases themselves live in a side drawer. */}
+          {relationship !== 'none' && !uat && (
+            <button
+              onClick={() => setRelatedDrawerOpen(true)}
+              title="View related cases"
+              className="inline-flex items-center gap-1.5 rounded-full hover:opacity-80 transition-opacity"
+            >
+              <RelationshipPill caseId={caseData.id} />
+            </button>
+          )}
+
+    </>
+  );
+
   return (
-    <div className="flex flex-col h-full bg-[#F8F9FC]">
+    <div className={uat ? 'flex flex-col min-h-full max-w-[1360px]' : 'flex flex-col h-full bg-[#F8F9FC]'}>
       {/* ── Back nav (with delivery-date warning on the right when applicable) ── */}
-      <div className="px-6 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap">
+      {/* UAT's clinic has no back link: Lab Work in the menu is the way back. */}
+      <div className={live && isClinicSide ? 'h-5 flex-shrink-0 [&>*]:hidden' : 'px-6 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap'}>
+        {v2 ? (
+          /* v2 (9-Dec): the back arrow, then the case heading that used to top the identity card. */
+          <div className="flex items-center gap-3 flex-wrap min-w-0">
+            <button onClick={onBack} aria-label={`Back to ${listLabel}`} title={`Back to ${listLabel}`}
+              className="w-8 h-8 rounded-lg border border-[#E0E0E6] bg-white flex items-center justify-center text-[#5A5568] hover:text-[#030213] hover:bg-[#F6F7FA] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8]">
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            {caseHeading}
+          </div>
+        ) : (
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 text-xs text-[#717182] hover:text-[#030213] transition-colors"
@@ -4809,17 +5808,29 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to {listLabel}
         </button>
+        )}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Case at a glance: patient · practice, how it arrived, and the two
               side-drawer entry points. Kept up here (not in the identity card
               header) so that header carries only status / timeline / alerts. */}
           {/* Received via — synced to the case source */}
+          {v2 ? (
+            /* v2 (9-Dec): how the case arrived, with the listing's source icon (scanner brand / email / post / manual). */
+            <span title="How this case arrived" className="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-white border border-[#E0E0E6]">
+              <SourceIcon source={caseData.source as any} scanner={caseData.scanner as any} size={24} />
+              <span className="leading-tight">
+                <span className="block text-[10px] text-[#6A6A7A]">Received via</span>
+                <span className="block text-xs font-semibold text-[#030213]">{receivedVia}</span>
+              </span>
+            </span>
+          ) : uat ? null : (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F3F3F5] text-[#5A5568] border border-[#E0E0E6]" title="How this case arrived">
             {caseData.source === 'email'
               ? <Mail className="w-3 h-3 text-[#717182]" />
               : <Paperclip className="w-3 h-3 text-[#717182]" />}
             {receivedVia}
           </span>
+          )}
           {/* Conversation — opens the case-level side drawer (email + WhatsApp).
               Hidden for now (SHOW_CONVERSATION_HUB) while the CareStack flow
               is reviewed; the drawer itself stays deep-linkable. */}
@@ -4834,17 +5845,53 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               {!replyReceived && <span className="w-1.5 h-1.5 rounded-full bg-[#D4183D]" />}
             </button>
           )}
-          <span className="hidden sm:block w-px h-6 bg-[#E0E0E6] mx-1" />
+          {!v2 && !live && <>
+          <span className={uat ? 'hidden' : 'hidden sm:block w-px h-6 bg-[#E0E0E6] mx-1'} />
           {/* Completeness score + its follow-up action in ONE card — the score
               and "Email dentist" (or the thread state that replaces it) read
               as a single unit: score on the left, what-to-do-about-it right. */}
           <div className="flex items-center gap-2.5 pl-2.5 pr-1.5 py-1 rounded-xl border border-[#E0E0E6] bg-white">
             <ScoreBadge score={caseScore} withDetails compact />
-            {(replyReceived || emailSent || isIncomplete) && (
+            {(replyReceived || emailSent || isIncomplete || replyAction) && (
               <span className="w-px self-stretch my-1 bg-[#F0EFF6] flex-shrink-0" />
             )}
             {/* Email-thread state when this case is in the missing-info loop. */}
-            {replyReceived ? (
+            {replyAction ? (
+              replyAction.changes > 0 ? (
+                // Replied with changes — open the thread first, so the lab reads
+                // the reply; "Review and update" there opens Edit Case.
+                <button
+                  onClick={() => setThreadOpen(true, 'email')}
+                  title={`${caseData.dentist} replied — review the changes they asked for`}
+                  className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[11px] font-semibold text-[#B45309] hover:bg-[#FEF3C7] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  {caseData.dentist} replied · {replyActionLabel(replyAction)}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#D4183D] ring-2 ring-white" />
+                </button>
+              ) : replyNeedsAction(replyAction) ? (
+                // Changes saved, files still in the email.
+                <button
+                  onClick={() => setThreadOpen(true, 'email')}
+                  title="Open the reply to link its files to the case"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF4FF] border border-[#C8D8FC] text-[11px] font-semibold text-[#1565C0] hover:bg-[#DBEAFE] transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
+                  Reply reviewed · {replyActionLabel(replyAction)}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => setThreadOpen(true, 'email')}
+                  title="Open the conversation"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D] hover:bg-[#DCFCE7] transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {caseData.dentist}’s reply reviewed · case updated
+                </button>
+              )
+            ) : replyReceived ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-medium text-[#15803D]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {caseData.dentist} replied · score updated {baseScore.percent}% → 100%
@@ -4890,13 +5937,14 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               </span>
             ) : null}
           </div>
-          {missingDeliveryDate && (
+          </>}
+          {missingDeliveryDate && !uat && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFEBEE] border border-[#FECDD3] text-[11px] font-medium text-[#BE123C]">
               <AlertTriangle className="w-3.5 h-3.5" />
               Warning — Please enter requested delivery date
             </span>
           )}
-          {onArchiveToggle && (
+          {onArchiveToggle && !v2 && !uat && (
             caseData.archived ? (
               <button
                 onClick={onArchiveToggle}
@@ -4920,12 +5968,15 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
         </div>
       </div>
 
+      {/* v2: main column + Quick actions column. Classic: both wrappers are display:contents, so nothing moves. */}
+      <div className={v2 ? 'flex-1 flex items-start min-h-0' : 'contents'}>
+      <div className={v2 ? 'flex-1 min-w-0 flex flex-col pb-6' : 'contents'}>
       {/* ── Potential rescan — the same recommendation the creation flow shows,
           for a case that reached the list without anyone deciding. Nothing is
           classified automatically: the user picks. It leads the notices because
           it is the only one asking for a DECISION — the others are
           informational — and that decision shapes how the case is read. ── */}
-      {rescanMatches.length > 0 && !rescanDismissed && (
+      {rescanMatches.length > 0 && !rescanDismissed && !live && (
         <div className="mx-6 mt-1 rounded-xl border border-[#DDD6FE] bg-[#F7F4FF] px-4 py-3 flex items-start gap-2.5">
           <span className="w-6 h-6 rounded-lg bg-white border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center flex-shrink-0 mt-0.5">
             <Copy className="w-3.5 h-3.5" />
@@ -4979,7 +6030,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
 
       {/* ── AI-review notice — email-made draft, same red banner + PM copy
           as the creation screen. ── */}
-      {needsReview(caseData) && <AiReviewNotice className="mx-6 mt-1" />}
+      {!live && needsReview(caseData) && <AiReviewNotice className="mx-6 mt-1" />}
 
       {/* ── Status reach (clinic side) — this case has no live scanner link
           to the lab, so a status changed here won't show up for them. ── */}
@@ -5011,10 +6062,47 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
       {/* ── Status timeline strip — mirrors the live portal: each status the
             case has passed through, who did it and when, above the case card.
             Click any step for the full timeline modal. ── */}
+      {/* 7-Dec · v2: the status strip in the listing card's style — every step of the pipeline, done steps ticked,
+          the current one ringed (red when on hold / in refinement), who and when under each. Click for the full timeline. */}
+      {v2 && !statusHost ? (
+        <button
+          onClick={() => setTimelineOpen(true)}
+          title="Open the full case timeline"
+          className="mx-6 mt-2 bg-[#EEF4FF] border border-[#DBEAFE] rounded-xl px-5 pt-4 pb-3 text-left hover:bg-[#E6EFFF] transition-colors"
+        >
+          <ol className="flex items-start" aria-label="Progress">
+            {buildCasePipeline(caseData).map((st, i, arr) => {
+              const current = st.state === 'current';
+              const blocked = st.state === 'blocked';
+              const done = st.done && !current && !blocked;
+              const reached = done || current || blocked;
+              const actor = i <= 1 || st.label === 'Delivered' ? caseData.practice : (caseData.lab ?? 'Lab');
+              const last = i === arr.length - 1;
+              const when = st.timestamp && reached ? st.timestamp : last && caseData.requestedDelivery ? `Due ${caseData.requestedDelivery}` : null;
+              return (
+                <li key={st.label + i} className="flex-1 flex flex-col items-center relative min-w-0">
+                  {i > 0 && <span aria-hidden className={`absolute top-[9px] right-1/2 w-full h-[2px] ${reached ? 'bg-[#4D8EF7]' : 'bg-[#E6E6EC]'}`} />}
+                  <span className={`relative z-[1] w-5 h-5 rounded-full flex items-center justify-center border-2 ${
+                    done ? 'bg-[#4D8EF7] border-[#4D8EF7] text-white'
+                    : blocked ? 'bg-white border-[#BE123C]'
+                    : current ? 'bg-white border-[#4D8EF7]'
+                    : 'bg-white border-[#D4D4DC]'}`}>
+                    {done && <Check className="w-3 h-3" strokeWidth={3} />}
+                    {(current || blocked) && <span className={`w-2 h-2 rounded-full ${blocked ? 'bg-[#BE123C]' : 'bg-[#4D8EF7]'}`} />}
+                  </span>
+                  <span className={`mt-1.5 text-xs text-center leading-tight ${blocked ? 'font-semibold text-[#BE123C]' : current ? 'font-semibold text-[#030213]' : done ? 'text-[#1F1F2E]' : 'text-[#8A8A9A]'}`}>{st.label}</span>
+                  <span className="mt-0.5 text-[10.5px] text-[#6A6A7A] text-center truncate max-w-full px-1 h-3.5">{reached ? actor : ''}</span>
+                  <span className="text-[10.5px] text-[#6A6A7A] text-center h-3.5">{when ?? ''}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </button>
+      ) : (
       <button
         onClick={() => setTimelineOpen(true)}
         title="Open the full case timeline"
-        className="mx-6 mt-2 rounded-xl border border-[#DBEAFE] bg-[#EEF4FF]/60 px-5 py-3 flex items-start gap-8 overflow-x-auto text-left hover:bg-[#EEF4FF] transition-colors"
+        className={uat ? 'mx-6 mt-2 rounded-lg border-2 border-[#E3E8F0] bg-[#EBF4FD] px-4 pt-2.5 pb-3 flex items-start gap-10 overflow-x-auto text-left hover:bg-[#E3EFFC] transition-colors' : 'mx-6 mt-2 rounded-xl border border-[#DBEAFE] bg-[#EEF4FF]/60 px-5 py-3 flex items-start gap-8 overflow-x-auto text-left hover:bg-[#EEF4FF] transition-colors'}
       >
         {statusHost ? statusHost.steps.map((s, i, arr) => {
           const current = s.state === 'current';
@@ -5043,56 +6131,40 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           );
         })}
       </button>
+      )}
 
       {/* ── Identity card (with compact timeline pill in the header row) ── */}
-      <div className="mx-6 mt-2 bg-white border border-[#E0E0E6] rounded-xl">
-        <div className="px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap">
-          <h1 className="text-base font-bold text-[#030213] tracking-tight">{caseData.id}</h1>
-
-          {/* Live case status — split pill; ▾ opens the status list (live
-              portal pattern). The host applies the pick, or opens the compact
-              override / Smile Genius-only popup first. Also flips
-              automatically through the missing-info email loop. */}
-          {/* Multi-service / staged cases show status per service or stage instead. */}
-          {statusHost?.control ?? (!((caseData.serviceItems?.length ?? 0) > 1 || caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name))) && (
-            <StatusDropdown status={caseData.status} onPick={onPickStatus} />
-          ))}
-
-          <CreatedByIcon createdBy={caseCreatedBy(caseData, viewerPortal)} showName />
-
-          {caseData.archived && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F3F5] text-[#616161] border border-[#BDBDBD]">
-              <Archive className="w-3 h-3" />
-              Archived
+      {/* v2: read-only info sits on light grey; what can be clicked stays white (9-Dec). */}
+      <div className={v2 ? 'mx-6 mt-2' : 'mx-6 mt-2 border rounded-xl bg-white border-[#E0E0E6]'}>
+        <div className={v2 ? 'hidden' : uat ? 'px-5 py-3 flex items-center gap-3 flex-wrap' : 'px-5 py-4 border-b border-[#F0EFF6] flex items-center gap-3 flex-wrap'}>
+          {!v2 && caseHeading}
+          {uat && !isClinicSide && caseData.status !== 'draft' && !statusHost && (
+            <span title={`Case status updated to ${STATUS_MAP[caseData.status].label} on ${caseData.updatedAt}`} className="inline-flex items-center gap-1.5 h-8 max-w-[230px] px-3 rounded-lg border border-[#FFD9B0] bg-[#FFF3E4] text-xs text-[#8A4B08]">
+              <Lightbulb className="w-3.5 h-3.5 flex-shrink-0" /><span className="truncate">Case status updated to {STATUS_MAP[caseData.status].label}</span>
             </span>
-          )}
-
-          {/* Original / Rescan identity — only on cases in a relationship.
-              A button: the related cases themselves live in a side drawer. */}
-          {relationship !== 'none' && (
-            <button
-              onClick={() => setRelatedDrawerOpen(true)}
-              title="View related cases"
-              className="inline-flex items-center gap-1.5 rounded-full hover:opacity-80 transition-opacity"
-            >
-              <RelationshipPill caseId={caseData.id} />
-            </button>
           )}
 
           {/* Right: primary action + overflow menu — the live case card's
               layout. The timeline is reachable from the strip above and the
               menu; the details grid below is always open. */}
-          <div className="ml-auto flex items-center gap-2 flex-shrink-0">
+          <div className={v2 ? 'hidden' : 'ml-auto flex items-center gap-2 flex-shrink-0'}>
             {/* Multi-service / multi-stage cases are received per service or stage on their cards. */}
             {caseData.status !== 'delivered' && caseData.status !== 'completed' && caseData.status !== 'ready-for-dispatch' && canMarkReceived
+              // UAT: only once the lab has shipped it, and only the clinic receives.
+              && (!live || (isClinicSide && caseData.status === 'shipped'))
               && (caseData.serviceItems?.length ?? 0) <= 1
               && !caseData.serviceItems?.some(si => (si.stages?.length ?? 0) > 1 || isDentureService(si.name)) && (
               <button
                 onClick={() => setReceivedModal({})}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap"
+                className={uat ? 'inline-flex items-center h-[49px] px-5 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-[#A59DFF] to-[#4D8EF7] hover:opacity-90 transition-opacity whitespace-nowrap' : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 transition-opacity shadow-sm whitespace-nowrap'}
               >
-                <Check className="w-3.5 h-3.5" />
+                {!uat && <Check className="w-3.5 h-3.5" />}
                 Mark as Received
+              </button>
+            )}
+            {uat && !isClinicSide && (
+              <button onClick={() => setThreadOpen(true)} className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg border border-[#C8D8FC] bg-white text-xs font-semibold text-[#3B82F6] hover:bg-[#F3F7FF] transition-colors">
+                <MessageSquare className="w-3.5 h-3.5" />Conversation hub
               </button>
             )}
             <ActionMenu
@@ -5106,8 +6178,150 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
         </div>
 
         {/* Details grid — always shown, like the live case card */}
-        {(
-          <div className="px-5 py-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5 border-t border-[#F0EFF6]">
+        {v2 ? (
+          /* 11-Dec (user: "very messy … should take less space"): one white strip, four columns split by
+             hairlines — a small label, the name, then a single muted line built only from values that exist.
+             Received via (header pill) and Created by (header) aren't repeated here. */
+          (() => {
+            const join = (...v: (string | null | undefined | false)[]) => v.filter(Boolean).join(' · ');
+            // 14-Dec: Dentist, Order Type and Assignee change from the popups (prototype: kept on this page).
+            const stripDentist = stripEdits.dentist ?? caseData.dentist;
+            const stripOrderType = stripEdits.orderType ?? ([...new Set((caseData.serviceItems ?? []).map(si => si.orderType).filter(Boolean))].join(' / ') || undefined);
+            const stripAssignee = stripEdits.assignee ?? 'Unassigned';
+            const practiceDentists = [...new Set([caseData.dentist, ...(allCases ?? []).filter(c => c.practice === caseData.practice).map(c => c.dentist)])].sort();
+            const submittedBy = caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab) : undefined;
+            const age = join(caseData.patientAge != null && `${caseData.patientAge} y`, caseData.patientGender, caseData.patientRef && `ID ${caseData.patientRef}`);
+            const other = viewerPortal === 'clinic'
+              ? { label: offlineLabStatus ? 'Lab · Non-participating' : 'Lab', name: caseData.lab ?? 'Not assigned', mapping: null as React.ReactNode,
+                  sub: join('+44 20 7946 0012', LAB_POSTAL_ADDRESSES[caseData.lab ?? '']) }
+              : { label: 'Clinic', name: caseData.practice, mapping: csEnabled && csRecord ? <MappingIcon mapping={csRecord.practice} entity="Practice" /> : null,
+                  sub: join('+44 20 7946 0000', submittedBy && `Submitted by ${submittedBy}`) };
+            const otherDetails: InfoDetail[] = viewerPortal === 'clinic'
+              ? [['Lab', caseData.lab], ['Phone', '+44 20 7946 0012'], ['Address', LAB_POSTAL_ADDRESSES[caseData.lab ?? '']]]
+              : [['Clinic', caseData.practice], ['Phone', '+44 20 7946 0000'], ['Submitted by', submittedBy ?? caseData.practice]];
+            return (
+              <div className="grid grid-cols-2 md:grid-cols-4 rounded-xl border border-[#E6E6EE] bg-white">
+                <InfoCol label="Patient" sub={age || undefined} details={[
+                  ['Patient name', caseData.patientName], ['Age', caseData.patientAge != null ? String(caseData.patientAge) : null],
+                  ['Gender', caseData.patientGender], ['Patient ID', caseData.patientRef]]}>
+                  <span className="truncate">{caseData.patientName}</span>
+                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.patient} entity="Patient" />}
+                </InfoCol>
+                <InfoCol label={other.label} sub={other.sub ? <span title={other.sub}>{other.sub}</span> : undefined} details={otherDetails}>
+                  <span className="truncate">{other.name}</span>{other.mapping}
+                </InfoCol>
+                <InfoCol label="Dentist" sub={stripOrderType ? `${stripOrderType} order` : undefined} details={[
+                  ['Dentist', stripDentist, { options: practiceDentists, onChange: v => setStripEdits(e => ({ ...e, dentist: v })) }],
+                  ['Dentist email', dentistPrivateEmailFor(stripDentist)], ['Dentist phone', dentistPhoneFor(stripDentist)],
+                  ['Order type', stripOrderType, { options: ['NHS', 'Private'], onChange: v => setStripEdits(e => ({ ...e, orderType: v })) }],
+                  ['Practice', caseData.practice],
+                  ['Created by', `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})`],
+                  ['Received via', receivedVia]]}>
+                  <span className="truncate">{stripDentist}</span>
+                  {csEnabled && csRecord && <MappingIcon mapping={csRecord.dentist} entity="Dentist" />}
+                  <button type="button" onClick={() => setPrivateInfoOpen(true)}
+                    title={`Private information — the lab's own email, number and notes for ${caseData.dentist}`}
+                    className="flex-shrink-0 inline-flex items-center justify-center w-5 h-5 rounded text-[#8A8A9A] hover:text-[#2F62D6] hover:bg-[#EEF4FF] transition-colors">
+                    <LockIcon className="w-3 h-3" />
+                  </button>
+                </InfoCol>
+                <InfoCol label="Created" last details={[
+                  ['Case ID', caseData.id], ['Created on', caseData.createdAt],
+                  ['Delivery', caseDateScope ? (caseDateScope === 'service' ? 'Per service' : 'Per stage') : deliveryDate],
+                  ['Assignee', stripAssignee, viewerPortal === 'clinic' ? undefined : { options: LAB_ASSIGNEES, onChange: v => setStripEdits(e => ({ ...e, assignee: v })) }]]} sub={
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {caseDateScope ? <span>Delivery {caseDateScope === 'service' ? 'per service' : 'per stage'}</span> : (
+                      <>
+                        <span className={missingDeliveryDate ? 'text-[#BE123C] font-semibold' : ''}>Delivery</span>
+                        <input type="date" aria-label="Delivery date" value={toIsoDate(deliveryDate)}
+                          onChange={(e) => {
+                            const next = fromIsoDate(e.target.value);
+                            if (csEnabled && next && next !== deliveryDate) { setDueDateModal({ previous: deliveryDate, next }); return; }
+                            ownDateEdit.current = true;
+                            setDeliveryDate(next);
+                            onDeliveryDateChange?.(next);
+                          }}
+                          className={`h-5 min-w-0 text-[11px] px-1 rounded border outline-none ${missingDeliveryDate ? 'border-[#FECDD3] bg-[#FFF1F2]' : 'border-[#E0E0E6] focus:border-[#4D8EF7]'}`} />
+                      </>
+                    )}
+                    <span className="text-[#C0C0CC]">·</span><span className="truncate">{stripAssignee}</span>
+                  </span>
+                }>
+                  <span className="truncate">{caseData.createdAt}</span>
+                  {csEnabled && (
+                    <button onClick={() => setCsDrawerOpen(true)} title={summaryLabel(csRecord)}
+                      className={`ml-auto flex-shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border hover:opacity-80 ${csMeta.cls}`}>
+                      <Plug className="w-3 h-3" />
+                    </button>
+                  )}
+                </InfoCol>
+              </div>
+            );
+          })()
+        ) : uat ? (() => {
+          const dentist = stripEdits.dentist ?? caseData.dentist;
+          const orderType = stripEdits.orderType ?? ([...new Set((caseData.serviceItems ?? []).map(si => si.orderType).filter(Boolean))].join(' / ') || undefined);
+          const dentists = [...new Set([caseData.dentist, ...(allCases ?? []).filter(c => c.practice === caseData.practice).map(c => c.dentist)])].sort();
+          const lab = caseData.lab ?? '--';
+          const relatedId = relationship === 'none' ? null : originalIdOf(caseData.id, rescanLinks) ?? caseData.id;
+          const map = (m: 'patient' | 'practice' | 'dentist', entity: string) => csEnabled && !live && csRecord ? <MappingIcon mapping={csRecord[m]} entity={entity as any} /> : null;
+          const changeDate = (iso: string) => {
+            const next = fromIsoDate(iso);
+            if (csEnabled && next && next !== deliveryDate) { setDueDateModal({ previous: deliveryDate, next }); return; }
+            ownDateEdit.current = true;
+            setDeliveryDate(next);
+            onDeliveryDateChange?.(next);
+          };
+          return (
+            <UatCaseGrid
+              warning={missingDeliveryDate ? 'Warning - Please enter requested delivery date' : undefined}
+              columns={[
+                [
+                  { label: 'Patient:', value: caseData.patientName, extra: map('patient', 'Patient') },
+                  { label: 'Age/Gender:', value: caseData.patientAge != null ? `${caseData.patientAge} yrs${caseData.patientGender ? `, ${caseData.patientGender}` : ''}` : caseData.patientGender ?? '-' },
+                  { label: 'Patient ID:', value: caseData.patientRef ?? '-' },
+                ],
+                isClinicSide ? [
+                  { label: 'Lab:', value: lab },
+                  { label: 'Postal Delivery Address:', value: LAB_POSTAL_ADDRESSES[caseData.lab ?? ''] ?? '-' },
+                  { label: 'Phone:', value: '+44 20 7946 0012' },
+                ] : [
+                  { label: 'Practice:', value: caseData.practice, extra: map('practice', 'Practice') },
+                  { label: 'Address:', value: '-' },
+                  { label: 'Phone:', value: '+44 20 7946 0000' },
+                ],
+                [
+                  { label: 'Dentist:', value: dentist, edit: { type: 'list', current: dentist, options: dentists, onChange: v => setStripEdits(e => ({ ...e, dentist: v })) },
+                    extra: <>{map('dentist', 'Dentist')}{!live && !isClinicSide && (
+                      <button type="button" onClick={() => setPrivateInfoOpen(true)} title={`Private information — the lab's own email, number and notes for ${caseData.dentist}`} className="flex-shrink-0 text-[#8A8A9A] hover:text-[#3578E5]"><LockIcon className="w-3.5 h-3.5" /></button>
+                    )}</> },
+                  { label: 'Dentist Email:', value: dentistPrivateEmailFor(dentist) || '-' },
+                  { label: 'Phone:', value: dentistPhoneFor(dentist) || '-' },
+                  { label: 'Order Type:', value: orderType, edit: { type: 'list', current: orderType, options: ['NHS', 'Private'], onChange: v => setStripEdits(e => ({ ...e, orderType: v })) } },
+                ],
+                [
+                  { label: 'Assignee:', value: stripEdits.assignee === 'Unassigned' ? undefined : stripEdits.assignee, edit: { type: 'list', current: stripEdits.assignee, options: LAB_ASSIGNEES, onChange: v => setStripEdits(e => ({ ...e, assignee: v })) } },
+                  { label: 'Created On:', value: caseData.createdAt },
+                  ...(isClinicSide ? [] : [{ label: 'Submitted By:', value: caseData.createdBySide === 'lab' ? (caseData.creatorName ?? lab) : caseData.practice }]),
+                  ...(relatedId ? [{ label: 'Remake:', value: <RemakePill id={relatedId} onClick={() => setRelatedDrawerOpen(true)} /> }] : []),
+                ],
+                [
+                  caseDateScope
+                    ? { label: 'Requested delivery date:', value: caseDateScope === 'service' ? 'Per service' : 'Per stage' }
+                    : { label: 'Requested delivery date:', value: deliveryDate || undefined, edit: { type: 'date', iso: toIsoDate(deliveryDate), onChange: changeDate } },
+                  { label: 'Created By:', value: `${caseData.creatorName ?? 'Smile Genius Lab'} (${caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})` },
+                  { label: isClinicSide ? 'Sent via:' : 'Received via:', value: receivedVia },
+                  ...(csEnabled && !live ? [{ label: 'CareStack Appointment:', value: (
+                    <button onClick={() => setCsDrawerOpen(true)} title="Open the CareStack integration for this case (mapping, appointment, sync log)" className={`inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-left hover:opacity-80 ${csMeta.cls}`}>
+                      <Plug className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="leading-snug">{summaryLabel(csRecord)}</span>
+                    </button>
+                  ) }] : []),
+                ],
+              ]}
+            />
+          );
+        })() : (
+          <div className={`px-5 py-5 grid gap-x-6 gap-y-5 border-t border-[#F0EFF6] ${v2 ? 'grid-cols-2 md:grid-cols-3 2xl:grid-cols-5' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'}`}>
             {/* Patient */}
             <div>
               <p className="text-[10px] text-[#A0A0B0] uppercase tracking-wider font-semibold mb-1">Patient</p>
@@ -5152,7 +6366,8 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 </button>
               </p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Created By</p>
-              <p className="text-[11px] text-[#717182]">{caseData.creatorName ?? 'Smile Genius Lab'} <span className="text-[#A0A0B0]">(Clinic)</span></p>
+              {/* 2-Dec: the side that created it (a case the lab made for a practice says Lab). */}
+              <p className="text-[11px] text-[#717182]">{caseData.creatorName ?? 'Smile Genius Lab'} <span className="text-[#A0A0B0]">({caseData.createdBySide === 'lab' ? 'Lab' : 'Clinic'})</span></p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Received via</p>
               <p className="text-[11px] text-[#717182]">{receivedVia}</p>
             </div>
@@ -5164,7 +6379,8 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               <p className="text-[10px] text-[#A0A0B0] mt-2">Created On</p>
               <p className="text-xs text-[#030213]">{caseData.createdAt}</p>
               <p className="text-[10px] text-[#A0A0B0] mt-2">Submitted By</p>
-              <p className="text-[11px] text-[#717182]">{caseData.practice}</p>
+              {/* A case the lab made was submitted by the lab, not the practice. */}
+              <p className="text-[11px] text-[#717182]">{caseData.createdBySide === 'lab' ? (caseData.creatorName ?? caseData.lab) : caseData.practice}</p>
             </div>
 
             {/* Delivery date / Created by / Received via */}
@@ -5237,14 +6453,18 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
         </div>
       )}
 
+      {/* Files sent through Lab Link for this case (lab, from Flows). */}
+      {!isClinicSide && <LabLinkCaseFiles caseId={caseData.id} />}
+
       {/* ── Top tab bar: Case Summary (multi-service only) + one tab per service ── */}
-      <div className="mx-6 mt-3 bg-white border border-[#E0E0E6] rounded-xl overflow-x-auto">
-        <div className="flex items-center px-1 min-w-0">
+      {/* v2: the same segmented track as the header menu (9-Dec). */}
+      <div className={v2 && !isMultiService && matchedDrafts.length === 0 ? 'hidden' : v2 ? 'mx-6 mt-3 self-start max-w-[calc(100%-3rem)] overflow-x-auto p-1 rounded-xl bg-[#F3F4F8] border border-[#E9E8F0]' : 'mx-6 mt-3 bg-white border border-[#E0E0E6] rounded-xl overflow-x-auto'}>
+        <div className={v2 ? 'flex items-center gap-0.5 min-w-0' : uat ? 'flex items-center gap-5 px-3 min-h-[52px] min-w-0' : 'flex items-center px-1 min-w-0'}>
           {/* Case Summary tab — only when 2+ services exist */}
           {isMultiService && (
             <button
               onClick={() => setTopTab('summary')}
-              className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === 'summary' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : uat ? `inline-flex items-center gap-2 px-1 py-3.5 text-[13px] border-b-2 whitespace-nowrap flex-shrink-0 transition-colors ${topTab === 'summary' ? 'border-[#1B1F3B] text-[#030213]' : 'border-transparent text-[#5A5568] hover:text-[#030213]'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                 topTab === 'summary'
                   ? 'border-[#4D8EF7] text-[#4D8EF7]'
                   : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5261,7 +6481,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               <button
                 key={si.id}
                 onClick={() => setTopTab(si.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+                className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === si.id ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : uat ? `inline-flex items-center gap-2 px-1 py-3.5 text-[13px] border-b-2 whitespace-nowrap flex-shrink-0 transition-colors ${topTab === si.id ? 'border-[#1B1F3B] text-[#030213]' : 'border-transparent text-[#5A5568] hover:text-[#030213]'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                   topTab === si.id
                     ? 'border-[#4D8EF7] text-[#4D8EF7]'
                     : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5283,7 +6503,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           {matchedDrafts.length > 0 && (
             <button
               onClick={() => setTopTab('__drafts')}
-              className={`inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
+              className={v2 ? `h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] ${topTab === '__drafts' ? 'bg-white text-[#030213] shadow-[0_1px_3px_rgba(3,2,19,0.10)]' : 'text-[#5A5568] hover:text-[#030213] hover:bg-white/70'}` : `inline-flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                 topTab === '__drafts'
                   ? 'border-[#F59E0B] text-[#A16207]'
                   : 'border-transparent text-[#717182] hover:text-[#030213]'
@@ -5293,13 +6513,14 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
               Drafts ({matchedDrafts.length})
             </button>
           )}
+          {uat && <span className="ml-auto pr-1 text-xs text-[#6A6A7A] whitespace-nowrap">Updated: {caseData.updatedAt}</span>}
         </div>
       </div>
 
       {/* ── Body: Case Summary cards OR per-service detail ── */}
       {topTab === 'summary' ? (
         /* Case Summary — one card per service, no sidebar */
-        <div className="mt-3 mx-6 mb-6 flex-1 overflow-y-auto space-y-4">
+        <div className={uat ? 'mt-3 mx-6 mb-6 flex-1 space-y-4' : 'mt-3 mx-6 mb-6 flex-1 overflow-y-auto space-y-4'}>
           <CaseSummaryOverview
             serviceItems={serviceItems}
             caseData={caseData}
@@ -5310,6 +6531,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
             drafts={matchedDrafts}
             onOpenDraft={onOpenDraftCase}
             readOnlyStatus={viewerPortal === 'clinic'}
+            v2={v2}
           />
         </div>
       ) : topTab === '__drafts' ? (
@@ -5353,10 +6575,18 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 canEditDispatch={viewerPortal === 'clinic'}
                 canEditShipment={viewerPortal === 'lab'}
                 currentUser={currentUser}
+                v2={v2}
               />
             : null;
         })()
       )}
+
+      </div>
+      {v2 && quickActions}
+      {v2 && completenessBar}
+      </div>
+      {/* Room under the page so the floating completeness bar never covers the last content. */}
+      {v2 && <div aria-hidden className="h-20 flex-shrink-0" />}
 
       {/* Conversation side drawer — portalled so it covers the full viewport
           (over the top bar + sidebar), same right-slide pattern as elsewhere. */}
@@ -5381,6 +6611,7 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
                 replied={replyReceived}
                 onMarkReceived={markReplyReceived}
                 pendingOutbound={pendingOutbound}
+                initialReview={searchParams.get('review') === '1'}
                 initialTab={(() => {
                   // ?channel=whatsapp|email|ai opens the hub straight on that
                   // tab — the WhatsApp walkthrough deep-links to the WhatsApp
@@ -5465,6 +6696,11 @@ export default function CaseDetailPage({ caseData, onBack, onArchiveToggle, onRe
           onOpenNotes={() => setNotesOpen(true)}
         />
       )}
+
+      {/* 10-Dec (user): v2 opens the latest Dental Order Form (the A4 sheet, the lab's Settings › Order Form look). */}
+      {orderFormOpen && (v2
+        ? <Suspense fallback={null}><OrderFormFullView model={portalOrderFormModel(caseData, LAB_POSTAL_ADDRESSES[caseData.lab ?? 'Smile Genius Lab'] ?? '—')} onClose={() => setOrderFormOpen(false)} /></Suspense>
+        : <OrderFormModal caseData={caseData} onClose={() => setOrderFormOpen(false)} />)}
 
       {/* Case Timeline modal — opens from the compact pill in the identity card */}
       {timelineOpen && (

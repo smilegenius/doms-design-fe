@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from './context/ToastContext';
 import Layout from './components/Layout';
-import ClinicOverviewPage from './pages/ClinicOverviewPage';
+import ClinicOverview from './uat/ClinicOverview';
+import { PatientsPage } from './uat/DirectoryPages';
+import { asPreset, CasePreset } from './uat/casePresets';
 import ClinicAnalyticsPage from './pages/ClinicAnalyticsPage';
 import CasesPage, { draftCases, mockCases } from './pages/CasesPage';
 import CreateCasePage from './pages/CreateCasePage';
@@ -31,10 +33,11 @@ import ClinicSuppliersPage from './pages/ClinicSuppliersPage';
 //                user menu items don't 404.
 // Adding a page in future = add it to the type + route maps + render block.
 
-type ClinicPage = 'overview' | 'cases' | 'create-case' | 'quick-create-case' | 'invoices' | 'analytics' | 'suppliers' | 'spend-settings' | 'settings' | 'messages' | 'notifications';
+type ClinicPage = 'overview' | 'patients' | 'cases' | 'create-case' | 'quick-create-case' | 'invoices' | 'analytics' | 'suppliers' | 'spend-settings' | 'settings' | 'messages' | 'notifications';
 
 const PAGE_TO_PATH: Record<ClinicPage, string> = {
   overview: '',
+  patients: 'patients',
   cases: 'cases',
   'create-case': 'cases/new',
   'quick-create-case': 'cases/quick-new',
@@ -49,6 +52,7 @@ const PAGE_TO_PATH: Record<ClinicPage, string> = {
 const PATH_TO_PAGE: Record<string, ClinicPage> = {
   '': 'overview',
   overview: 'overview',
+  patients: 'patients',
   cases: 'cases',
   invoices: 'invoices',
   analytics: 'analytics',
@@ -120,8 +124,18 @@ export default function ClinicApp() {
     setActivePage('invoices');
   };
 
+  // An overview tile opens the list showing exactly what it counted.
+  const query = new URLSearchParams(location.search);
+  const openCases = (preset?: CasePreset, dentist?: string) => {
+    const q = new URLSearchParams();
+    if (preset) q.set('show', preset);
+    if (dentist) q.set('dentist', dentist);
+    const s = q.toString();
+    navigate(`/clinic/cases${s ? `?${s}` : ''}`);
+  };
+
   const handleNavigate = (page: string) => {
-    const valid: ClinicPage[] = ['overview', 'cases', 'invoices', 'analytics', 'suppliers', 'spend-settings', 'settings', 'messages', 'notifications'];
+    const valid: ClinicPage[] = ['overview', 'patients', 'cases', 'invoices', 'analytics', 'suppliers', 'spend-settings', 'settings', 'messages', 'notifications'];
     if (valid.includes(page as ClinicPage)) {
       // Plain sidebar nav → drop any analytics-driven invoice filter.
       setInvoiceFilter(undefined);
@@ -165,23 +179,28 @@ export default function ClinicApp() {
       portal="clinic"
     >
       {activePage === 'overview' && (
-        <ClinicOverviewPage
-          onOpenCases={() => setActivePage('cases')}
+        <ClinicOverview
+          onOpenCases={openCases}
           onCreateCase={() => setActivePage('quick-create-case')}
           onOpenInvoices={(filter) => goToInvoices(filter)}
-          onOpenAnalytics={() => setActivePage('analytics')}
           onOpenMessages={() => setActivePage('messages')}
         />
+      )}
+      {activePage === 'patients' && (
+        <PatientsPage portal="clinic" onCreateCase={() => setActivePage('quick-create-case')} onOpenCases={() => setActivePage('cases')} />
       )}
       {activePage === 'analytics' && (
         <ClinicAnalyticsPage
           onOpenInvoices={(filter) => goToInvoices(filter)}
           onOpenCases={() => setActivePage('cases')}
+          onOpenDelayed={() => openCases('beyond')}
         />
       )}
       {activePage === 'cases' && (
         <CasesPage
           portal="clinic"
+          preset={asPreset(query.get('show'))}
+          presetDentist={query.get('dentist') ?? undefined}
           initialCaseId={caseInitialId}
           onCreateCase={() => setActivePage('quick-create-case')}
           onOpenDraft={(c) => navigate(`/clinic/cases/quick-new/${encodeURIComponent(c.id)}`)}

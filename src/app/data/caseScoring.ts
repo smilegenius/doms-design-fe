@@ -167,12 +167,30 @@ export interface ScoredField {
   filled: boolean;
 }
 
+/** One stage of a staged service (denture), scored on its own (11-Dec). */
+export interface ScoredStage {
+  name: string;
+  earned: number;
+  total: number;
+  percent: number;
+  band: ScoreBand;
+  tierLabel: string;
+  fields: ScoredField[];
+}
+
 export interface ScoredService {
   serviceName: string;
   configured: boolean;     // does this service type have a scoring config?
   earned: number;
   total: number;
   fields: ScoredField[];
+  /** 11-Dec: the service's own score (0 when not configured). */
+  percent?: number;
+  band?: ScoreBand;
+  tierLabel?: string;
+  /** Staged service: one score per stage. The service score is their average,
+      and `fields` then marks a field filled only when every stage has it. */
+  stages?: ScoredStage[];
 }
 
 export interface CaseScore {
@@ -204,22 +222,48 @@ export function computeCaseScore(
   let earned = 0;
   let total = 0;
 
+  const pct = (e: number, t: number) => (t > 0 ? Math.round((e / t) * 100) : 0);
   for (const si of c.serviceItems ?? []) {
     const fields = config[si.name];
     if (!fields || fields.length === 0) {
       services.push({ serviceName: si.name, configured: false, earned: 0, total: 0, fields: [] });
       continue;
     }
-    const scored: ScoredField[] = fields.map(fld => {
-      const def = SCORE_FIELD_DEF_MAP[fld.id];
-      const filled = def ? def.isFilled(si, c) : false;
+    const scoreOn = (item: ServiceItem, list: ScoreField[]): ScoredField[] => list.map(fld => {
+      const def = fld.id === STAGE_DATE_FIELD.id ? STAGE_DATE_FIELD : SCORE_FIELD_DEF_MAP[fld.id];
+      const filled = def ? def.isFilled(item, c) : false;
       return { id: fld.id, label: fld.label, weight: fld.weight, filled };
     });
+    const svcTotal = fields.reduce((s, x) => s + x.weight, 0);
+    const stageList = stagesToScore(si);
+
+    if (stageList.length > 0 && fields.some(f => f.id === 'stages')) {
+      // Staged (11-Dec): each stage is scored on its own — the service's fields, with "Stages"
+      // standing for that stage's own delivery date and the instructions of its stage order.
+      const stageFields = fields.map(f => (f.id === 'stages' ? { id: STAGE_DATE_FIELD.id, label: STAGE_DATE_FIELD.label, weight: f.weight } : f));
+      const stages: ScoredStage[] = stageList.map(st => {
+        const sf = scoreOn({ ...si, deliveryDate: st.date, instructions: st.instructions }, stageFields);
+        const e = sf.reduce((s, x) => s + (x.filled ? x.weight : 0), 0);
+        const p = pct(e, svcTotal);
+        const t = resolveTier(p, thresholds);
+        return { name: st.name, earned: e, total: svcTotal, percent: p, band: t.band, tierLabel: t.label, fields: sf };
+      });
+      const avg = Math.round(stages.reduce((s, x) => s + x.percent, 0) / stages.length);
+      const svcEarned = Math.round((avg / 100) * svcTotal);
+      const merged = stageFields.map((f, k) => ({ id: f.id, label: f.label, weight: f.weight, filled: stages.every(st => st.fields[k].filled) }));
+      const t = resolveTier(avg, thresholds);
+      earned += svcEarned;
+      total  += svcTotal;
+      services.push({ serviceName: si.name, configured: true, earned: svcEarned, total: svcTotal, fields: merged, percent: avg, band: t.band, tierLabel: t.label, stages });
+      continue;
+    }
+
+    const scored = scoreOn(si, fields);
     const svcEarned = scored.reduce((s, x) => s + (x.filled ? x.weight : 0), 0);
-    const svcTotal  = scored.reduce((s, x) => s + x.weight, 0);
     earned += svcEarned;
     total  += svcTotal;
-    services.push({ serviceName: si.name, configured: true, earned: svcEarned, total: svcTotal, fields: scored });
+    const t = resolveTier(pct(svcEarned, svcTotal), thresholds);
+    services.push({ serviceName: si.name, configured: true, earned: svcEarned, total: svcTotal, fields: scored, percent: pct(svcEarned, svcTotal), band: t.band, tierLabel: t.label });
   }
 
   const applicable = total > 0;
@@ -230,4 +274,44 @@ export function computeCaseScore(
     (config[si.name]?.some(f => f.weight > 0) ?? false) && isStale(si.name),
   );
   return { applicable, unavailable, percent, earned, total, band: tier.band, tier: tier.id, tierLabel: tier.label, services };
+}
+
+// ── Stage-level scoring (11-Dec) ─────────────────────────────────────────────
+// A staged service (denture) is ordered stage by stage, so each stage is scored
+// on its own: it needs its own delivery date, and its instructions come from the
+// stage order it was placed in (falling back to the service's). Stages done
+// before the case reached Smile Genius aren't scored.
+export const STAGE_DATE_FIELD: ScoreFieldDef = {
+  id: 'stage_date', label: 'Stage date', hint: 'A delivery date for this stage',
+  isFilled: (si) => !!si.deliveryDate,
+};
+
+export function stagesToScore(si: ServiceItem): { name: string; date: string | null; instructions?: string }[] {
+  const elsewhere = new Set([...(si.doneElsewhere ?? []), ...(si.stageOrders ?? []).flatMap(o => o.doneElsewhere ?? [])]);
+  const out: { name: string; date: string | null; instructions?: string }[] = [];
+  const seen = new Set<string>();
+  for (const o of si.stageOrders ?? []) {
+    for (const st of o.stages) {
+      if (seen.has(st) || elsewhere.has(st)) continue;
+      seen.add(st);
+      out.push({ name: st, date: o.stageDates?.[st] ?? (o.stages.length === 1 ? o.deliveryDate : null) ?? null, instructions: o.instructions ?? si.instructions });
+    }
+  }
+  for (const st of si.stages ?? []) {
+    if (seen.has(st) || elsewhere.has(st)) continue;
+    seen.add(st);
+    out.push({ name: st, date: si.stageDates?.[st] ?? null, instructions: si.instructions });
+  }
+  return out;
+}
+
+/** A service's or a stage's score in CaseScore shape, so ScoreBadge can draw it. */
+export function partScore(name: string, part: { earned: number; total: number; percent?: number; band?: ScoreBand; tierLabel?: string; fields: ScoredField[] }, thresholds: ScoreThreshold[] = DEFAULT_THRESHOLDS): CaseScore {
+  const percent = part.percent ?? (part.total > 0 ? Math.round((part.earned / part.total) * 100) : 0);
+  const t = resolveTier(percent, thresholds);
+  return {
+    applicable: part.total > 0, unavailable: false, percent, earned: part.earned, total: part.total,
+    band: part.band ?? t.band, tier: t.id, tierLabel: part.tierLabel ?? t.label,
+    services: [{ serviceName: name, configured: part.total > 0, earned: part.earned, total: part.total, fields: part.fields }],
+  };
 }

@@ -49,9 +49,11 @@ function CasesBody() {
   useEffect(() => { if (highlight.length) { const t = setTimeout(() => setHighlight([]), 2400); return () => clearTimeout(t); } }, [highlight]);
 
   // Ready for Dispatch first, as the portal pins them for the clinic (someone has to post them), then newest.
+  // 2-Dec · signed in as the lab: only the cases the lab made for its practices (the clinic's own stay the clinic's).
+  const labUser = user.role === 'lab';
   const rows = useMemo(
-    () => [...store.rows].sort((a, b) => Number(b.status === 'Ready for Dispatch') - Number(a.status === 'Ready for Dispatch') || b.updatedAt - a.updatedAt),
-    [store.rows],
+    () => store.rows.filter(r => (r.source === 'lab' || r.draft?.side === 'lab') === labUser).sort((a, b) => Number(b.status === 'Ready for Dispatch') - Number(a.status === 'Ready for Dispatch') || b.updatedAt - a.updatedAt),
+    [store.rows, labUser],
   );
   const ready = rows.filter(r => r.status === 'Ready for Dispatch');
   const [filter, setFilter] = useState<Filter>('all');
@@ -70,7 +72,7 @@ function CasesBody() {
   const clearSelection = () => setSelected(new Set());
 
   // Add new Case opens the create page, which asks who it's for on the page itself.
-  const startNew = () => navigate('/flows/new-case/case/new', { state: { session: `new-${Date.now()}` } });
+  const startNew = () => navigate(labUser ? '/flows/new-case/case/new?side=lab' : '/flows/new-case/case/new', { state: { session: `new-${Date.now()}` } });
   // Older links with ?launch=1 land on the same create page.
   useEffect(() => { if (new URLSearchParams(location.search).has('launch')) startNew(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Finished work (history rows too) opens in the portal's own Case Details; a draft, or one waiting
@@ -90,8 +92,8 @@ function CasesBody() {
     <div className="p-4 sm:p-8 max-w-[1440px]">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3 mb-6">
         <div className="flex-1 min-w-[220px]">
-          <h1 className="text-[28px] font-semibold text-[#030213] leading-tight">Lab Work</h1>
-          <p className="text-sm text-[#4A4A5A] mt-1">New case flow demo · Elmfield Dental Practice, Leeds · today Thu 22 Oct 2026</p>
+          <h1 className="text-[28px] font-semibold text-[#030213] leading-tight">{labUser ? 'Cases' : 'Lab Work'}</h1>
+          <p className="text-sm text-[#4A4A5A] mt-1">New case flow demo · {labUser ? 'Northfield Dental Lab, Sheffield' : 'Elmfield Dental Practice, Leeds'} · today Thu 22 Oct 2026</p>
         </div>
         {/* No "signed in as" switch here: the walkthrough's steps sign in whoever each one is for. */}
         <PrimaryButton onClick={startNew}><Plus className="w-4 h-4" aria-hidden />Add new Case</PrimaryButton>

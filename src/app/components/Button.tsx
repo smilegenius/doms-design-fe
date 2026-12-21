@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useUatLook } from '../uat/UatLook';
 
 interface ButtonProps {
   children: ReactNode;
@@ -22,6 +23,8 @@ export default function Button({
   loading,
   className = '',
 }: ButtonProps) {
+  // UAT puts a primary button's icon after its label.
+  const iconLast = useUatLook().on && variant === 'primary' && !!icon && !loading;
   const variants = {
     primary: 'bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] text-white hover:opacity-90 active:opacity-80',
     secondary: 'bg-[#E8E5F0] text-[#030213] hover:bg-[#D4CEE1]',
@@ -43,10 +46,11 @@ export default function Button({
     >
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin" />
-      ) : icon ? (
+      ) : icon && !iconLast ? (
         icon
       ) : null}
       {children}
+      {iconLast && icon}
     </button>
   );
 }

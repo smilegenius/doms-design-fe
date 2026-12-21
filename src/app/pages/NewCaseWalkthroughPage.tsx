@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, RotateCcw, FilePlus2, Play, Crown, Moon, Smile, Stethoscope, Boxes, List,
+  ArrowLeft, ArrowRight, RotateCcw, FilePlus2, Play, Crown, Moon, Smile, Stethoscope, Boxes, List, Link2, FlaskConical,
 } from 'lucide-react';
 import { useAuth, DEMO_ACCOUNT_EMAIL } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,11 +9,12 @@ import SmileGeniusWordmark from '../components/SmileGeniusWordmark';
 import { LabId, PATIENTS, ProductId, USERS, UserId, userById } from '../newCase/data';
 import { resetDemo, setUserId, setUx, useFlowStore } from '../newCase/store';
 import { UX_OPTIONS } from '../newCase/controller';
+import { setV2Return } from '../newCase/returnTo';
 
 // ─── New Case Flow · Oct-2026 — walkthrough ──────────────────────────────────
 // The simplest way for a clinic to create lab work, in Guided steps: lab first,
 // then each service on one card (the Teeth Chart or arch picker beside its
-// questions, its own Delivery date), Scan Source and Review. Five flows, one per
+// questions, its own Delivery date), Scan Source and Review. Six flows (2-Dec: case matching added), one per
 // kind of order, each opening a new case for a patient picked for it on the
 // service's card, with the lab already picked (NewCaseFlowPage presetDraft). It lives
 // in the Flows section only, with its own Lab Work list and demo data, so the
@@ -21,10 +22,14 @@ import { UX_OPTIONS } from '../newCase/controller';
 
 /** Where a flow's Open lands: the lab already picked and, with a service (or a Services chip), that service's card. */
 interface Start {
-  lab: LabId;
+  /** Left out: the case opens with only the patient picked (the case-matching flow). */
+  lab?: LabId;
   service?: ProductId;
   /** The Services step's chip instead of a tile: her Repeat, or his Next stage. */
   chip?: 'repeat' | 'next';
+  /** 2-Dec · the lab side: the lab makes it for this practice (Practice, Patient, Dentist; no Lab step). */
+  side?: 'lab';
+  practice?: string;
 }
 interface Script {
   /** "One tooth", "Night guard"… — only shown when a flow has more than one. */
@@ -49,7 +54,9 @@ interface Flow {
 
 /** A new case for the patient, opened on the service's card with the lab (and service) already chosen. */
 const newCaseFor = (patientId: string, start: Start) => {
-  const q = new URLSearchParams({ patient: patientId, lab: start.lab });
+  const q = new URLSearchParams({ patient: patientId });
+  if (start.lab) q.set('lab', start.lab);
+  if (start.side) { q.set('side', start.side); if (start.practice) q.set('practice', start.practice); }
   if (start.chip) q.set('start', start.chip);
   else if (start.service) q.set('service', start.service);
   return `/flows/new-case/case/new?${q}`;
@@ -97,6 +104,19 @@ const FLOWS: Flow[] = [
     shows: ['Made the previous stage', 'Next stage', 'Portal stage picker', 'Done elsewhere', 'A date per stage'],
   },
   {
+    // 2-Dec (review): case matching. Edward again, but opened with only the patient picked, as from the patient
+    // picker: his staged upper denture (CAS-2026-117) is matched and shown above the step.
+    title: 'Case matching · earlier stages',
+    icon: <Link2 className="w-4 h-4" />, as: 'khan', patient: 'P-2025-009',
+    start: {},
+    description: 'Opens a new case for Edward with nothing else chosen, as picking him in the patient picker does. Smile Genius matches his upper full denture under way on CAS-2026-117 and shows it above the step: Pennine Denture Lab, Special Tray and Bite Registration made (with their dates), Try In next, Retry and Finish still to come, and the last instruction. Continue with Try In picks Pennine and adds the denture as the next stage, the earlier stages done on CAS-2026-117. Start a new case hides the match and carries on fresh. A matched case keeps Start a Separate Case on the finish button’s dropdown.',
+    scripts: [
+      { label: 'Continue the case', taps: ['the Matched case card: Continue with Try In', 'Tooth shade', 'Stages: Try In is filled in', 'Ready for Dispatch'] },
+      { label: 'Start fresh', taps: ['the Matched case card: Start a new case', 'Lab', 'Services', 'Ready for Dispatch'] },
+    ],
+    shows: ['Matched case', 'Earlier stages and dates', 'Next stage', 'Continue or start fresh', 'Start a Separate Case'],
+  },
+  {
     // Aligners are private work (Northfield and Harbour make them): an adult private patient with nothing in the way.
     title: 'Aligners',
     icon: <Stethoscope className="w-4 h-4" />, as: 'khan', patient: 'P-2025-018',
@@ -127,6 +147,44 @@ const FLOWS: Flow[] = [
   },
 ];
 
+/**
+ * 2-Dec · the lab side (the product's lab Create Case, dev-doms /lab/cases/new): Mia Clarke at Northfield makes the
+ * case for one of the practices the lab works with. Practice comes first, then that practice's patient and dentist;
+ * there is no Lab step, and Create Case files it at once (no approval, no dispatch).
+ */
+const LAB_FLOWS: Flow[] = [
+  {
+    title: 'Crown for a practice',
+    icon: <Crown className="w-4 h-4" />, as: 'labtech', patient: 'P-2025-101',
+    start: { side: 'lab', practice: 'riverside', service: 'crown' },
+    description: 'Opens on the Crown card for Noah Fletcher at Riverside Dental Care, with the practice already chosen. The timeline reads Practice, Patient, Dentist: no Lab step, as the lab making it is Northfield. Dentist lists only Riverside’s dentists (Dr Amir Patel), with Invite a dentist for a new one. Create Case files it straight away: no approval and no Ready for Dispatch.',
+    scripts: [
+      { label: 'Crown', taps: ['tap 16 and the → arrow', 'Shade A2', 'Dentist: Dr Amir Patel', 'Review', 'Create Case'] },
+    ],
+    shows: ['Practice first', 'No Lab step', 'The practice’s own dentists', 'Create Case at once'],
+  },
+  {
+    title: 'Night guard · Oakwood',
+    icon: <Moon className="w-4 h-4" />, as: 'labtech', patient: 'P-2025-111',
+    start: { side: 'lab', practice: 'oakwood', service: 'nightguard' },
+    description: 'Oliver Reed at Oakwood Smiles, an arch service: Upper or Lower, then Dr Laura Bennett as the dentist. Change on the Practice step picks another practice; a patient who isn’t that practice’s is picked again from its list, and the dentist is cleared.',
+    scripts: [
+      { label: 'Night guard', taps: ['Upper or Lower', 'Dentist: Dr Laura Bennett', 'Review', 'Create Case'] },
+    ],
+    shows: ['Arch picker', 'Change practice', 'Dentist per practice'],
+  },
+  {
+    title: 'New practice and patient',
+    icon: <Boxes className="w-4 h-4" />, as: 'labtech', patient: '',
+    start: { side: 'lab' },
+    description: 'A blank lab case: pick a practice (search by name or email) or Add a new practice, the product’s form with the Private Information only the lab sees. Then that practice’s patient, or a new one, then the case opens on its steps. A practice added here has no dentists yet: Invite a dentist adds one.',
+    scripts: [
+      { label: 'From scratch', taps: ['Add a new practice', 'Practice name and Private Information', 'Add Practice', 'Enter Details Manually for the patient', 'Services', 'Invite a dentist', 'Create Case'] },
+    ],
+    shows: ['Add a new practice', 'Private Information', 'Invite a dentist'],
+  },
+];
+
 const patientById = (id: string) => PATIENTS.find(p => p.id === id);
 
 export default function NewCaseWalkthroughPage() {
@@ -138,12 +196,18 @@ export default function NewCaseWalkthroughPage() {
   const dirty = store.rows.some(r => r.sentAt || (r.draft?.items.length && r.id !== 'CAS-2026-141')) || store.patients.length > 0 || store.events.length > 0;
   // Guided is the only experience: B and C stay in the code but nothing here opens them.
   const guided = UX_OPTIONS.find(o => o.id === 'guided')!;
+  // 2-Dec: Clinic and Lab, each its own flows (kept in the URL, so Back returns to the same tab).
+  const [params, setParams] = useSearchParams();
+  const side: 'clinic' | 'lab' = params.get('side') === 'lab' ? 'lab' : 'clinic';
+  const setSide = (v: 'clinic' | 'lab') => setParams(v === 'lab' ? { side: 'lab' } : {}, { replace: true });
+  const flows = side === 'lab' ? LAB_FLOWS : FLOWS;
 
   /** Every launch lands in Guided, whatever an earlier session left in the store. */
   const launch = (as: UserId, path: string) => {
     if (!user) login(DEMO_ACCOUNT_EMAIL, 'demo');
     setUx('guided');
     setUserId(as);
+    setV2Return(null); // walkthrough demos keep the flow's own frame and list
     navigate(path, { state: { session: `wt-${Date.now()}` } });
   };
 
@@ -167,12 +231,31 @@ export default function NewCaseWalkthroughPage() {
               </div>
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#EEF4FF] border border-[#C8D8FC] text-[#1E40AF] mb-3">
-              October 2026 · Clinic · {FLOWS.length} flows
+              October 2026 · {side === 'lab' ? 'Lab' : 'Clinic'} · {flows.length} flows
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#030213] mb-2">New case flow</h1>
             <p className="text-sm text-[#717182] leading-relaxed max-w-xl mx-auto">
-              From “Add new Case” to Ready for Dispatch in Guided steps: each service on one card with the Teeth Chart beside its questions and its own Delivery date, then Scan Source and Review. Works on desktop, tablet and phone: under 1024 px the steps fold above the card. Each flow opens a new case on its service’s card, with the patient and lab already chosen.
+              {side === 'lab'
+                ? 'The lab’s Create Case in the same Guided steps: Northfield makes the case for one of the practices it works with. Practice comes first, then that practice’s patient and dentist; there is no Lab step, and Create Case files it at once as Received. Each flow opens a new case for a practice’s patient, signed in as the lab.'
+                : 'From “Add new Case” to Ready for Dispatch in Guided steps: each service on one card with the Teeth Chart beside its questions and its own Delivery date, then Scan Source and Review. Works on desktop, tablet and phone: under 1024 px the steps fold above the card. Each flow opens a new case on its service’s card, with the patient and lab already chosen.'}
             </p>
+          </div>
+
+          {/* 2-Dec: Clinic | Lab, in the Settings sub-tabs' look. */}
+          <div role="tablist" aria-label="Who creates the case" className="flex w-fit mx-auto items-center gap-1 p-1 mb-6 bg-[#E6E6EB] rounded-lg">
+            {([['clinic', 'Clinic', Stethoscope], ['lab', 'Lab', FlaskConical]] as const).map(([v, l, Icon]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={side === v}
+                onClick={() => setSide(v)}
+                className={`inline-flex items-center gap-1.5 px-5 py-1.5 text-sm font-medium rounded-md transition-colors ${side === v ? 'bg-white text-[#030213] shadow-sm' : 'text-[#717182] hover:text-[#030213]'}`}
+              >
+                <Icon className="w-3.5 h-3.5" aria-hidden />
+                {l}
+              </button>
+            ))}
           </div>
 
           <div className="bg-white border border-[#E0E0E6] rounded-2xl p-4 shadow-sm mb-8 flex flex-wrap items-center gap-3">
@@ -206,7 +289,7 @@ export default function NewCaseWalkthroughPage() {
               </div>
               <button
                 type="button"
-                onClick={() => launch('khan', '/flows/new-case/case/new')}
+                onClick={() => (side === 'lab' ? launch('labtech', '/flows/new-case/case/new?side=lab') : launch('khan', '/flows/new-case/case/new'))}
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-[#3F6FE8] to-[#6A5CE8] hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6FE8] focus-visible:ring-offset-2"
               >
                 <Play className="w-3.5 h-3.5 fill-current" aria-hidden />
@@ -223,7 +306,7 @@ export default function NewCaseWalkthroughPage() {
               </div>
               <button
                 type="button"
-                onClick={() => launch('khan', '/flows/new-case/cases')}
+                onClick={() => launch(side === 'lab' ? 'labtech' : 'khan', '/flows/new-case/cases')}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#4D8EF7] border border-[#C8D8FC] hover:bg-[#EEF4FF] transition-colors flex-shrink-0"
               >
                 <List className="w-3 h-3" aria-hidden />
@@ -232,7 +315,7 @@ export default function NewCaseWalkthroughPage() {
             </div>
 
             <ol className="space-y-4">
-              {FLOWS.map((flow, fi) => {
+              {flows.map((flow, fi) => {
                 const p = patientById(flow.patient);
                 const alt = flow.alt && patientById(flow.alt.patient);
                 const perScript = flow.scripts.some(s => s.start);

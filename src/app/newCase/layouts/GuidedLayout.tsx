@@ -20,6 +20,8 @@ import { FooterArrowProvider } from '../footerArrow';
 import { HeadingSlotContext } from '../ui';
 import { RoomProvider } from '../room';
 import { CaseBanners, CaseCorner } from './CaseHeader';
+import { MatchedCase } from './MatchedCase';
+import { PracticeStep } from '../LabSide';
 import '../../../styles/new-case-guided.css';
 
 /** The current step's screen (heading receives focus on every step change). */
@@ -29,6 +31,7 @@ export function StepBody() {
   const parsed = parseStep(step);
   const item = parsed.itemId ? draft.items.find(i => i.id === parsed.itemId) : undefined;
   switch (parsed.kind) {
+    case 'practice': return <PracticeStep ref={headingRef} />;
     case 'patient': return <PatientStep ref={headingRef} />;
     case 'lab': return <LabStep ref={headingRef} />;
     case 'services': return <ServicesStep ref={headingRef} />;
@@ -83,8 +86,11 @@ export default function GuidedLayout() {
             {/* The card takes the room beside the timeline (a 1500 px window left a strip empty at 960 px); capped only for very wide screens. */}
             <div className="min-w-0 w-full max-w-[1200px]">
               {/* While the case is being made, the Start page's tabs stay: this is Enter Manually. */}
-              {c.view === 'edit' && !api.readOnly && <CreateTabs />}
+              {/* The lab side has no Describe with AI: it is the lab's own Create Case. */}
+              {c.view === 'edit' && !api.readOnly && api.draft.side !== 'lab' && <CreateTabs />}
               <CaseBanners className="mb-4 space-y-2" />
+              {/* 2-Dec: the patient's earlier staged case, matched once the patient is picked. */}
+              {c.view === 'edit' && <MatchedCase />}
               <main className="nc-glass rounded-2xl px-3.5 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6">
                 {/* Read-only (sent, or waiting for approval): a step shows its answers, its controls can't be used. */}
                 {/* ← back and → next sit in the card's top corners; the footer only finishes the case. */}

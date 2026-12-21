@@ -45,30 +45,37 @@ const UK_POSTCODE = /\s*[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 /** "14 Kelham Island Works, Alma Street, Sheffield S3 8RY" → "Sheffield". */
 const townOf = (address: string) => (address.split(',').pop() ?? '').replace(UK_POSTCODE, '').trim();
 
-export function FullStatementPage({ model, s }: { model: OrderFormModel; s: OrderFormSettings }) {
+/**
+ * `blank` (30-Nov, review): the statement with only the lab's own details filled in, downloaded from Settings ›
+ * Order Form for the rare dentist who asks, and completed by pen: the patient, prescription, device, materials,
+ * signature and date are left as lines to write on.
+ */
+export function FullStatementPage({ model, s, blank }: { model: OrderFormModel; s: OrderFormSettings; blank?: boolean }) {
   const js = jurisdictions(s.jurisdiction);
   const uk = js.includes('UK');
   const eu = js.includes('EU');
   const lab = model.lab.name;
   const logo = s.showLogo && s.logo ? s.logo : null;
   const sites = s.sites.filter(x => x.name.trim());
-  const features = [
+  const features = blank ? [] : [
     ...model.instructions.map(c => c.text),
     ...(model.cases ?? []).flatMap(c => c.instructions.map(x => x.text)),
   ].map(t => t?.trim()).filter(Boolean);
-  const materials = [...new Set([
+  const materials = blank ? [] : [...new Set([
     ...model.services.map(x => x.material),
     ...(model.cases ?? []).map(c => c.service.material),
   ].filter(m => m && m !== '—'))];
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const inInk = s.signatureMode === 'blank';
+  const inInk = blank || s.signatureMode === 'blank';
+  /** A case value, or a line to write on when blank. */
+  const v = (x: string) => (blank ? undefined : x);
   let n = 0;
   return (
     <div style={{ fontFamily: FONT, color: INK, fontSize: 11, lineHeight: 1.45, display: 'grid', rowGap: 8 }}>
       {/* Heading: what this page is, under which law; the lab (logo) and the order at the right. */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, paddingBottom: 8, borderBottom: '1.5px solid #2B2B33' }}>
         <div style={{ minWidth: 0 }}>
-          <p style={{ margin: 0, fontSize: 9.5, color: MUTED }}>Page 2 · Order {model.id}</p>
+          <p style={{ margin: 0, fontSize: 9.5, color: MUTED }}>{blank ? 'To complete by hand' : `Page 2 · Order ${model.id}`}</p>
           <p style={{ margin: '2px 0 0', fontSize: 16, fontWeight: 700 }}>Statement for a custom-made device</p>
           <p style={{ margin: '2px 0 0', fontSize: 10, color: MUTED }}>
             {uk && 'UK Medical Devices Regulations 2002 (SI 2002 No 618, as amended)'}{uk && eu && ' · '}{eu && 'Regulation (EU) 2017/745 on medical devices (EU MDR)'}
@@ -89,11 +96,12 @@ export function FullStatementPage({ model, s }: { model: OrderFormModel; s: Orde
       </Section>
 
       <Section n={++n} title="Patient, prescription and device">
-        <Row k="Patient (name or code)" v={model.patient.name} />
-        <Row k="Prescribing clinician" v={[model.dentist.name, model.dentist.detail].filter(Boolean).join(' · ')} />
-        <Row k="Practice and address" v={`${model.practice.name}, ${model.practice.address}`} />
-        <Row k="Order reference" v={model.id} />
-        <Row k="Device" v={model.caseType.join('; ')} />
+        <Row k="Patient (name or code)" v={v(model.patient.name)} />
+        <Row k="Prescribing clinician" v={v([model.dentist.name, model.dentist.detail].filter(Boolean).join(' · '))} />
+        <Row k="Practice and address" v={v(`${model.practice.name}, ${model.practice.address}`)} />
+        {blank && <Row k="" />}
+        <Row k="Order reference" v={v(model.id)} />
+        <Row k="Device" v={v(model.caseType.join('; '))} />
         <div style={{ padding: '3px 0' }}>
           <span style={{ color: MUTED }}>Particular features, as specified in the prescription</span>
           {features.length
@@ -135,8 +143,8 @@ export function FullStatementPage({ model, s }: { model: OrderFormModel; s: Orde
           <div style={{ padding: '3px 0' }}>
             <span style={{ color: MUTED, fontSize: 11 }}>Signature</span>
             <div style={{ marginTop: 4, borderBottom: `1px solid ${INK}`, minHeight: 40, display: 'flex', alignItems: 'flex-end' }}>
-              {s.signatureMode === 'typed' && s.signerName.trim() && <span style={{ fontFamily: SIGNATURE_FONT, fontSize: 28, lineHeight: 1.1 }}>{s.signerName}</span>}
-              {s.signatureMode === 'image' && s.signatureImage && <img src={s.signatureImage} alt="" style={{ height: 40, maxWidth: '100%', objectFit: 'contain', objectPosition: 'left' }} />}
+              {!blank && s.signatureMode === 'typed' && s.signerName.trim() && <span style={{ fontFamily: SIGNATURE_FONT, fontSize: 28, lineHeight: 1.1 }}>{s.signerName}</span>}
+              {!blank && s.signatureMode === 'image' && s.signatureImage && <img src={s.signatureImage} alt="" style={{ height: 40, maxWidth: '100%', objectFit: 'contain', objectPosition: 'left' }} />}
             </div>
           </div>
           <div>
@@ -150,7 +158,7 @@ export function FullStatementPage({ model, s }: { model: OrderFormModel; s: Orde
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 6, borderTop: '1px solid #D9D9DE', fontSize: 9, color: MUTED }}>
         <span>{lab} is the manufacturer of this device and the declarant of this statement. The dentist should make the patient aware that they can ask for a copy.</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, whiteSpace: 'nowrap' }}>
-          Powered by <span style={{ width: 64, display: 'inline-flex' }}><SmileGeniusWordmark gradientId={`fs_${model.id}`} smileFill="#3C3C3C" className="w-full h-auto" /></span>
+          Powered by <span style={{ width: 64, display: 'inline-flex' }}><SmileGeniusWordmark gradientId={`fs_${model.id || 'blank'}`} smileFill="#3C3C3C" className="w-full h-auto" /></span>
         </span>
       </div>
     </div>

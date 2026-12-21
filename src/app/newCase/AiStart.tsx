@@ -77,7 +77,7 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
 
 /** The patient's open draft to fill: a waiting scan first, else the latest. */
 function openDraftOf(patientId: string): CaseRow | undefined {
-  return [...openDraftsFor(patientId)].sort((a, b) => Number(b.source === 'scanner') - Number(a.source === 'scanner') || b.updatedAt - a.updatedAt)[0];
+  return [...openDraftsFor(patientId, 'clinic')].sort((a, b) => Number(b.source === 'scanner') - Number(a.source === 'scanner') || b.updatedAt - a.updatedAt)[0];
 }
 
 /** `initialText`: carrying on from a case (its description written back as the template). */

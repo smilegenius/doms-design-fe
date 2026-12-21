@@ -21,17 +21,18 @@ import OrderFormSheet, { OrderFormFullView, type OrderFormModel, type StageStatu
 import { CaseLabel, CaseLabelView } from './CaseLabel';
 import { FullStatementPage } from './FullStatement';
 import ScaledSheet from './ScaledSheet';
-import { LABEL_STOCK, useOrderFormSettings } from './orderFormSettings';
-import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, userById } from './data';
+import { labelDims, useOrderFormSettings } from './orderFormSettings';
+import { CLINIC, Funding, Patient, PriorWork, ProductId, USERS, User, labById, practiceById, userById } from './data';
 import { DEMO_NOW, demoNow, demoTimeOf, fmtFull, fmtShort, fromISO, lastWorkingDayBefore, toISO } from './dates';
 import {
-  Ctx, DENTURE_STAGES, Effective, PARTIAL_DESIGNS, PARTIAL_STAGES, ServiceItem, archTeethIds, archWord, bridgeParts, caseDates,
+  CaseDraft, Ctx, DENTURE_STAGES, type Notation, Effective, PARTIAL_DESIGNS, PARTIAL_STAGES, ServiceItem, archTeethIds, archWord, bridgeParts, caseDates,
   caseInstructions, dentureTreatment, effective, isPosted, isStageId, itemFunding, itemTitle, optionName, patientAge,
   recordsState, shadeText, spanText, stageName, stagePlan, teethText, treatmentName,
 } from './rules';
 import { CaseRow, RowStatus, getPatient, getRow, getState, markDispatched, newItem, saveRow, useFlowStore } from './store';
 import { sentCtx } from './derive';
 import { postedBackBy, useShipped } from './dispatch';
+import { casesPath } from './returnTo';
 
 type PortalStatus = CaseForDetail['status'];
 
@@ -143,6 +144,27 @@ function portalItem(item: ServiceItem, k: number, o: {
 }
 
 /**
+ * 2-Dec: a draft as the portal's case scoring reads it (Quick Create's live score): each service as a portal
+ * service item, with the scan slots filled (Upper, Lower, Bite, Bite 2) as its scan file count and the
+ * additional files and photos as its attachments.
+ */
+export function flowScoreInput(draft: CaseDraft, ctx: Ctx, notation: Notation) {
+  const instructions = caseInstructions(draft, notation);
+  const scanFileCount = recordsState(draft, ctx) === 'scan' && draft.scan
+    ? Object.values(draft.scan.arches).filter(Boolean).length
+    : draft.records.files.filter(f => f.role && f.role !== 'other').length;
+  const extra = draft.records.files.filter(f => f.role === 'other').length;
+  return {
+    id: 'draft',
+    serviceItems: draft.items.map((it, k) => {
+      const si = portalItem(it, k, { caseId: 'draft', status: 'draft', funding: draft.funding, ctx, backBy: it.requestedDelivery, instructions, scanFileCount });
+      return { ...si, attachmentCount: (si.attachmentCount ?? 0) + extra };
+    }),
+    requestedDelivery: null,
+  };
+}
+
+/**
  * A history row (made before this flow) has no draft: its service comes from the patient's record of
  * that case (product, teeth or arch, option, shade). Without one it shows the list line as it is.
  */
@@ -232,7 +254,8 @@ export function toCaseForDetail(row: CaseRow, user: User, shipped?: DispatchReco
   return {
     id: row.id,
     patientName: p ? `${p.first} ${p.last}` : row.patientId,
-    practice: CLINIC.name,
+    // 2-Dec · a lab-side case is for the practice it was made for (else Elmfield, the clinic side's own).
+    practice: practiceById(draft?.practice).name,
     dentist: row.dentist ?? built?.prescriber?.name ?? '—',
     lab: lab.name,
     services: serviceItems.map(si => si.name),
@@ -245,7 +268,7 @@ export function toCaseForDetail(row: CaseRow, user: User, shipped?: DispatchReco
     source,
     scanner,
     receivedVia,
-    createdBySide: 'clinic',
+    createdBySide: draft?.side === 'lab' ? 'lab' : 'clinic',
     createdBy: maker,
     creatorName: maker,
     patientAge: p ? patientAge(p, demoNow()) : undefined,
@@ -330,10 +353,14 @@ export function orderFormModel(row: CaseRow, user: User, caseData: CaseForDetail
   const rs = draft && ctx ? recordsState(draft, ctx) : undefined;
   const courier = draft?.records.courier ?? getDispatchRecord(row.id)?.courier;
   const posted = rs ? isPosted(rs) : caseData.source === 'post';
-  let receivedVia = caseData.source === 'scanner' ? `Scanner · ${caseData.scanner ?? '—'}` : caseData.source === 'email' ? 'Email' : 'Manual upload';
-  if (posted) receivedVia = `Impressions (By Post)${courier ? ` · ${courier}` : ''}`;
-  else if (rs === 'upload') receivedVia = `Via Scanner${draft?.records.scannerBrand ? ` · ${draft.records.scannerBrand}` : ''}`;
-  else if (caseData.receivedVia) receivedVia = caseData.receivedVia;
+  // 30-Nov: "Created on" (was Received via): the scanner the case came from, else Smile Genius (made by hand). How
+  // the records reached the lab, when it isn't the scanner, is a note under it.
+  const scannerName = caseData.source === 'scanner' ? caseData.scanner : rs === 'upload' ? draft?.records.scannerBrand : undefined;
+  const createdOn = scannerName || 'Smile Genius';
+  const receivedNote = posted ? `Impressions by post${courier ? ` · ${courier}` : ''}`
+    : caseData.source === 'email' ? 'Records by email'
+    : !scannerName && caseData.receivedVia ? caseData.receivedVia
+    : undefined;
 
   // A staged full denture: every stage in order.
   const staged = (it: ServiceItem) => it.product === 'denture' && dentureTreatment(it) === 'staged';
@@ -425,11 +452,12 @@ export function orderFormModel(row: CaseRow, user: User, caseData: CaseForDetail
 
   return {
     id: row.id,
-    receivedVia,
+    createdOn,
+    receivedNote,
     url: `https://app.smilegenius.co.uk/cases/${row.id}`,
     patient: { name: caseData.patientName, dob: p ? dobText(p.dob) : '—', sex: p ? SEX[p.sex] : undefined },
     dentist: { name: caseData.dentist, detail: dentist?.gdc ? `GDC ${dentist.gdc}` : undefined },
-    practice: { name: CLINIC.name, address: CLINIC.address },
+    practice: { name: practiceById(draft?.practice).name, address: practiceById(draft?.practice).address },
     lab: { name: lab.name, address: lab.address },
     caseType: items.length ? items.map(titleOf) : [row.service],
     // NHS / Private for the order: each service's own funding, both when they differ.
@@ -549,7 +577,7 @@ function DetailBody() {
     printOptions: [
       { label: 'Order form only', sub: formSettings.fullStatementOn ? 'Page 1' : 'The form, without the case label', onClick: () => setFormView('print-form') },
       ...(formSettings.fullStatementOn ? [{ label: 'Full statement only', sub: 'Page 2', onClick: () => setFormView('print-full') }] : []),
-      ...(formSettings.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${LABEL_STOCK[formSettings.labelStock].label}`, onClick: () => setLabelView('print') }] : []),
+      ...(formSettings.labelOn ? [{ label: 'Case label only', sub: `On its own stock · ${labelDims(formSettings).label}`, onClick: () => setLabelView('print') }] : []),
     ],
     // 13-Nov: page 2 (the full statement) and the case label, under the form in the Order form tab, when the lab uses them.
     ...(formSettings.fullStatementOn ? {
@@ -578,7 +606,7 @@ function DetailBody() {
       // A new status (Mark as dispatched) starts the page afresh; a moved date doesn't (the page follows it).
       key={`${row.id}:${row.status}`}
       caseData={caseData}
-      onBack={() => navigate('/flows/new-case/cases')}
+      onBack={() => navigate(casesPath())}
       // As the clinic portal: no hand-picked status (receiving is the clinic's only way, once the lab has it), offline-lab
       // notice on, and the scanner-sync notice only where there is a scanner to sync with.
       onSetStatus={setStatus}

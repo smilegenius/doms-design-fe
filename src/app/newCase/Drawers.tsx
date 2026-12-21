@@ -293,20 +293,29 @@ function Fit({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** 3D view of the scan files: the scan that came in, or what was uploaded into the slots. */
 function Scan({ onClose }: { onClose: () => void }) {
   const { draft, patient } = useCase();
-  const s = draft.scan;
-  if (!s) return null;
+  const s = draft.scan && !draft.records.scanOff ? draft.scan : undefined;
+  const files = draft.records.files;
+  const slots = ([['upper', 'Upper'], ['lower', 'Lower'], ['bite', 'Bite'], ['bite2', 'Bite 2']] as const).map(([role, label]) => {
+    const up = files.find(f => f.role === role);
+    const name = up?.name ?? (s && role !== 'bite2' && s.arches[role] ? `${s.scanner}_${label}.stl` : undefined);
+    return { role, label, name };
+  }).filter(x => x.name || x.role !== 'bite2');
+  const [on, setOn] = useState(slots.find(x => x.name)?.role ?? 'upper');
+  const brand = draft.records.scannerBrand ?? s?.scanner;
   return (
-    <SideDrawer open onClose={onClose} title={`${s.scanner} scan · today ${s.time}`} subtitle={`${patient.first} ${patient.last}`} icon={<Box className="w-4 h-4 text-[#2F62D6]" />}>
+    <SideDrawer open onClose={onClose} title="3D view" subtitle={`${patient.first} ${patient.last}${brand ? ` · ${brand}` : ''}${s ? ` · scanned today ${s.time}` : ''}`} icon={<Box className="w-4 h-4 text-[#2F62D6]" />}>
       <div className="rounded-xl bg-[#0F1222] p-6 flex items-center justify-center">
-        <img src="/teeth-3d.png" alt="3D preview of the scan" className="max-h-[360px] object-contain" />
+        <img src="/teeth-3d.png" alt={`3D preview: ${slots.find(x => x.role === on)?.label ?? ''}`} className="max-h-[360px] object-contain" />
       </div>
-      <div className="mt-4 flex gap-2">
-        {(['upper', 'lower', 'bite'] as const).map(a => (
-          <span key={a} className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${s.arches[a] ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]' : 'bg-[#F3F3F5] border-[#E0E0E6] text-[#6B6B7B]'}`}>
-            {a === 'bite' ? 'Bite' : a === 'upper' ? 'Upper' : 'Lower'} {s.arches[a] ? '✓' : '—'}
-          </span>
+      <div role="radiogroup" aria-label="Which file" className="mt-4 flex flex-wrap gap-2">
+        {slots.map(x => (
+          <button key={x.role} type="button" role="radio" aria-checked={on === x.role} disabled={!x.name} onClick={() => setOn(x.role)} title={x.name}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${FOCUS} ${on === x.role ? 'bg-[#EEF4FF] border-[#3F6FE8] text-[#1E40AF]' : x.name ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534] hover:border-[#3F6FE8]' : 'bg-[#F3F3F5] border-[#E0E0E6] text-[#6B6B7B] cursor-not-allowed'}`}>
+            {x.label} {x.name ? '✓' : '—'}
+          </button>
         ))}
       </div>
       <p className="text-xs text-[#4A4A5A] mt-3">Drag to rotate in the full viewer. This preview is for checking the arches only.</p>

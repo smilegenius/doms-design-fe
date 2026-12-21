@@ -8,7 +8,7 @@
 import type { ComponentType, SVGProps } from 'react';
 import {
   ArrowLeftIcon, ArrowPathIcon, ArrowRightStartOnRectangleIcon, ArrowUpTrayIcon, BackspaceIcon, BeakerIcon, BellIcon, BoltIcon, BoltSlashIcon,
-  BuildingOffice2Icon, BuildingOfficeIcon, CalendarDaysIcon, CameraIcon, ChatBubbleLeftEllipsisIcon, CheckCircleIcon, CheckIcon, ChevronDownIcon,
+  BuildingOffice2Icon, BuildingOfficeIcon, CalendarDaysIcon, CameraIcon, ChatBubbleLeftEllipsisIcon, CheckCircleIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon,
   ChevronLeftIcon, ChevronRightIcon, ClipboardDocumentCheckIcon, ClockIcon, ComputerDesktopIcon, CubeIcon, CubeTransparentIcon, DocumentCurrencyPoundIcon,
   MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon, ArrowsPointingOutIcon, ArrowDownTrayIcon,
   DocumentTextIcon, EnvelopeIcon, EnvelopeOpenIcon, ExclamationTriangleIcon, EyeIcon, EyeSlashIcon, HandThumbUpIcon, HomeIcon, InboxIcon,
@@ -39,6 +39,7 @@ export const Camera = filled(CameraIcon);
 export const Check = filled(CheckIcon);
 export const CheckCircle2 = filled(CheckCircleIcon);
 export const ChevronDown = filled(ChevronDownIcon);
+export const ChevronUp = filled(ChevronUpIcon);
 export const ChevronLeft = filled(ChevronLeftIcon);
 export const ChevronRight = filled(ChevronRightIcon);
 export const ClipboardCheck = filled(ClipboardDocumentCheckIcon);

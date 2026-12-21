@@ -20,7 +20,7 @@ import CaptureScreen from './screens/Capture';
 import ManualCaseScreen from './screens/ManualCase';
 import { FinanceScreen, InvoiceScreen, InvoicesComingSoon, StatementScreen } from './screens/Finance';
 import { LAB_BASE, LAB_ME } from './lab/labData';
-import { LabAccount, LabCaseDetail, LabCases, LabDeliveries, LabHome, LabNew, LabNotifications } from './lab/LabScreens';
+import { LabAccount, LabCaseDetail, LabCases, LabDeliveries, LabHome, LabNew, LabNewManual, LabNotifications } from './lab/LabScreens';
 import { LITE, LiteCreate, LiteDeliveries, LiteDispatch, LiteHome } from './lite/LiteScreens';
 import LiteManual from './lite/LiteManual';
 import { AccountScreen, AppearanceSettings, DashboardSettings, NotificationSettings, NotificationsScreen, PracticesSettings } from './screens/Account';
@@ -203,6 +203,9 @@ const LAB_JUMPS: Jump[] = [
   { group: 'Create', label: 'Create a case', to: `${LAB_BASE}/new`, scenarios: [
     { label: 'New case · lab already selected', to: `${LAB_BASE}/new` },
     { label: 'Finish a draft', to: `${LAB_BASE}/new?draft=SG-L112` },
+  ] },
+  { group: 'Create', label: 'Create manually', to: `${LAB_BASE}/new/manual`, scenarios: [
+    { label: 'New case, step by step · practice first', to: `${LAB_BASE}/new/manual` },
   ] },
   { group: 'Shipping', label: 'Shipping', to: `${LAB_BASE}/deliveries`, scenarios: [
     { label: 'To accept', to: `${LAB_BASE}/deliveries` },
@@ -427,6 +430,7 @@ function LabRoutes() {
         <Route path="cases" element={<LabCases />} />
         <Route path="cases/:id" element={<LabCaseDetail />} />
         <Route path="new" element={<LabNew />} />
+        <Route path="new/manual" element={<LabNewManual />} />
         <Route path="deliveries" element={<LabDeliveries />} />
         <Route path="account" element={<LabAccount />} />
       </Route>
@@ -469,7 +473,7 @@ function GoRoutes({ lite }: { lite?: boolean }) {
   const { pathname, search, key } = useLocation();
   return (
     // Create (light) restarts at the scan screen every time it is opened
-    <div key={pathname.startsWith('/go/new') ? pathname + search : (pathname === '/go/lite/new' || pathname === '/go/lite/new/manual' || pathname === `${LAB_BASE}/new`) ? key : pathname} className="absolute inset-0 go-fade-in">
+    <div key={pathname.startsWith('/go/new') ? pathname + search : (pathname === '/go/lite/new' || pathname === '/go/lite/new/manual' || pathname === `${LAB_BASE}/new` || pathname === `${LAB_BASE}/new/manual`) ? key : pathname} className="absolute inset-0 go-fade-in">
       {lite ? <LiteRoutes /> : <Routes>
         <Route path="signin" element={signedIn ? <Navigate to="/go/home" replace /> : <SignInScreen />} />
         <Route path="forgot" element={<ForgotScreen />} />

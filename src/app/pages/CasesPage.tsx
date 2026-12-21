@@ -31,6 +31,7 @@ import {
   Copy,
   GitBranch,
   MessageCircle,
+  CalendarRange,
   Info,
   Layers,
 } from 'lucide-react';
@@ -46,6 +47,10 @@ import CreatedByIcon from '../components/CreatedByIcon';
 import { AiReviewTag } from '../components/AiReviewNotice';
 import { SCANNER_SYNC_COPY, scannerSyncUnsupported, caseCreatedBy, needsReview, statusReach, type CreatedSide, type StatusReach, type ViewerPortal } from '../data/caseProvenance';
 import { useScannerConnections } from '../data/scannerConnections';
+import { useUatLook } from '../uat/UatLook';
+import FilesToMatchPill from '../labLink/FilesToMatchPill';
+import { TotalCard, UatButton } from '../uat/ui';
+import { CASE_PRESETS, CasePreset, daysAgo } from '../uat/casePresets';
 import { getCreatedCases, useCreatedCases } from '../data/createdCases';
 import { isDentureService, stageRowsFor, findFollowUpMatch, nextStageRow, useStageAppends, type StageRow } from '../data/dentureStages';
 import { StageStatusCell } from '../components/DentureStages';
@@ -65,6 +70,7 @@ import { offlineLabStatusFor } from '../components/OfflineLabNotice';
 import ShipmentDetailsModal from '../components/carestack/ShipmentDetailsModal';
 import AddAppointmentModal from '../components/carestack/AddAppointmentModal';
 import AppointmentNotRequiredModal from '../components/carestack/AppointmentNotRequiredModal';
+import { EMAIL_REPLY_DEMO_CASE_ID, useEmailReplyDemo, replyActionFor, replyNeedsAction, replyActionLabel, mergeEmailReplyDemo } from '../data/emailReplyDemo';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1187,6 +1193,35 @@ export const whatsappDemoCase: Case = {
 };
 mockCases.unshift(whatsappDemoCase);
 
+// ── Email reply demo case ────────────────────────────────────────────────────
+// The lab's automatic missing-info email went out and the dentist has replied
+// with attachments and changes to the order form. Its Conversation hub carries
+// the four email scenarios (data/emailReplyDemo.ts): View thread, preview and
+// link attachments, review the changes in Edit Case, and reply in the thread.
+export const emailReplyDemoCase: Case = {
+  id: EMAIL_REPLY_DEMO_CASE_ID,
+  patientName: 'Liam Turner',
+  practice: 'Smile Genius Leeds',
+  dentist: 'Dr. Sophie Clarke',
+  lab: 'Smile Genius Lab',
+  services: ['Crown'],
+  serviceItems: [{
+    id: 'em5001-s1', name: 'Crown', status: 'sent-for-review', deliveryDate: null,
+    fdi: [11], material: '', shade: '', orderType: 'Private',
+    instructions: 'Crown UR1. Patient prefers a natural look.',
+    scanFileCount: 2,
+    attachmentCount: 0,
+  }],
+  status: 'sent-for-review',
+  createdAt: '08-Dec-2026',
+  updatedAt: '09-Dec-2026',
+  requestedDelivery: null,
+  hasAlert: false,
+  scanner: 'iTero',
+  source: 'email',
+};
+mockCases.unshift(emailReplyDemoCase);
+
 // ── Ready-for-dispatch demo case (clinic portal) ─────────────────────────────
 // A manual impressions case waiting to be printed and shipped — the example the
 // "new stage in manual case creation" walkthrough opens. Dispatching it from
@@ -1265,6 +1300,92 @@ export const multiDispatchedDemoCase: Case = {
 };
 mockCases.unshift(multiDispatchedDemoCase, offlineDispatchDemoCase, multiDispatchDemoCase, ...dispatchDemoExtras, dispatchDemoCase);
 
+// ── Case scoring by service & stage (11-Dec) ────────────────────────────────
+// Three kinds of case, each scored where it's ordered: a single service, several
+// services (each its own score, an unscored one shows "No score"), and staged
+// services (dentures: each stage scored on its own date and instructions, the
+// service averaging its stages). Seeded as cases (Case Details) and drafts
+// (Quick Create) for the /flows/case-scoring walkthrough.
+const SC = { practice: 'Smile Genius Manchester', dentist: 'Dr. Webb', lab: 'Smile Genius Lab', hasAlert: false, scanner: '3Shape' as const, source: 'scanner' as const };
+export const scoringDemoCases: Case[] = [
+  {
+    ...SC, id: 'CASE-SC-4001', patientName: 'Ella Hughes', services: ['Crown'],
+    serviceItems: [{ id: 'sc4001-s1', name: 'Crown', status: 'submitted', deliveryDate: '18-Jan-2027',
+      fdi: [36], material: 'Zirconia', orderType: 'Private', instructions: 'Match the adjacent premolar.', scanFileCount: 2, attachmentCount: 1 }],
+    status: 'submitted', createdAt: '09-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '18-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4002', patientName: 'Noah Patel', services: ['Crown', 'Bridge', 'Night Guard'],
+    serviceItems: [
+      { id: 'sc4002-s1', name: 'Crown', status: 'submitted', deliveryDate: '15-Jan-2027',
+        fdi: [11], material: 'E.max', shade: 'A1', orderType: 'Private', instructions: 'High translucency, incisal halo.', scanFileCount: 3, attachmentCount: 2 },
+      { id: 'sc4002-s2', name: 'Bridge', status: 'submitted', deliveryDate: '22-Jan-2027',
+        fdi: [44, 45, 46], shade: 'A2', orderType: 'Private', scanFileCount: 3, attachmentCount: 0 },
+      { id: 'sc4002-s3', name: 'Night Guard', status: 'submitted', deliveryDate: '22-Jan-2027', orderType: 'Private', scanFileCount: 3 },
+    ],
+    status: 'submitted', createdAt: '08-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '15-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4003', patientName: 'Grace Doyle', services: ['Full Denture'],
+    serviceItems: [{ id: 'sc4003-s1', name: 'Full Denture', status: 'in-production', deliveryDate: null,
+      fdi: [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27], material: 'Acrylic', shade: 'A2', orderType: 'Private',
+      scanFileCount: 2, attachmentCount: 1,
+      stages: ['Special Tray', 'Bite Registration', 'Try In'],
+      stageOrders: [
+        { id: 'so-1', stages: ['Special Tray'], status: 'completed', deliveryDate: '14-Dec-2026', createdAt: '01-Dec-2026',
+          stageDates: { 'Special Tray': '14-Dec-2026' }, instructions: 'Upper full denture. Spaced tray, handle at the midline.' },
+        { id: 'so-2', stages: ['Bite Registration'], status: 'in-production', deliveryDate: '05-Jan-2027', createdAt: '09-Dec-2026',
+          stageDates: { 'Bite Registration': '05-Jan-2027' } },
+        { id: 'so-3', stages: ['Try In'], status: 'submitted', deliveryDate: null, createdAt: '10-Dec-2026',
+          stageDates: { 'Try In': null } },
+      ] }],
+    status: 'in-production', createdAt: '01-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '05-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-SC-4004', patientName: 'Oliver Grant', services: ['Partial Denture', 'Crown'],
+    serviceItems: [
+      { id: 'sc4004-s1', name: 'Partial Denture', status: 'in-production', deliveryDate: null,
+        fdi: [34, 35, 36, 44, 45, 46], material: 'Chrome Cobalt', shade: 'A3', orderType: 'Private', scanFileCount: 2, attachmentCount: 0,
+        stages: ['Special Tray', 'Try In'],
+        stageOrders: [
+          { id: 'so-1', stages: ['Special Tray'], status: 'in-production', deliveryDate: '20-Dec-2026', createdAt: '05-Dec-2026',
+            stageDates: { 'Special Tray': '20-Dec-2026' }, instructions: 'Lower partial, lingual bar.' },
+          { id: 'so-2', stages: ['Try In'], status: 'submitted', deliveryDate: null, createdAt: '10-Dec-2026', stageDates: { 'Try In': null } },
+        ] },
+      { id: 'sc4004-s2', name: 'Crown', status: 'submitted', deliveryDate: '12-Jan-2027',
+        fdi: [16], material: 'PFM', orderType: 'Private', instructions: 'Shoulder margin.', scanFileCount: 3, attachmentCount: 1 },
+    ],
+    status: 'in-production', createdAt: '05-Dec-2026', updatedAt: '10-Dec-2026', requestedDelivery: '20-Dec-2026',
+  },
+  // Drafts — the same three kinds, scored live while the lab / clinic fills them in.
+  {
+    ...SC, id: 'CASE-DRAFT-SC1', patientName: 'Ruby Shaw', services: ['Crown'],
+    serviceItems: [{ id: 'dsc1-s1', name: 'Crown', status: 'submitted', deliveryDate: '20-Jan-2027',
+      fdi: [26], material: 'Zirconia', orderType: 'Private', scanFileCount: 2 }],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '20-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-DRAFT-SC2', patientName: 'Leo Barnes', services: ['Crown', 'Bridge'],
+    serviceItems: [
+      { id: 'dsc2-s1', name: 'Crown', status: 'submitted', deliveryDate: '14-Jan-2027', fdi: [21], material: 'E.max', shade: 'B1', orderType: 'Private', scanFileCount: 3 },
+      { id: 'dsc2-s2', name: 'Bridge', status: 'submitted', deliveryDate: '21-Jan-2027', fdi: [34, 35, 36], orderType: 'Private', scanFileCount: 3 },
+    ],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '14-Jan-2027',
+  },
+  {
+    ...SC, id: 'CASE-DRAFT-SC3', patientName: 'Isla Murray', services: ['Full Denture', 'Crown'],
+    serviceItems: [
+      { id: 'dsc3-s1', name: 'Full Denture', status: 'submitted', deliveryDate: null,
+        fdi: [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27], material: 'Acrylic', shade: 'A2', orderType: 'Private', scanFileCount: 2,
+        stages: ['Special Tray', 'Bite Registration', 'Try In'],
+        stageDates: { 'Special Tray': '18-Dec-2026', 'Bite Registration': '08-Jan-2027', 'Try In': null } },
+      { id: 'dsc3-s2', name: 'Crown', status: 'submitted', deliveryDate: '15-Jan-2027', fdi: [46], material: 'Zirconia', shade: 'A2', orderType: 'Private', scanFileCount: 2 },
+    ],
+    status: 'draft', createdAt: '11-Dec-2026', updatedAt: '11-Dec-2026', requestedDelivery: '15-Jan-2027',
+  },
+];
+mockCases.unshift(...scoringDemoCases);
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const STATUS_LABEL: Record<CaseStatus, string> = {
@@ -1282,7 +1403,7 @@ const STATUS_LABEL: Record<CaseStatus, string> = {
   completed: 'Completed',
 };
 
-const STATUS_STYLE: Record<CaseStatus, { bg: string; text: string; border: string; icon: any }> = {
+export const STATUS_STYLE: Record<CaseStatus, { bg: string; text: string; border: string; icon: any }> = {
   draft:           { bg: '#FFF8E1', text: '#A16207', border: '#FDE68A', icon: PenLine },
   new:             { bg: '#F3F3F5', text: '#5A5568', border: '#E0E0E6', icon: Package },
   'sent-for-review':{ bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE', icon: Mail },
@@ -1868,7 +1989,12 @@ export function TreeGuide({ depth, first, last, parentLast = true }: {
   );
 }
 
-export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, caseViewLimit, showOfflineLabNotice, showConnectEmailNotice, showScannerExpiryNotice, showStatusReachNotice, onCaseSelected }: {
+export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase, onOpenDraft, onConfigureScoring, onCaseSelected, detailLayout, preset, presetDentist, backLabel, ...proposals }: {
+  /** Where the open case's back link goes, when it isn't this list (the host navigates there). */
+  backLabel?: string;
+  /** Opened from an overview tile: the list starts on what the tile counted. */
+  preset?: CasePreset;
+  presetDentist?: string;
   // The portal showing the list. The Clinic portal follows the live clinic
   // portal: the page is "Lab Work" and the default columns are Status · Case ID
   // · Scanner Creation Date · Created / Updated On · Delivery Date · Patient ·
@@ -1908,7 +2034,13 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   // Fired when the open case changes (id, or null on back-to-list) so the
   // host shell can keep the URL in sync — /…/cases/<id> is deep-linkable.
   onCaseSelected?: (caseId: string | null, opts?: OpenCaseOptions) => void;
+  /** 7-Dec · Portal v2 (Flows only): Case Details with the Quick actions column. Left out: as before. */
+  detailLayout?: 'classic' | 'v2';
 } = {}) {
+  // 15-Dec: in the clinic and lab portals the list follows UAT. `live` also drops what UAT
+  // doesn't have yet (reply chasing, the paywall demo, notices…); Flows bring it back.
+  const { on: uat, live } = useUatLook();
+  const { caseViewLimit, showOfflineLabNotice, showConnectEmailNotice, showScannerExpiryNotice, showStatusReachNotice }: typeof proposals = live ? {} : proposals;
   const { toast } = useToast();
   const { scoreCase } = useCaseScoring();
   // Plan-limited portals (the lab) lead with the upgrade-paywall demo case so
@@ -1923,7 +2055,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   const rescanLinks = useRescanLinks();
   // CareStack integration (group-level flag). Drives the CareStack column and
   // the milestone hooks below; the due-date history is flag-independent.
-  const csEnabled = useCareStackEnabled();
+  const csEnabled = useCareStackEnabled() && !live;
   const dueDateChanges = useDueDateChanges();
   const csRecords = useAllCaseCareStack();
   // Scanner integrations decide whether a clinic-side status change reaches
@@ -1971,7 +2103,15 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'all'>('all');
   const [serviceFilter, setServiceFilter] = useState<string>('all');
   const [practiceFilter, setPracticeFilter] = useState<string>('all');
-  const [dentistFilter, setDentistFilter] = useState<string>('all');
+  const [dentistFilter, setDentistFilter] = useState<string>(presetDentist ?? 'all');
+  const [presetFilter, setPresetFilter] = useState<CasePreset | null>(preset ?? null);
+  // Lab, as in UAT: tabs by how complete the prescription is.
+  const [completeness, setCompleteness] = useState<'all' | 'complete' | 'attention' | 'incomplete'>('all');
+  useEffect(() => {
+    if (initialCaseId) return;
+    setPresetFilter(preset ?? null);
+    setDentistFilter(presetDentist ?? 'all');
+  }, [preset, presetDentist]); // eslint-disable-line react-hooks/exhaustive-deps
   const [scannerFilter, setScannerFilter] = useState<string>('all');
   const [alertFilter, setAlertFilter] = useState<'all' | 'alerts'>('all');
   // Rescan relationship filter (AC7) — isolate rescans or the originals they
@@ -1982,14 +2122,19 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   const [appointmentFilter, setAppointmentFilter] = useState<'all' | 'linked' | 'required' | 'not-required' | 'mapping-incomplete' | 'checking'>('all');
   // Quick time-window chip — operates on the case's last updated timestamp.
   const [timeFilter, setTimeFilter] = useState<'all' | '1h' | '1d' | '7d'>('all');
+  // Quick filter: dentist replies that still need the lab (changes to review,
+  // files to link). Lab only — the clinic is the side that replies.
+  const replyDemo = useEmailReplyDemo();
+  const [replyFilter, setReplyFilter] = useState(false);
 
   // ── Column visibility — saved per-user in localStorage so preferences persist ──
-  type ColId = 'status' | 'caseId' | 'scannerDate' | 'createdAt' | 'updatedAt' | 'deliveryDate' | 'patient' | 'service' | 'score' | 'practice' | 'dentist' | 'lab' | 'carestack';
+  type ColId = 'status' | 'caseId' | 'scannerDate' | 'createdAt' | 'updatedAt' | 'deliveryDate' | 'patient' | 'service' | 'score' | 'practice' | 'dentist' | 'lab' | 'carestack' | 'scannerCaseId';
   const isClinic = portal === 'clinic';
   const DEFAULT_COLS: Record<ColId, boolean> = {
     status: true,
     caseId: true,
-    scannerDate: isClinic,  // live clinic portal column
+    scannerDate: isClinic && !uat,
+    scannerCaseId: uat && !isClinic,
     createdAt: true,
     updatedAt: true,
     deliveryDate: true,
@@ -1997,8 +2142,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
     service: true,
     score: !isClinic,       // the clinic list on live has no score column
     practice: !isClinic,    // merged "Practice / Dentist" column (lab / DSO)
-    dentist: isClinic,      // a clinic is one practice — Dentist on its own
-    lab: isClinic,          // clinic: always on; elsewhere opt-in
+    dentist: isClinic || uat, // a clinic is one practice — Dentist on its own (UAT: the lab's too)
+    lab: isClinic && !uat,  // clinic: always on; elsewhere opt-in
     carestack: true,        // only rendered while the CareStack integration is on
   };
   const COL_LABELS: Record<ColId, string> = {
@@ -2006,20 +2151,21 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
     score: 'Score',
     caseId: 'Case ID',
     scannerDate: 'Scanner Creation Date',
+    scannerCaseId: 'Scanner Case ID',
     createdAt: 'Created On',
     updatedAt: 'Updated On',
     // One column for the date the lab is working to — the requested delivery
     // date, or the lab's revised due date (flagged "Changed") when it moved.
-    deliveryDate: 'Delivery Date',
+    deliveryDate: uat && !isClinic ? 'Requested Delivery Date' : 'Delivery Date',
     patient: 'Patient Name',
     service: 'Service(s)',
-    practice: 'Practice / Dentist',
+    practice: uat ? 'Practice' : 'Practice / Dentist',
     dentist: 'Dentist',
     lab: 'Lab',
     carestack: 'Appointment',
   };
   // Saved per portal — the clinic's column set differs from the lab's.
-  const COLS_KEY = isClinic ? 'cases.columns.clinic' : 'cases.columns';
+  const COLS_KEY = `${isClinic ? 'cases.columns.clinic' : 'cases.columns'}${uat ? '.uat' : ''}`;
   const [visibleCols, setVisibleCols] = useState<Record<ColId, boolean>>(() => {
     if (typeof window === 'undefined') return DEFAULT_COLS;
     try {
@@ -2034,6 +2180,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   function persistCols() {
     try { localStorage.setItem(COLS_KEY, JSON.stringify(visibleCols)); } catch {}
   }
+  // UAT gives the lab Dentist, then Practice, each in its own column at the end.
+  const practiceMerged = visibleCols.practice && !uat;
+  const practiceOwn = visibleCols.practice && uat;
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const colMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2047,7 +2196,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   // Centered order-form modal triggered from the Eye icon on a row.
   const [orderFormCase, setOrderFormCase] = useState<Case | null>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [sortBy, setSortBy] = useState('created-newest');
+  const [sortBy, setSortBy] = useState(uat ? 'updated-newest' : 'created-newest');
   const [colSort, setColSort] = useState<SortColumn>(null);
   const [colDir, setColDir] = useState<SortDir>('desc');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -2065,7 +2214,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   // Nested rows (services, denture stages) start OPEN — this tracks the ones
   // the user has closed.
+  // (live starts them closed, as UAT does, so there it tracks the ones opened).
   const [collapsedRows, setCollapsedRows] = useState<Set<string>>(new Set());
+  const rowOpen = (key: string) => collapsedRows.has(key) === live;
   // Follow-up prescriptions append denture stages to existing cases — re-read
   // the stage rows whenever one lands.
   useStageAppends();
@@ -2090,10 +2241,11 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
     </button>
   );
   // Parent of stage rows: a count pill instead of an empty cell (like "2 Services").
-  const stageCountPill = (n: number) => (
+  const stageCountPill = (n: number, open = false) => (
     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border bg-[#EEF4FF] text-[#1565C0] border-[#C8D8FC]">
       <Layers className="w-3 h-3" />
       {n} Stage{n === 1 ? '' : 's'}
+      {uat && <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />}
     </span>
   );
   // The yellow Draft pill for a stage that is only on a prescription so far.
@@ -2159,6 +2311,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           </td>
         )}
         {visibleCols.scannerDate && <td className="px-4 py-2" />}
+        {visibleCols.scannerCaseId && <td className="px-4 py-2" />}
         {visibleCols.createdAt   && <td className="px-4 py-2" />}
         {visibleCols.updatedAt   && <td className="px-4 py-2 whitespace-nowrap text-xs text-[#717182]">{(targetFor ? targetFor(r) : c).updatedAt}</td>}
         {visibleCols.deliveryDate && (
@@ -2172,9 +2325,10 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
         {visibleCols.service  && (
           <td className="px-4 py-2" />
         )}
-        {visibleCols.practice && <td className="px-4 py-2" />}
+        {practiceMerged && <td className="px-4 py-2" />}
         {visibleCols.dentist  && <td className="px-4 py-2" />}
         {visibleCols.lab      && <td className="px-4 py-2" />}
+        {practiceOwn && <td className="px-4 py-2" />}
         <td className="px-4 py-2" />
       </tr>
     ));
@@ -2231,6 +2385,13 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
     missingInfo: cases.filter(c => c.hasAlert).length,
   }), [cases]);
 
+  // Complete / Needs attention / Incomplete: the score bands behind the lab's tabs.
+  function completenessOf(c: Case): 'complete' | 'attention' | 'incomplete' | null {
+    const s = scoreCase(c);
+    if (!s.applicable) return null;
+    return s.percent >= 100 ? 'complete' : s.band === 'red' ? 'incomplete' : 'attention';
+  }
+
   // Filter
   const filtered = useMemo(() => {
     // The mock "today" for the demo. parseDate works with the DD-MMM-YYYY strings used in mock data.
@@ -2274,9 +2435,18 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
         const s: CaseCareStackSummary = summariseCase(csRecords[c.id]);
         matchAppointment = appointmentFilter === 'checking' ? (s === 'pending' || s === 'checking' || s === 'searching') : s === appointmentFilter;
       }
-      return matchSearch && matchStatus && matchService && matchPractice && matchDentist && matchScanner && matchAlert && matchDelivery && matchTime && matchRescan && matchAppointment;
+      if (presetFilter && !CASE_PRESETS[presetFilter].test(c)) return false;
+      if (completeness !== 'all' && completenessOf(c) !== completeness) return false;
+      const matchReply = !replyFilter || replyNeedsAction(replyActionFor(c.id, replyDemo));
+      return matchSearch && matchStatus && matchService && matchPractice && matchDentist && matchScanner && matchAlert && matchDelivery && matchTime && matchRescan && matchAppointment && matchReply;
     });
-  }, [cases, showArchived, searchQuery, statusFilter, serviceFilter, practiceFilter, dentistFilter, scannerFilter, alertFilter, deliveryFilter, timeFilter, rescanFilter, rescanLinks, appointmentFilter, csRecords]);
+  }, [cases, showArchived, searchQuery, statusFilter, serviceFilter, practiceFilter, dentistFilter, scannerFilter, alertFilter, deliveryFilter, timeFilter, rescanFilter, rescanLinks, appointmentFilter, csRecords, replyFilter, replyDemo, presetFilter, completeness]);
+
+  // How many replies are waiting on the lab — the quick filter's red count.
+  const repliesToReview = useMemo(
+    () => cases.filter(c => !c.archived && replyNeedsAction(replyActionFor(c.id, replyDemo))).length,
+    [cases, replyDemo],
+  );
 
   // Archived count for the toggle label.
   const archivedCount = useMemo(() => cases.filter(c => c.archived).length, [cases]);
@@ -2340,6 +2510,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
 
   function clearFilters() {
     setSearchQuery('');
+    setPresetFilter(null);
+    setCompleteness('all');
+    setReplyFilter(false);
     setStatusFilter('all');
     setServiceFilter('all');
     setPracticeFilter('all');
@@ -2394,6 +2567,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
   if (alertFilter    !== 'all') activeFilters.push({ label: 'Alerts',    value: 'With alerts',                            onClear: () => setAlertFilter('all') });
   if (deliveryFilter !== 'all') activeFilters.push({ label: 'Delivery',  value: deliveryOptions.find(o => o.value === deliveryFilter)?.label ?? deliveryFilter, onClear: () => setDeliveryFilter('all') });
   if (rescanFilter   !== 'all') activeFilters.push({ label: 'Rescan',    value: rescanOptions.find(o => o.value === rescanFilter)?.label ?? rescanFilter,       onClear: () => setRescanFilter('all') });
+  if (presetFilter) activeFilters.push({ label: 'Showing', value: CASE_PRESETS[presetFilter].label, onClear: () => setPresetFilter(null) });
+  if (replyFilter) activeFilters.push({ label: 'Quick filter', value: 'Replies to review', onClear: () => setReplyFilter(false) });
   if (appointmentFilter !== 'all') activeFilters.push({ label: 'Appointment', value: appointmentOptions.find(o => o.value === appointmentFilter)?.label ?? appointmentFilter, onClear: () => setAppointmentFilter('all') });
 
   const sortOptions = [
@@ -2572,7 +2747,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           showConnectEmailNotice={showConnectEmailNotice}
           statusReach={showStatusReachNotice ? reachFor(selectedCase) : undefined}
           viewerPortal={portal}
-          listLabel={isClinic ? 'Lab Work' : 'Cases'}
+          listLabel={backLabel ?? (isClinic ? 'Lab Work' : 'Cases')}
+          layout={detailLayout}
           allCases={cases}
           onOpenRelatedCase={(id) => {
             const target = cases.find(c => c.id === id);
@@ -2623,8 +2799,24 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
           reconnects. Informational; it never blocks the list. */}
       {showScannerExpiryNotice && <ScannerExpiryNotice className="mb-5" />}
 
+      {uat && (
+        <>
+          <div className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 ${isClinic ? 'mb-4' : 'mb-5'}`}>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-semibold text-[#030213]">{isClinic ? 'Lab Work' : 'Cases'}</h1>
+                {!isClinic && <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold text-white tabular-nums bg-gradient-to-r from-[#7F76E8] to-[#3A74DC]">{cases.filter(c => !c.archived).length}</span>}
+              </div>
+              {isClinic && <p className="text-sm text-[#5A5568] mt-1">Manage and track all lab work for your practice</p>}
+            </div>
+            {onCreateCase && <UatButton onClick={onCreateCase}>{isClinic ? 'Create Lab Work' : 'Create Case'}</UatButton>}
+          </div>
+          {isClinic && <div className="mb-5"><TotalCard outlined label="Total Lab Work" value={cases.filter(c => !c.archived).length} /></div>}
+        </>
+      )}
+
       {/* Header — count badge inline with title, no separate card */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div className={uat ? 'hidden' : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6'}>
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <h1 className="text-2xl sm:text-3xl font-semibold text-[#030213]">{isClinic ? 'Lab Work' : 'Cases'}</h1>
@@ -2658,18 +2850,18 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
 
       {/* Search and Filters */}
       <div className="mb-6">
-        <div className="flex items-center gap-3">
+        <div className={uat ? 'flex flex-wrap md:flex-nowrap items-center gap-3 [&>div:first-child]:min-w-[220px]' : 'flex items-center gap-3'}>
           <SearchInput
-            placeholder="Search by patient, practice, dentist, or case ID..."
+            placeholder={uat ? `Search by case ID, patient name or ID, scanner order ID, lab, practice, dentist or service...` : 'Search by patient, practice, dentist, or case ID...'}
             value={searchQuery}
             onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }}
           />
-          <SortDropdown
+          {(!live || isClinic) && <SortDropdown
             options={sortOptions}
             value={sortBy}
             onChange={(v) => { setSortBy(v); setColSort(null); setCurrentPage(1); }}
-          />
-          <button
+          />}
+          {!uat && <button
             onClick={() => setViewMode(viewMode === 'table' ? 'grid' : 'table')}
             className="p-3 bg-white border border-[#E0E0E6] hover:bg-[#F8F9FC] rounded-lg transition-colors flex-shrink-0"
             title={viewMode === 'table' ? 'Grid view' : 'Table view'}
@@ -2679,7 +2871,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
             ) : (
               <List className="w-5 h-5 text-[#717182]" />
             )}
-          </button>
+          </button>}
           <button
             onClick={() => setFilterDrawerOpen(true)}
             className="relative p-3 bg-gradient-to-r from-[#4D8EF7] to-[#A59DFF] hover:opacity-90 rounded-lg transition-opacity flex-shrink-0"
@@ -2706,6 +2898,71 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
             {showArchived ? 'Hide Archived' : `View Archived (${archivedCount})`}
           </button>
         </div>
+
+        {/* Quick filters (lab) — what needs acting on, with a red count. */}
+        {!live && !isClinic && !showArchived && (
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <button
+              type="button"
+              onClick={() => { setReplyFilter(f => !f); setCurrentPage(1); }}
+              aria-pressed={replyFilter}
+              title="Cases where the dentist replied and the lab still has changes to review or files to link"
+              className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                replyFilter
+                  ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]'
+                  : 'bg-white border-[#E0E0E6] text-[#5A5568] hover:border-[#FDE68A] hover:bg-[#FFFBEB]'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Replies to review
+              <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${repliesToReview > 0 ? 'bg-[#D4183D] text-white' : 'bg-[#F3F3F5] text-[#A0A0B0]'}`}>
+                {repliesToReview}
+              </span>
+            </button>
+            {uat && <FilesToMatchPill />}
+          </div>
+        )}
+
+        {/* UAT's lab list: tabs by completeness, then three activity cards. */}
+        {uat && !isClinic && !showArchived && (() => {
+          const active = cases.filter(c => !c.archived);
+          const tabs = [
+            { id: 'all', label: 'All Cases', icon: <List />, n: active.length },
+            { id: 'complete', label: 'Complete', icon: <CheckCircle2 />, n: active.filter(c => completenessOf(c) === 'complete').length },
+            { id: 'attention', label: 'Needs Attention', icon: <Clock />, n: active.filter(c => completenessOf(c) === 'attention').length },
+            { id: 'incomplete', label: 'Incomplete', icon: <AlertTriangle />, n: active.filter(c => completenessOf(c) === 'incomplete').length },
+          ] as const;
+          const cards = [
+            { label: 'Last Hour', sub: 'Recent activity', n: 0, icon: <Clock />, tone: 'bg-[#FBD5D5] text-[#8A1F1F]' },
+            { label: 'New Cases Today', sub: 'Last 24 hours', n: active.filter(c => daysAgo(c.createdAt) >= 0 && daysAgo(c.createdAt) <= 1).length, icon: <Package />, tone: 'bg-[#DAD4B8] text-[#4F481F]' },
+            { label: 'This Week', sub: '', n: active.filter(c => daysAgo(c.createdAt) >= 0 && daysAgo(c.createdAt) <= 7).length, icon: <CalendarRange />, tone: 'bg-[#FFCBA4] text-[#8A3D06]' },
+          ];
+          return (
+            <>
+              <div role="tablist" aria-label="Completeness" className="flex flex-wrap items-center gap-1 mt-4">
+                {tabs.map(t => {
+                  const on = completeness === t.id;
+                  return (
+                    <button key={t.id} role="tab" aria-selected={on} onClick={() => { setCompleteness(t.id); setCurrentPage(1); }}
+                      className={`inline-flex items-center gap-2 h-11 px-4 rounded-lg text-sm transition-colors [&>svg]:w-4 [&>svg]:h-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4D8EF7] ${on ? 'bg-white border border-[#E6EAF2] shadow-sm font-semibold text-[#030213] [&>svg]:text-[#4D8EF7]' : 'text-[#5A6478] hover:bg-white'}`}>
+                      {t.icon}{t.label}
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${on ? 'text-white bg-[#3578E5]' : 'bg-[#E4E9F1] text-[#3A3A4A]'}`}>{t.n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                {cards.map(c => (
+                  <div key={c.label} className="bg-white border border-[#E6EAF2] rounded-lg px-4 py-3 flex items-center gap-4 shadow-sm">
+                    <span className="text-2xl text-[#030213] tabular-nums">{c.n}</span>
+                    <span className="leading-tight"><span className="block text-sm text-[#030213]">{c.label}</span>{c.sub && <span className="block text-xs text-[#5A5568]">{c.sub}</span>}</span>
+                    <span className={`ml-auto w-9 h-9 rounded-md flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5 ${c.tone}`}>{c.icon}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })()}
 
         {/* Active filter chips — surfaces every drawer filter that's been applied */}
         {activeFilters.length > 0 && (
@@ -2772,9 +3029,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
 
       {/* TABLE VIEW */}
       {sorted.length > 0 && viewMode === 'table' && (
-        <div className="bg-[#F3F3F5] rounded-xl border border-[#E0E0E6] overflow-hidden">
+        <div className={uat ? 'bg-white rounded-xl border border-[#E6EAF2] overflow-hidden' : 'bg-[#F3F3F5] rounded-xl border border-[#E0E0E6] overflow-hidden'}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[940px] border-separate border-spacing-y-1">
+            <table className={uat ? `w-full min-w-[940px] border-separate border-spacing-0 [&_td]:border-b [&_td]:border-[#F0EFF6] [&_td]:!rounded-none ${isClinic ? '' : '[&_tbody_td:first-child]:border-l-4 [&_tbody_td:first-child]:border-l-[#22B95B]'}` : 'w-full min-w-[940px] border-separate border-spacing-y-1'}>
               <thead>
                 <tr className="bg-[#F3F3F5] [&>th]:border-b [&>th]:border-[#E0E0E6]">
                   {/* Select-all — scoped to the current page */}
@@ -2803,6 +3060,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                   {visibleCols.scannerDate && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider whitespace-nowrap">Scanner Creation Date</th>
                   )}
+                  {visibleCols.scannerCaseId && (
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider whitespace-nowrap">Scanner Case ID</th>
+                  )}
                   {visibleCols.createdAt && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider whitespace-nowrap">
                       <button className="inline-flex items-center gap-1 hover:text-[#030213] transition-colors" onClick={() => handleColSort('createdAt')}>
@@ -2820,7 +3080,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                     </th>
                   )}
                   {visibleCols.deliveryDate && (
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider whitespace-nowrap">Delivery Date</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider whitespace-nowrap">{COL_LABELS.deliveryDate}</th>
                   )}
                   {visibleCols.patient && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider">Patient</th>
@@ -2828,7 +3088,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                   {visibleCols.service && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider">Service</th>
                   )}
-                  {visibleCols.practice && (
+                  {practiceMerged && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider">Practice / Dentist</th>
                   )}
                   {visibleCols.dentist && (
@@ -2836,6 +3096,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                   )}
                   {visibleCols.lab && (
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider">Lab</th>
+                  )}
+                  {practiceOwn && (
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-[#717182] uppercase tracking-wider">Practice</th>
                   )}
                   {/* Settings / column picker — last column. Sticky so the
                       actions column never scrolls out of reach when many
@@ -2853,7 +3116,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                         <div className="absolute right-0 top-full mt-1 z-30 w-64 bg-white border border-[#E0E0E6] rounded-xl shadow-2xl py-2">
                           <div className="px-3 py-1.5 text-[10px] font-bold text-[#A0A0B0] uppercase tracking-widest">Columns</div>
                           <div className="max-h-[260px] overflow-y-auto">
-                            {(Object.keys(COL_LABELS) as ColId[]).filter(id => id !== 'carestack' || csEnabled).map((id) => (
+                            {(Object.keys(COL_LABELS) as ColId[]).filter(id => (id !== 'carestack' || csEnabled) && (id !== 'scannerCaseId' || uat)).map((id) => (
                               <button
                                 key={id}
                                 type="button"
@@ -2917,7 +3180,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                         })),
                       ]
                     : [];
-                  const isExpanded = !collapsedRows.has(c.id);
+                  const isExpanded = rowOpen(c.id);
                   const isMulti = c.serviceItems.length > 1;
                   const dateScope: 'stage' | 'service' | null =
                     isMulti ? 'service'
@@ -2925,7 +3188,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                     : null;
                   const effectiveDelivery = dueDateChange?.next ?? (dateScope ? null : c.requestedDelivery);
                   const overdue = isOverdue(effectiveDelivery);
-                  const caseScore = scoreCase(c);
+                  // The email reply demo shows what the lab saved from the reply.
+                  const caseScore = scoreCase(mergeEmailReplyDemo(c, replyDemo));
+                  const replyAction = replyActionFor(c.id, replyDemo);
                   // Plan-limit teaser (lab): the paywalled demo case appears in the
                   // list with its data blurred and an "Upgrade plan" CTA where the
                   // status would be. Clicking anywhere raises the upgrade modal.
@@ -2935,8 +3200,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                   // actions these are always on show — an unanswered reply is
                   // news, and the lab shouldn't have to hover every row to
                   // find it.
-                  const waReply = !locked && (c.whatsappReplyReceived || hasWhatsAppReply(c.id, allComms));
-                  const emailReply = !locked && (c.emailReplyReceived || hasEmailReply(c.id, allComms));
+                  const waReply = !live && !locked && (c.whatsappReplyReceived || hasWhatsAppReply(c.id, allComms));
+                  const emailReply = !live && !locked && (c.emailReplyReceived || hasEmailReply(c.id, allComms) || replyNeedsAction(replyAction));
                   return (
                     <React.Fragment key={c.id}>
                     {/* ── Parent row ── */}
@@ -3006,7 +3271,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                           }}
                         >
                           <div className="flex items-start gap-1.5">
-                          <div className="pt-px">
+                          <div className={uat && followUpRows.length === 0 ? 'hidden' : 'pt-px'}>
                             {!locked && (isMulti || soloStageRows.length > 0 || followUpRows.length > 0)
                               ? expandArrow(
                                   isExpanded,
@@ -3030,9 +3295,10 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border bg-[#EEF4FF] text-[#1565C0] border-[#C8D8FC]">
                               <Package className="w-3 h-3" />
                               {c.serviceItems.length} Services
+                              {uat && <ChevronDown className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />}
                             </span>
                           ) : null}
-                          {!locked && !isMulti && soloStageRows.length > 0 && stageCountPill(soloStageRows.length)}
+                          {!locked && !isMulti && soloStageRows.length > 0 && stageCountPill(soloStageRows.length, isExpanded)}
                           {/* A follow-up draft is always flagged for review, above its stage status. */}
                           {!locked && followUpRows.length > 0 && (
                             <div className="mb-1"><AiReviewTag /></div>
@@ -3045,8 +3311,20 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                           {!locked && c.statusOverride && (
                             <div className="mt-1"><OverrideTag override={c.statusOverride} /></div>
                           )}
-                          {!locked && followUpRows.length === 0 && needsReview(c) && (
+                          {!live && !locked && followUpRows.length === 0 && needsReview(c) && (
                             <div className="mt-1"><AiReviewTag /></div>
+                          )}
+                          {/* The dentist replied and the lab has something to do. */}
+                          {!live && !locked && replyAction && replyNeedsAction(replyAction) && (
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); openCase(c, { conversation: 'email' }); }}
+                              title={`${c.dentist} replied · ${replyActionLabel(replyAction)}`}
+                              className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7] transition-colors"
+                            >
+                              <Mail className="w-3 h-3" />
+                              {replyAction.changes > 0 ? 'Reply to review' : `${replyAction.filesToLink} file${replyAction.filesToLink === 1 ? '' : 's'} to link`}
+                            </button>
                           )}
                           {!locked && !visibleCols.caseId && (
                             <div className="text-[11px] font-semibold text-[#030213] mt-1">{c.id}</div>
@@ -3057,7 +3335,8 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                       )}
                       {visibleCols.score && (
                         <td className={`px-4 py-3 whitespace-nowrap ${lockBlur}`}>
-                          <ScoreBadge score={caseScore} onFix={onConfigureScoring} withDetails />
+                          {/* UAT: several services have no score of their own on the case row. */}
+                          {!(live && isMulti) && <ScoreBadge score={caseScore} onFix={onConfigureScoring} withDetails />}
                         </td>
                       )}
                       {csEnabled && visibleCols.carestack && (
@@ -3072,10 +3351,12 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                         </td>
                       )}
                       {visibleCols.caseId && (
-                        <td className={`px-4 py-3 text-xs font-semibold text-[#030213] whitespace-nowrap ${lockBlur}`}>
+                        <td className={`px-4 py-3 text-xs whitespace-nowrap ${uat ? 'text-[#1B225D]' : 'font-semibold text-[#030213]'} ${lockBlur}`}>
                           <span className="inline-flex items-center gap-1.5">
                             {c.id}
-                            <RescanRowPill caseId={c.id} links={rescanLinks} />
+                            {live
+                              ? relationshipOf(c.id, rescanLinks) === 'rescan' && <span title={`Remake of ${originalIdOf(c.id, rescanLinks)}`} className="w-5 h-5 rounded-full bg-[#DDE8FF] text-[#3B62D6] inline-flex items-center justify-center"><RefreshCw className="w-3 h-3" /></span>
+                              : <RescanRowPill caseId={c.id} links={rescanLinks} />}
                           </span>
                         </td>
                       )}
@@ -3088,6 +3369,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                             : <span className="text-[#B0B0C0]">--</span>}
                         </td>
                       )}
+                      {visibleCols.scannerCaseId && (
+                        <td className={`px-4 py-3 text-xs whitespace-nowrap ${lockBlur}`}>{c.scannerCaseRef ?? <span className="text-[#8A8A9A]">--</span>}</td>
+                      )}
                       {visibleCols.createdAt && (
                         <td className={`px-4 py-3 text-xs text-[#030213] whitespace-nowrap ${lockBlur}`}>
                           <span className="inline-flex items-center gap-2">
@@ -3097,7 +3381,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                         </td>
                       )}
                       {visibleCols.updatedAt && (
-                        <td className={`px-4 py-3 text-xs text-[#717182] whitespace-nowrap ${lockBlur}`}>{c.updatedAt}</td>
+                        <td className={`px-4 py-3 text-xs whitespace-nowrap ${uat ? `text-[#030213] ${colSort === 'updatedAt' || (!colSort && sortBy === 'updated-newest') ? 'bg-[#FAFAFB]' : ''}` : 'text-[#717182]'} ${lockBlur}`}>{c.updatedAt}</td>
                       )}
                       {visibleCols.deliveryDate && (
                         <td className={`px-4 py-3 whitespace-nowrap text-xs ${lockBlur}`}>
@@ -3121,7 +3405,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                           <span className="text-xs text-[#5A5568]">{c.services[0]}</span>
                         </td>
                       )}
-                      {visibleCols.practice && (
+                      {practiceMerged && (
                         <td className="px-4 py-3">
                           <div className="min-w-0 max-w-[180px]">
                             <span title={c.practice} className="block text-xs font-medium text-[#030213] truncate">{c.practice}</span>
@@ -3135,7 +3419,9 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                       {visibleCols.dentist && (
                         <td className={`px-4 py-3 ${lockBlur}`}>
                           <span className="flex items-center gap-1 text-xs text-[#030213] max-w-[160px]">
-                            {c.hasAlert && <AlertTriangle className="w-3 h-3 text-[#E65100] flex-shrink-0" />}
+                            {uat
+                              ? <CheckCircle2 className="w-4 h-4 text-[#22A55B] flex-shrink-0" aria-label="On Smile Genius" />
+                              : c.hasAlert && <AlertTriangle className="w-3 h-3 text-[#E65100] flex-shrink-0" />}
                             <span title={c.dentist} className="truncate">{c.dentist}</span>
                           </span>
                         </td>
@@ -3143,6 +3429,11 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                       {visibleCols.lab && (
                         <td className={`px-4 py-3 ${lockBlur}`}>
                           <span title={c.lab} className="block text-xs text-[#030213] truncate max-w-[140px]">{c.lab}</span>
+                        </td>
+                      )}
+                      {practiceOwn && (
+                        <td className={`px-4 py-3 ${lockBlur}`}>
+                          <span title={c.practice} className="block text-xs text-[#030213] truncate max-w-[180px]">{c.practice}</span>
                         </td>
                       )}
                       {/* Row actions — sticky to the right edge, so they stay
@@ -3207,7 +3498,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                     {/* ── Child service rows — visible when expanded ── */}
                     {isExpanded && isMulti && c.serviceItems.map((si, idx) => {
                       const dentureRows = isDentureService(si.name) ? stageRowsFor(c.id, c.createdAt, si) : [];
-                      const ordersOpen = !collapsedRows.has(stageKey(c.id, si.id));
+                      const ordersOpen = rowOpen(stageKey(c.id, si.id));
                       // A denture has no service-level date — its stages carry them.
                       const siDelivery = isDentureService(si.name) ? null : si.deliveryDate;
                       return (
@@ -3266,6 +3557,7 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                           </td>
                         )}
                         {visibleCols.scannerDate  && <td className="px-4 py-2" />}
+                        {visibleCols.scannerCaseId && <td className="px-4 py-2" />}
                         {visibleCols.createdAt    && <td className="px-4 py-2" />}
                         {visibleCols.updatedAt    && <td className="px-4 py-2" />}
                         {/* Delivery date — service-level */}
@@ -3287,9 +3579,10 @@ export default function CasesPage({ portal = 'dso', initialCaseId, onCreateCase,
                             <span className="text-[11px] text-[#5A5568] font-medium">{si.name}</span>
                           </td>
                         )}
-                        {visibleCols.practice  && <td className="px-4 py-2" />}
+                        {practiceMerged        && <td className="px-4 py-2" />}
                         {visibleCols.dentist   && <td className="px-4 py-2" />}
                         {visibleCols.lab       && <td className="px-4 py-2" />}
+                        {practiceOwn           && <td className="px-4 py-2" />}
                         <td className="px-4 py-2" />
                       </tr>
                       {dentureRows.length > 0 && ordersOpen && renderStageRows(c, dentureRows, true, idx === c.serviceItems.length - 1)}

@@ -22,7 +22,8 @@ import {
 // ─── Draft shape ─────────────────────────────────────────────────────────────
 
 export interface Photo { label: string }
-export type FileRole = 'upper' | 'lower' | 'bite' | 'other';
+/** 2-Dec: four scan slots (upper, lower, bite, a second bite) and 'other' for additional files. */
+export type FileRole = 'upper' | 'lower' | 'bite' | 'bite2' | 'other';
 
 export interface ServiceItem {
   id: string;
@@ -112,6 +113,8 @@ export interface Records {
   courier?: string;
   /** Via Scanner: the scanner brand, so the lab knows the device. */
   scannerBrand?: string;
+  /** A scan's draft: the clinic picked another source, so the scan that came in is not how the lab gets it. */
+  scanOff?: boolean;
   box: Record<string, boolean>;
   disinfected: boolean;
   /** "22 Oct 11:32" and who ticked it, for the box label. */
@@ -163,6 +166,10 @@ export interface CaseDraft {
   groupIds?: string[];
   /** "Continuing the iTero draft from today 09:12 …" */
   continuing?: string;
+  /** 2-Dec · made by the lab for a practice (the lab side): Practice is the first step, no Lab step, created at once. */
+  side?: 'lab';
+  /** The practice the lab is making it for (lab side). */
+  practice?: string;
 }
 
 export interface Ctx {
@@ -1139,7 +1146,7 @@ export type RecordsState = 'scan' | 'nextStage' | 'none' | RecordsRoute;
 export function recordsState(d: CaseDraft, ctx: Ctx): RecordsState {
   const dentureOnly = d.items.length > 0 && d.items.every(i => isDentureLike(i.product));
   if (dentureOnly) return d.items.some(isFollowUp) ? 'nextStage' : 'post';
-  if (d.scan) return 'scan';
+  if (d.scan && !d.records.scanOff) return 'scan';
   return d.records.route ?? 'none';
 }
 export const isPosted = (s: RecordsState) => s === 'post' || s === 'nextStage';
@@ -1185,21 +1192,22 @@ export function resolvePrescriber(d: CaseDraft, user: User, loginMap: Record<str
 export const prescriberGap = (p?: User) => !p || !p.gdc;
 export type SendMode = 'self' | 'delegated' | 'approval';
 export function sendMode(user: User, prescriber?: User): SendMode {
-  if (!prescriber || prescriber.id === user.id) return 'self';
+  // The lab creates its own cases for the practice's dentist: no approval, nothing sent in anyone's name.
+  if (!prescriber || prescriber.id === user.id || user.role === 'lab') return 'self';
   return prescriber.delegation ? 'delegated' : 'approval';
 }
 
 // ─── Gaps ────────────────────────────────────────────────────────────────────
 
 export function gapCount(d: CaseDraft, ctx: Ctx): number {
-  let n = (d.items.length === 0 ? 1 : 0) + (d.labPicked === false ? 1 : 0);
+  let n = (d.items.length === 0 ? 1 : 0) + (d.labPicked === false && d.side !== 'lab' ? 1 : 0) + (d.side === 'lab' && !d.practice ? 1 : 0);
   for (const it of d.items) n += slotGaps(slotsFor(it, ctx, d)).length;
   if (recordsGap(d, ctx)) n++;
   if (prescriberGap(ctx.prescriber)) n++;
   return n;
 }
 
-export type StepKind = 'patient' | 'lab' | 'services' | 'slot' | 'records' | 'prescriber' | 'delivery' | 'review';
+export type StepKind = 'practice' | 'patient' | 'lab' | 'services' | 'slot' | 'records' | 'prescriber' | 'delivery' | 'review';
 export interface StepNode { id: string; kind: StepKind; gap: boolean; navigable: boolean; itemId?: string; slot?: Slot }
 export const slotStepId = (itemId: string, slot: SlotId) => `svc:${itemId}:${slot}`;
 export function parseStep(id: string): { kind: StepKind; itemId?: string; slot?: SlotId } {
@@ -1212,10 +1220,19 @@ export function parseStep(id: string): { kind: StepKind; itemId?: string; slot?:
 
 /** Every step in order. Sub-steps after a service's first gap are not navigable. */
 export function buildSteps(d: CaseDraft, ctx: Ctx, current: string): StepNode[] {
-  const out: StepNode[] = [
-    { id: 'patient', kind: 'patient', gap: false, navigable: true },
-    { id: 'lab', kind: 'lab', gap: d.labPicked === false, navigable: true },
-  ];
+  // 2-Dec: Patient first, then Lab, then Doctor (the prescriber), then the services. The lab side (the lab making
+  // it for a practice): Practice, Patient, Dentist; no Lab step, the lab is the one making it.
+  const out: StepNode[] = d.side === 'lab'
+    ? [
+      { id: 'practice', kind: 'practice', gap: !d.practice, navigable: true },
+      { id: 'patient', kind: 'patient', gap: false, navigable: true },
+      { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
+    ]
+    : [
+      { id: 'patient', kind: 'patient', gap: false, navigable: true },
+      { id: 'lab', kind: 'lab', gap: d.labPicked === false, navigable: true },
+      { id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true },
+    ];
   if (d.items.length === 0 || current === 'services') {
     out.push({ id: 'services', kind: 'services', gap: d.items.length === 0, navigable: true });
   }
@@ -1228,7 +1245,6 @@ export function buildSteps(d: CaseDraft, ctx: Ctx, current: string): StepNode[] 
     }
   }
   out.push({ id: 'records', kind: 'records', gap: recordsGap(d, ctx), navigable: true });
-  out.push({ id: 'prescriber', kind: 'prescriber', gap: prescriberGap(ctx.prescriber), navigable: true });
   // No Delivery step: each service carries its own Delivery date (its last
   // sub-step; a full denture dates its stages), all of them shown at Review.
   out.push({ id: 'review', kind: 'review', gap: false, navigable: true });

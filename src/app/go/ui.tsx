@@ -240,14 +240,15 @@ export function NewWorkSheet({ open, onClose }: { open: boolean; onClose: () => 
 }
 
 /** Light version's create sheet: a photo of the prescription, or step by step. */
-export function LiteCreateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** base: '/go/lite' for the clinic, the lab app's base for the lab (its sheet says "Create a case"). */
+export function LiteCreateSheet({ open, onClose, base = '/go/lite', title = 'Create lab work' }: { open: boolean; onClose: () => void; base?: string; title?: string }) {
   const navigate = useNavigate();
   const go = (to: string) => { onClose(); navigate(to); };
   return (
-    <Sheet open={open} onClose={onClose} title="Create lab work" sub="How would you like to start?">
+    <Sheet open={open} onClose={onClose} title={title} sub="How would you like to start?">
       <div className="space-y-2.5 pb-1">
-        <ActionTile icon={<Camera className="w-5 h-5" />} tone="brand" title="Photo" body="Scan the prescription. We’ll fill in the details." onClick={() => go('/go/lite/new')} right={<ChevronRight className="w-5 h-5 text-go-faint" />} />
-        <ActionTile icon={<PenLine className="w-5 h-5" />} tone="violet" title="Manual" body="Fill it in step by step." onClick={() => go('/go/lite/new/manual')} right={<ChevronRight className="w-5 h-5 text-go-faint" />} />
+        <ActionTile icon={<Camera className="w-5 h-5" />} tone="brand" title="Photo" body="Scan the prescription. We’ll fill in the details." onClick={() => go(`${base}/new`)} right={<ChevronRight className="w-5 h-5 text-go-faint" />} />
+        <ActionTile icon={<PenLine className="w-5 h-5" />} tone="violet" title="Manual" body="Fill it in step by step." onClick={() => go(`${base}/new/manual`)} right={<ChevronRight className="w-5 h-5 text-go-faint" />} />
       </div>
     </Sheet>
   );

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Search, Settings as SettingsIcon, Clock, Bell, AlertTriangle, ShieldAlert, Plug, PlayCircle, RefreshCw } from 'lucide-react';
+import { Search, Settings as SettingsIcon, Clock, Bell, AlertTriangle, ShieldAlert, Plug, PlayCircle, RefreshCw, FolderInput, Zap } from 'lucide-react';
+import { LabLinkActions, useLabLinkNotifications } from '../labLink/shared';
 import { ScannerReconnectFlow, useScannerReconnectFlow } from '../components/ScannerReconnect';
 import {
   HELP_VIDEO_LABEL,
@@ -21,7 +22,9 @@ export interface NotificationItem {
   // from the Escalation Matrix) get an orange shield; scanner token-expiry
   // reminders get the teal plug (red once the token has actually lapsed);
   // everything else keeps the neutral bell.
-  type?: 'urgent-message' | 'urgent-reminder' | 'escalation' | 'scanner-expiry' | 'scanner-expired';
+  type?: 'urgent-message' | 'urgent-reminder' | 'escalation' | 'scanner-expiry' | 'scanner-expired' | 'lablink-review' | 'lablink-matched';
+  /** Lab Link request this is about: adds Review / View files. */
+  requestId?: string;
   /** Scanner this notification is about — drives its Reconnect Scanner action. */
   scannerId?: string;
   /** Action buttons rendered under the body. Scanner reminders carry both. */
@@ -41,6 +44,12 @@ export function notificationIcon(type?: NotificationItem['type']) {
   }
   if (type === 'scanner-expiry') {
     return { Icon: Plug, bg: '#ECFEFF', color: '#0F766E' };
+  }
+  if (type === 'lablink-review') {
+    return { Icon: FolderInput, bg: '#FFF8E1', color: '#B45309' };
+  }
+  if (type === 'lablink-matched') {
+    return { Icon: Zap, bg: '#F0FDF4', color: '#15803D' };
   }
   return { Icon: Bell, bg: '#F3F3F5', color: '#717182' };
 }
@@ -68,12 +77,15 @@ export function useScannerNotificationItems(enabled: boolean): NotificationItem[
 }
 
 /** The Reconnect Scanner / Watch Video CTAs every expiry notification carries. */
-export function NotificationActions({ item, flow, size = 'md' }: {
+export function NotificationActions({ item, flow, size = 'md', onDone }: {
   item: NotificationItem;
   flow: ScannerReconnectFlow;
   size?: 'sm' | 'md';
+  /** Closes the bell when an action leaves the page. */
+  onDone?: () => void;
 }) {
   const connections = useScannerConnections();
+  if (item.requestId) return <LabLinkActions requestId={item.requestId} size={size} onDone={onDone} />;
   if (!item.actions?.length) return null;
   const connection = connections.find(c => c.id === item.scannerId);
   const pad = size === 'sm' ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]';
@@ -175,7 +187,8 @@ export default function NotificationsPage({ onOpenSettings, portal = 'supplier' 
 
   // Scanner reminders are the newest thing in the feed while a token is
   // lapsing, so they sit on top of the seeded mock notifications.
-  const allItems = useMemo(() => [...scannerItems, ...MOCK_NOTIFICATIONS], [scannerItems]);
+  const fileItems = useLabLinkNotifications(portal === 'lab');
+  const allItems = useMemo(() => [...fileItems, ...scannerItems, ...MOCK_NOTIFICATIONS], [fileItems, scannerItems]);
 
   const filtered = allItems.filter(n => {
     if (tab === 'unread' && n.read) return false;
